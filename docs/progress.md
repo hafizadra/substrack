@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 0 — Fondasi
-- Tugas berikutnya: 0.4
+- Fase: 1 — Logika domain
+- Tugas berikutnya: 1.1
 - Blocker: —
 
 ## Log
@@ -16,6 +16,24 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-16 — Tugas 0.4: go_router dengan 3 tab kosong
+- Yang dibuat/diubah: `lib/routing/app_router.dart` (provider `appRouter` + `AppRoutes`,
+  `StatefulShellRoute.indexedStack` dengan branch `/`, `/subscriptions`, `/settings`) dan
+  `app_router.g.dart`; `lib/ui/core/widgets/app_shell.dart` (`NavigationBar` Material 3);
+  placeholder `DashboardScreen`, `SubscriptionListScreen`, `SettingsScreen`;
+  `lib/app.dart` jadi `ConsumerWidget` dengan `MaterialApp.router`;
+  `test/smoke_test.dart` (dibungkus `ProviderScope`; test judul placeholder diganti cek
+  `DashboardScreen`); `test/ui/app_shell_test.dart` baru. `.gitkeep` di folder yang kini
+  berisi file dihapus.
+- Keputusan penting dan alasannya: router sebagai provider Riverpod `keepAlive` (disetujui),
+  supaya redirect login tahap 2 bisa membaca provider auth dan tiap test mendapat router baru.
+  **File `*.g.dart` ikut di-commit ke Git** (disetujui): project bisa langsung dijalankan
+  setelah clone tanpa build_runner; tetap jalankan build_runner setelah mengubah kode
+  beranotasi dan commit hasilnya bersama sumbernya.
+- Catatan untuk sesi berikutnya: sub-rute `/subscriptions/new`, `/subscriptions/:id`,
+  `/subscriptions/:id/edit` ditambahkan sebagai `routes` anak di branch Langganan (3.2–3.3).
+  Tap ulang tab aktif kembali ke layar awal tab itu (`initialLocation`).
 
 ### 2026-11-16 — Tugas 0.3: tema Material 3, locale id_ID, app.dart
 - Yang dibuat/diubah: `lib/ui/core/themes/app_theme.dart` (`AppTheme.light`/`dark` dari

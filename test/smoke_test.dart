@@ -1,19 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/app.dart';
 import 'package:subscription_tracker/ui/core/themes/app_theme.dart';
+import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_screen.dart';
 
 void main() {
-  testWidgets('aplikasi tampil dengan judul', (tester) async {
-    await tester.pumpWidget(const SubscriptionTrackerApp());
+  testWidgets('aplikasi tampil dengan layar Dashboard', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: SubscriptionTrackerApp()),
+    );
+    await tester.pumpAndSettle();
 
-    expect(find.text('Subscription Tracker'), findsOneWidget);
+    expect(find.byType(DashboardScreen), findsOneWidget);
   });
 
   testWidgets('locale aktif id_ID (BR-12)', (tester) async {
-    await tester.pumpWidget(const SubscriptionTrackerApp());
+    await tester.pumpWidget(
+      const ProviderScope(child: SubscriptionTrackerApp()),
+    );
+    await tester.pumpAndSettle();
 
-    final context = tester.element(find.byType(Scaffold));
+    final context = tester.element(find.byType(DashboardScreen));
     expect(Localizations.localeOf(context), const Locale('id', 'ID'));
   });
 

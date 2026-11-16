@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'routing/app_router.dart';
 import 'ui/core/themes/app_theme.dart';
 
 const appLocale = Locale('id', 'ID');
 
-class SubscriptionTrackerApp extends StatelessWidget {
+class SubscriptionTrackerApp extends ConsumerWidget {
   const SubscriptionTrackerApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // Placeholder `home` diganti MaterialApp.router di tugas 0.4.
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       title: 'Subscription Tracker',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
@@ -20,7 +21,7 @@ class SubscriptionTrackerApp extends StatelessWidget {
       locale: appLocale,
       supportedLocales: const [appLocale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const Scaffold(body: Center(child: Text('Subscription Tracker'))),
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }

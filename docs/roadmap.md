@@ -9,7 +9,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [x] 0.1 Hapus kode counter bawaan; buat struktur folder sesuai `docs/architecture.md`
 - [x] 0.2 Tambahkan package tahap 1 (lihat architecture.md bagian 5), jalankan build_runner
 - [x] 0.3 Tema Material 3 (terang + gelap), locale `id_ID`, `app.dart`
-- [ ] 0.4 go_router dengan 3 tab kosong: Dashboard, Langganan, Pengaturan
+- [x] 0.4 go_router dengan 3 tab kosong: Dashboard, Langganan, Pengaturan
 
 ## Fase 1 — Logika domain (Dart murni + unit test)
 
