@@ -1,0 +1,77 @@
+# Roadmap — Subscription Tracker (Mobile)
+
+Satu tugas = satu sesi agent = satu commit (atau beberapa commit kecil di satu branch).
+Setiap tugas selesai bila: rencana disetujui, `flutter analyze` bersih, `flutter test` lulus,
+aplikasi berjalan, dan perubahan sudah di-commit.
+
+## Fase 0 — Fondasi
+
+- [ ] 0.1 Hapus kode counter bawaan; buat struktur folder sesuai `docs/architecture.md`
+- [ ] 0.2 Tambahkan package tahap 1 (lihat architecture.md bagian 5), jalankan build_runner
+- [ ] 0.3 Tema Material 3 (terang + gelap), locale `id_ID`, `app.dart`
+- [ ] 0.4 go_router dengan 3 tab kosong: Dashboard, Langganan, Pengaturan
+
+## Fase 1 — Logika domain (Dart murni + unit test)
+
+- [ ] 1.1 Enum `BillingPeriod`, `SubscriptionStatus`; model `Subscription`, `Category` (immutable, copyWith)
+- [ ] 1.2 `CostCalculator` + test — BR-01, BR-02 (termasuk contoh TC-08 dan mingguan)
+- [ ] 1.3 `BillingDateCalculator` + test — BR-03 (31 Jan → 28 Feb → 31 Mar; kabisat; mingguan; tahunan 29 Feb)
+- [ ] 1.4 `ReminderPlanner` + test — BR-04, BR-05, BR-11 (batas hari per siklus, waktu sudah lewat, urutan terdekat)
+- [ ] 1.5 `TrialResolver` + test — BR-06 (konversi, pembatalan, validasi tanggal)
+- [ ] 1.6 `currency_format` dan `date_format` + test — BR-08, BR-12
+
+## Fase 2 — Data
+
+- [ ] 2.1 Tabel Drift `categories`, `catalog_services`, `subscriptions` + seed kategori dan 20–30 layanan populer
+- [ ] 2.2 Interface `SubscriptionRepository` + `LocalSubscriptionRepository` (Stream daftar, get by id, add, update, delete) + test Drift in-memory
+- [ ] 2.3 `CategoryRepository` + provider-provider Riverpod untuk database dan repository
+
+## Fase 3 — Layar langganan (US-02, US-05)
+
+- [ ] 3.1 Daftar langganan dengan data dari repository; empty state; kartu langganan (nama, harga, siklus, sisa hari)
+- [ ] 3.2 Form tambah: validasi BR-08, pilih siklus, tanggal, kategori, pengingat (US-02)
+- [ ] 3.3 Detail + ubah + hapus dengan dialog konfirmasi (US-05)
+- [ ] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak
+
+## Fase 4 — Dashboard (US-07)
+
+- [ ] 4.1 `DashboardViewModel` memakai `CostCalculator`; total bulanan dan tahunan; update otomatis lewat Stream
+- [ ] 4.2 Ringkasan: jumlah langganan aktif, trial yang akan berakhir terdekat
+
+## Fase 5 — Free trial (US-12)
+
+- [ ] 5.1 Toggle "Free trial" di form: tanggal mulai/berakhir, harga setelah trial, validasi
+- [ ] 5.2 Label "X hari lagi" di daftar dan detail; tombol "Saya sudah membatalkan trial ini"
+- [ ] 5.3 Konversi trial saat aplikasi dibuka (BR-06)
+
+## Fase 6 — Pengingat (US-04)
+
+- [ ] 6.1 `NotificationService`: inisialisasi, timezone lokal, izin Android 13+/iOS, exact/inexact (BR-07)
+- [ ] 6.2 Jadwalkan/batalkan saat simpan, ubah, hapus, ganti status (BR-05, BR-10)
+- [ ] 6.3 Saat aplikasi dibuka: konversi trial → roll-forward → jadwal ulang semua (BR-03, BR-11)
+- [ ] 6.4 Banner izin ditolak di dashboard; pengaturan jarak pengingat bawaan
+- [ ] 6.5 Uji manual di perangkat/emulator Android dan simulator iOS (notifikasi uji dengan waktu dekat)
+
+## Fase 7 — Penyelesaian MVP
+
+- [ ] 7.1 Loading/error/empty state di semua layar; mode gelap; ukuran sentuh 48 dp
+- [ ] 7.2 Ikon aplikasi, nama aplikasi, splash
+- [ ] 7.3 Uji ulang semua acceptance criteria US-02, 04, 05, 07, 12; perbarui `docs/progress.md`
+
+## Tahap 2 — Backend + login (repo terpisah `subscription-tracker-api`)
+
+- [ ] B.1 Spring Boot: skema MySQL, auth JWT, CRUD langganan, kategori, katalog
+- [ ] B.2 Flutter: layar login/register (US-01), flutter_secure_storage, Dio + interceptor
+- [ ] B.3 `SyncedSubscriptionRepository` + migrasi data lokal ke akun saat login pertama
+
+## Rilis 2 — Should
+
+- [ ] R2.1 US-03 pemilih layanan dari katalog
+- [ ] R2.2 US-06 jeda/batalkan + filter Tidak Aktif
+- [ ] R2.3 US-08 tagihan 30 hari ke depan
+- [ ] R2.4 US-09 kategori, filter, grafik fl_chart
+- [ ] R2.5 US-14, US-15 admin katalog dan kategori (butuh tahap 2)
+
+## Rilis 3 — Could
+
+- [ ] R3.1 US-10 metode pembayaran · R3.2 US-11 ekspor PDF/CSV · R3.3 US-13 tautan pembatalan · R3.4 US-16 log aktivitas

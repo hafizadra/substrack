@@ -1,0 +1,211 @@
+# Arsitektur — Subscription Tracker (Mobile)
+
+Mengikuti panduan arsitektur resmi Flutter (UI layer + data layer, pola MVVM):
+https://docs.flutter.dev/app-architecture/guide
+
+## 1. Gambaran
+
+```text
+View (widget) ──► ViewModel (Riverpod AsyncNotifier) ──► Repository (interface)
+                                                          │
+                                       tahap 1: LocalSubscriptionRepository ──► Drift (SQLite)
+                                       tahap 2: SyncedSubscriptionRepository ──► Dio → Spring Boot
+                                                                                 └► Drift (cache)
+
+ViewModel / Repository ──► domain/logic (Dart murni: biaya, tanggal, pengingat, trial)
+Repository ──► NotificationService ──► flutter_local_notifications
+```
+
+- **View** hanya menampilkan state dan meneruskan aksi pengguna ke ViewModel.
+- **ViewModel** menyimpan state layar (`AsyncValue`: loading, error, data) dan memanggil repository.
+- **Repository** satu-satunya pintu data. Setelah menyimpan/mengubah/menghapus langganan, ia
+  memakai `ReminderPlanner` (menghitung waktu) dan `NotificationService` (menjadwalkan)
+  untuk memperbarui notifikasi langganan itu.
+- **domain/logic** berisi fungsi murni yang mudah dites tanpa emulator.
+- **Service** membungkus satu sumber eksternal (database, notifikasi, preferensi) tanpa logika bisnis.
+
+Karena ViewModel hanya mengenal interface `SubscriptionRepository`, peralihan ke tahap 2
+cukup mengganti provider repository; layar dan ViewModel tidak berubah.
+
+## 2. Struktur folder
+
+```text
+lib/
+├── main.dart                         # init timezone, notifikasi, ProviderScope, runApp
+├── app.dart                          # MaterialApp.router, tema, locale id_ID
+├── config/
+│   └── app_constants.dart            # jam pengingat 09.00, batas nominal, dll.
+├── routing/
+│   └── app_router.dart               # go_router + StatefulShellRoute (3 tab)
+├── domain/
+│   ├── models/
+│   │   ├── subscription.dart
+│   │   ├── billing_period.dart       # enum WEEKLY, MONTHLY, QUARTERLY, YEARLY
+│   │   ├── subscription_status.dart  # enum TRIAL, ACTIVE, PAUSED, CANCELLED, EXPIRED
+│   │   ├── category.dart
+│   │   └── catalog_service.dart      # dipakai rilis 2 (US-03)
+│   └── logic/
+│       ├── cost_calculator.dart      # BR-01, BR-02
+│       ├── billing_date_calculator.dart  # BR-03
+│       ├── reminder_planner.dart     # BR-04, BR-05, BR-06 (jadwal pengingat), BR-11
+│       └── trial_resolver.dart       # BR-06 (konversi trial)
+├── data/
+│   ├── database/
+│   │   ├── app_database.dart         # kelas Drift + migrasi
+│   │   ├── tables.dart
+│   │   └── seed_data.dart            # kategori + katalog awal
+│   ├── repositories/
+│   │   ├── subscription_repository.dart        # interface
+│   │   ├── local_subscription_repository.dart  # implementasi Drift
+│   │   └── category_repository.dart
+│   └── services/
+│       ├── notification_service.dart # bungkus flutter_local_notifications + izin
+│       └── settings_service.dart     # shared_preferences
+├── ui/
+│   ├── core/
+│   │   ├── themes/app_theme.dart
+│   │   └── widgets/                  # tombol, kartu, empty/error/loading view, banner izin
+│   ├── dashboard/
+│   │   ├── view_models/dashboard_view_model.dart
+│   │   └── widgets/dashboard_screen.dart
+│   ├── subscriptions/
+│   │   ├── view_models/
+│   │   │   ├── subscription_list_view_model.dart
+│   │   │   ├── subscription_detail_view_model.dart
+│   │   │   └── subscription_form_view_model.dart
+│   │   └── widgets/
+│   │       ├── subscription_list_screen.dart
+│   │       ├── subscription_detail_screen.dart
+│   │       ├── subscription_form_screen.dart
+│   │       └── subscription_card.dart
+│   └── settings/
+│       ├── view_models/settings_view_model.dart
+│       └── widgets/settings_screen.dart
+└── utils/
+    ├── currency_format.dart          # BR-08 parsing, BR-12 format
+    └── date_format.dart              # BR-12
+
+test/                                 # mencerminkan lib/
+├── domain/logic/                     # unit test semua BR
+├── data/repositories/                # Drift in-memory
+└── ui/                               # widget test layar penting
+```
+
+Kapan menambah lapisan: use case (`domain/use_cases/`) hanya dibuat bila sebuah logika
+menggabungkan beberapa repository atau dipakai banyak ViewModel. Tahap 1 tidak membutuhkannya.
+
+## 3. Navigasi
+
+| Rute | Layar | Catatan |
+| --- | --- | --- |
+| `/` | Dashboard | Tab 1: total bulanan/tahunan, banner izin notifikasi |
+| `/subscriptions` | Daftar langganan | Tab 2: semua langganan, trial ditandai |
+| `/subscriptions/new` | Form tambah | Toggle free trial di form yang sama |
+| `/subscriptions/:id` | Detail | Ubah, hapus, "Saya sudah membatalkan trial" |
+| `/subscriptions/:id/edit` | Form ubah | Form yang sama dengan mode edit |
+| `/settings` | Pengaturan | Tab 3: jarak pengingat bawaan, info izin |
+
+Tahap 2 menambah `/login`, `/register`, dan redirect go_router bagi pengguna yang belum masuk.
+
+## 4. Skema Drift (tahap 1)
+
+Diadaptasi dari rancangan database proyek Software Engineering. Tabel `users`, `notifications`,
+`reminders`, `activity_logs`, dan `payment_methods` belum dibutuhkan di tahap 1: pengingat
+disimpan sebagai kolom di langganan dan dijadwalkan di perangkat.
+
+### `categories`
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | int PK autoincrement | |
+| name | text, unik | Hiburan, Musik, Produktivitas, Penyimpanan Cloud, Pendidikan, Lainnya |
+| icon | text | nama ikon Material |
+| color | text | hex, contoh `#4F46E5` |
+
+### `catalog_services` (seed; dipakai UI di rilis 2)
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | int PK | |
+| name | text | Spotify, Netflix, YouTube Premium, ... |
+| categoryId | int FK → categories | |
+| logoAsset | text nullable | path aset lokal |
+| cancellationUrl | text nullable | US-13 |
+| isActive | bool, default true | US-14 menonaktifkan |
+
+### `subscriptions`
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | int PK autoincrement | ID lokal |
+| remoteId | int nullable | diisi tahap 2 (ID server) |
+| name | text, 1–100 karakter | |
+| priceIdr | int | BR-08 |
+| billingPeriod | text (enum) | BR-01 |
+| billingDay | int 1–31 | BR-03 |
+| billingMonth | int 1–12 nullable | hanya YEARLY |
+| nextPaymentDate | text `YYYY-MM-DD` | tanggal tanpa jam |
+| status | text (enum) | BR-02 |
+| statusChangedAt | text `YYYY-MM-DD` | BR-09 |
+| categoryId | int nullable FK → categories, ON DELETE SET NULL | null = Tanpa Kategori |
+| catalogServiceId | int nullable FK → catalog_services, ON DELETE SET NULL | rilis 2 |
+| reminderDaysBefore | int nullable, default 3 | null = pengingat mati (BR-04) |
+| trialStartDate | text nullable | BR-06 |
+| trialEndDate | text nullable | BR-06 |
+| priceAfterTrialIdr | int nullable | BR-06 |
+| isConverted | bool, default false | BR-06 |
+| createdAt, updatedAt | DateTime | |
+
+Indeks: `(status)`, `(nextPaymentDate)`.
+
+Tanggal disimpan sebagai teks ISO tanpa jam supaya tidak bergeser karena zona waktu.
+Konversi ke/dari `DateTime` lokal hanya di repository.
+
+## 5. Package dan alasannya
+
+| Package | Untuk | Alasan |
+| --- | --- | --- |
+| flutter_riverpod, riverpod_annotation | State + dependency injection | Sesuai AFL 1; ViewModel bisa dites tanpa BuildContext |
+| drift, drift_flutter | Database lokal | Data relasional, query tanggal untuk tagihan mendatang, Stream reaktif |
+| go_router | Navigasi | Rute deklaratif, ID di path, redirect untuk login tahap 2 |
+| fl_chart | Grafik kategori | Rilis 2 (US-09); boleh ditambahkan saat itu |
+| flutter_local_notifications | Pengingat | Muncul tanpa server dan saat aplikasi tertutup |
+| timezone, flutter_timezone | Jadwal 09.00 waktu lokal | flutter_local_notifications butuh zona waktu perangkat |
+| shared_preferences | Pengaturan ringan | Jarak pengingat bawaan |
+| intl | Format rupiah dan tanggal Indonesia | BR-12 |
+| **dev:** build_runner, drift_dev, riverpod_generator | Code generation | Drift sudah wajib build_runner, jadi Riverpod ikut memakai generator |
+
+Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializable.
+
+## 6. Pengingat: alur
+
+1. Repository menyimpan langganan → memanggil `ReminderPlanner` untuk menghitung waktu
+   pengingat berikutnya (atau dua waktu untuk trial).
+2. `NotificationService` membatalkan notifikasi lama milik langganan itu, lalu menjadwalkan
+   yang baru dengan `zonedSchedule` pada pukul 09.00 waktu lokal.
+3. ID notifikasi: `subscriptionId × 10 + slot` (slot 0 = tagihan, 1 = trial H-2, 2 = trial H-0),
+   sehingga pembatalan selalu tepat sasaran (BR-05, BR-10).
+4. Saat aplikasi dibuka: konversi trial (BR-06) → roll-forward (BR-03) → jadwalkan ulang semua
+   pengingat aktif, terdekat lebih dulu (BR-11).
+
+## 7. Tahap 2 (ringkas, belum dikerjakan)
+
+- Backend terpisah: folder/repo `subscription-tracker-api`, Spring Boot (Controller → Service →
+  Repository) + Spring Security JWT + MySQL, skema dari proyek Software Engineering ditambah
+  `users.role`, `catalog_services`, `status_changed_at`, `billing_day`.
+- Endpoint minimal: `POST /auth/register`, `POST /auth/login`, `GET/POST /subscriptions`,
+  `PUT/DELETE /subscriptions/{id}`, `GET /categories`, `GET /catalog-services`.
+- Harga dikirim sebagai integer rupiah di JSON.
+- Flutter: `SyncedSubscriptionRepository` menulis ke server dulu, lalu memperbarui Drift
+  dengan `remoteId`; Drift tetap dibaca saat offline.
+
+## 8. Keputusan
+
+| Keputusan | Alasan |
+| --- | --- |
+| Offline dulu, backend belakangan | Nilai inti (catat, ingatkan, hitung) tidak butuh server; risiko sinkronisasi ditunda |
+| Spring Boot, bukan backend Laravel tim | Tugas perorangan; kode Laravel bukan buatan sendiri |
+| US-14 turun ke Should, katalog seed | Konsisten dengan US-03 (Should); MVP tanpa sistem peran |
+| Uang sebagai int rupiah | Hindari error pembulatan double |
+| Tanggal sebagai teks ISO | Hindari pergeseran zona waktu |
+| Riverpod dengan generator | build_runner sudah wajib untuk Drift |

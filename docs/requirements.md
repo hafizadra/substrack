@@ -1,0 +1,231 @@
+# Kebutuhan — Subscription Tracker (Mobile)
+
+Sumber: proposal AFL 1 (`docs/source/AFL_1.pdf`). Aturan bisnis tambahan diadaptasi dari
+rancangan dan kasus uji proyek Software Engineering Team 5 (`docs/source/laporan_akhir_web.pdf`);
+hanya desain dan aturan yang dipakai, bukan kode atau teknologinya.
+
+## 1. Tujuan
+
+Pengguna mencatat semua langganan dan free trial di satu tempat, menerima pengingat sebelum
+tagihan atau akhir trial, dan melihat total pengeluaran bulanan dan tahunan.
+Aplikasi tidak terhubung ke bank, email, atau penyedia layanan; semua data diisi pengguna.
+
+## 2. Tahap rilis
+
+| Tahap | Isi | Catatan |
+| --- | --- | --- |
+| Tahap 1 — MVP offline | US-02, US-04, US-05, US-07, US-12 + BR-01 s.d. BR-12 | Drift lokal, tanpa login, satu pengguna per perangkat |
+| Tahap 2 — Backend | US-01 (login), sinkronisasi ke Spring Boot + MySQL | Repository server + cache Drift |
+| Rilis 2 — Should | US-03, US-06, US-08, US-09, US-14, US-15 | Katalog, filter, admin |
+| Rilis 3 — Could | US-10, US-11, US-13, US-16 | Metode bayar, ekspor, tautan batal, log |
+| Won't | Deteksi otomatis dari mutasi/email, pembayaran dari aplikasi, kurs real-time | |
+
+Perubahan dari AFL 1: US-14 turun dari Must ke Should. Katalog layanan dan kategori untuk
+tahap 1 disediakan sebagai data seed (lihat `docs/architecture.md`).
+
+## 3. User story tahap 1
+
+Acceptance criteria memakai pola "Jika … ketika … maka …" dari AFL 1. Penyesuaian ditandai *(adaptasi)*.
+
+### US-02 — Tambah langganan (Must)
+
+Sebagai pelanggan kasual, saya ingin menambahkan langganan beserta nama, biaya, siklus tagihan,
+dan tanggal pembayaran berikutnya agar semua langganan saya tercatat di satu tempat.
+
+1. Jika nama, biaya, siklus, atau tanggal pembayaran kosong, ketika saya menekan Simpan,
+   maka kolom tersebut ditandai dan data tidak disimpan.
+2. Jika biaya > 0 dan siklusnya mingguan, bulanan, triwulanan, atau tahunan, ketika saya menekan
+   Simpan, maka langganan muncul di daftar dengan status ACTIVE.
+3. Jika biaya ≤ 0, bukan angka, atau > Rp100.000.000, ketika saya menekan Simpan, maka muncul
+   pesan validasi dan data tidak disimpan. *(adaptasi, BR-08)*
+4. Mata uang selalu IDR pada tahap 1. *(adaptasi: AFL 1 menyebut IDR sebagai bawaan)*
+5. Jika saya memilih kategori dari daftar bawaan, ketika saya menyimpan, maka langganan masuk ke
+   tepat satu kategori; jika tidak memilih, masuk "Tanpa Kategori".
+
+### US-04 — Pengingat sebelum tagihan (Must)
+
+Sebagai pelanggan kasual, saya ingin menerima pengingat sebelum tanggal pembayaran agar tidak
+tertagih untuk langganan yang saya lupakan.
+
+1. Jika langganan ACTIVE, ketika tersisa 3 hari sebelum tanggal pembayaran, maka saya menerima
+   notifikasi pukul 09.00 waktu setempat berisi nama layanan dan nominalnya.
+2. Jika saya mengubah pengingat menjadi 1 atau 7 hari sebelumnya, atau mematikannya, ketika saya
+   menyimpan, maka pengingat berikutnya mengikuti pengaturan baru.
+3. Jika langganan PAUSED, CANCELLED, atau EXPIRED, ketika tanggal pembayarannya mendekat,
+   maka aplikasi tidak mengirim pengingat.
+4. Untuk satu siklus tagihan, pengingat yang sama hanya muncul satu kali. *(adaptasi, BR-05)*
+5. Jika izin notifikasi ditolak, ketika saya membuka dashboard, maka muncul banner yang
+   menjelaskan bahwa pengingat tidak aktif dan tombol untuk membuka pengaturan. *(adaptasi, BR-07)*
+
+### US-05 — Ubah atau hapus langganan (Must)
+
+Sebagai pelanggan kasual, saya ingin mengubah atau menghapus langganan agar catatan saya tetap
+sesuai ketika harga atau paket berubah.
+
+1. Jika saya mengubah biaya, ketika saya menyimpan, maka daftar dan total di dashboard
+   menampilkan biaya baru.
+2. Jika saya menekan Hapus lalu mengonfirmasi di dialog, maka langganan beserta pengingat
+   terjadwalnya terhapus.
+3. Jika dialog konfirmasi muncul dan saya menekan Batal, maka tidak ada yang terhapus.
+4. Jika saya mengubah tanggal pembayaran atau siklus, ketika saya menyimpan, maka pengingat
+   dijadwalkan ulang dan jadwal lama dibatalkan.
+
+### US-07 — Total pengeluaran (Must)
+
+Sebagai pengguna hemat, saya ingin melihat total pengeluaran bulanan dan tahunan di dashboard
+agar saya tahu berapa biaya semua langganan saya.
+
+1. Jika saya punya beberapa langganan ACTIVE dengan siklus berbeda, ketika saya membuka dashboard,
+   maka total dihitung menurut BR-01 dan BR-02.
+2. Total tampil dalam format rupiah, contoh `Rp1.250.000`. *(adaptasi: total tahunan dihitung
+   langsung dari biaya tahunan tiap langganan, lihat BR-01)*
+3. Jika saya menambah, mengubah, atau membatalkan langganan, ketika saya kembali ke dashboard,
+   maka kedua total sudah diperbarui tanpa perlu menutup aplikasi.
+4. Jika tidak ada langganan ACTIVE, maka total menampilkan `Rp0` tanpa error.
+
+### US-12 — Catat free trial (Must)
+
+Sebagai pengguna free trial, saya ingin mencatat free trial beserta tanggal berakhir dan harga
+setelah trial agar saya bisa membatalkan sebelum tertagih.
+
+1. Jika saya mengaktifkan opsi "Free trial" di formulir, ketika saya mengisi tanggal berakhir
+   dan harga setelah trial lalu menyimpan, maka tersimpan dengan status TRIAL dan menampilkan
+   "X hari lagi".
+2. Jika item berstatus TRIAL, ketika tersisa 2 hari sebelum tanggal berakhir dan pada hari
+   terakhir, maka saya menerima pengingat pukul 09.00 berisi harga yang akan ditagihkan.
+3. Jika tanggal berakhir sudah lewat dan saya belum menandainya, ketika aplikasi dibuka,
+   maka trial dikonversi menurut BR-06.
+4. Jika saya menekan "Saya sudah membatalkan trial ini", maka status menjadi CANCELLED dan
+   pengingatnya dibatalkan. *(adaptasi: aplikasi tidak bisa tahu pembatalan di layanan asli)*
+5. Jika tanggal berakhir lebih awal dari tanggal mulai, ketika saya menyimpan, maka ditolak
+   dengan pesan validasi. *(adaptasi dari TC-23)*
+
+### US-01 — Daftar dan masuk (Must, ditunda ke tahap 2)
+
+Tetap Must Have, tetapi dikerjakan bersama backend. Acceptance criteria sesuai AFL 1:
+password minimal 8 karakter, email ganda ditolak dengan pesan "Email sudah digunakan",
+password salah menampilkan pesan dan tetap di layar login.
+
+## 4. Aturan bisnis (BR)
+
+Setiap aturan harus punya unit test di `test/domain/`.
+
+### BR-01 — Normalisasi biaya
+
+Setiap langganan dihitung ke **biaya tahunan** dalam rupiah bulat, tanpa pembulatan antara:
+
+| Siklus | Biaya tahunan |
+| --- | --- |
+| WEEKLY | harga × 52 |
+| MONTHLY | harga × 12 |
+| QUARTERLY | harga × 4 |
+| YEARLY | harga × 1 |
+
+- Total tahunan = jumlah biaya tahunan semua langganan yang dihitung (BR-02).
+- Total bulanan = total tahunan ÷ 12, dibulatkan ke rupiah terdekat (0,5 ke atas).
+- Akibatnya total bulanan × 12 bisa berbeda dari total tahunan kurang dari Rp12; ini disengaja.
+- Contoh uji (dari TC-08): Rp100.000 bulanan + Rp1.200.000 tahunan → tahunan Rp2.400.000,
+  bulanan Rp200.000.
+- Contoh uji: Rp10.000 mingguan → tahunan Rp520.000, bulanan Rp43.333.
+
+### BR-02 — Status yang dihitung
+
+Hanya ACTIVE yang masuk total dan menerima pengingat tagihan. TRIAL tidak masuk total sampai
+dikonversi (BR-06). PAUSED, CANCELLED, EXPIRED tidak dihitung dan tidak diingatkan.
+
+### BR-03 — Tanggal tagihan bergerak maju (roll-forward)
+
+- Saat langganan disimpan, simpan `billingDay` = tanggal (1–31) dari tanggal pembayaran,
+  dan untuk YEARLY juga `billingMonth`.
+- Saat aplikasi dibuka, setiap langganan ACTIVE yang `nextPaymentDate` < hari ini dimajukan
+  satu siklus berulang kali sampai ≥ hari ini.
+- MONTHLY/QUARTERLY: maju 1/3 bulan; tanggalnya = `billingDay`, dipotong ke hari terakhir bulan
+  bila bulan itu lebih pendek. WEEKLY: maju 7 hari. YEARLY: maju 1 tahun dengan `billingMonth`
+  dan `billingDay` (29 Feb → 28 Feb di tahun biasa, kembali 29 Feb di tahun kabisat).
+- Contoh uji (dari TC-21): billingDay 31, mulai 31 Jan 2027 → 28 Feb 2027 → 31 Mar 2027 →
+  30 Apr 2027 → 31 Mei 2027. Tanggal **tidak** terkunci di 28.
+- Contoh uji: billingDay 30, mulai 30 Jan 2028 → 29 Feb 2028 (kabisat) → 30 Mar 2028.
+
+### BR-04 — Pilihan dan batas hari pengingat
+
+- Pilihan: 1, 3 (bawaan), atau 7 hari sebelum, atau mati. Jam tetap 09.00 waktu setempat.
+- Jumlah hari harus lebih kecil dari panjang siklus: untuk WEEKLY hanya 1 atau 3 yang boleh;
+  7 ditolak dengan pesan validasi. *(adaptasi dari TC-17)*
+- Jika waktu pengingat yang dihitung sudah lewat (misalnya langganan dibuat 1 hari sebelum
+  tagihan dengan pengingat H-3), jangan jadwalkan untuk siklus ini.
+
+### BR-05 — Satu pengingat per siklus
+
+- Setiap langganan punya ID notifikasi tetap. Menjadwalkan ulang selalu membatalkan jadwal lama
+  dulu, sehingga tidak ada notifikasi ganda. *(adaptasi dari TC-15, TC-22)*
+- Hanya pengingat terdekat per langganan yang dijadwalkan; siklus berikutnya dijadwalkan saat
+  aplikasi dibuka setelah roll-forward (BR-03).
+
+### BR-06 — Konversi dan pembatalan trial
+
+- TRIAL menyimpan `trialStartDate`, `trialEndDate`, dan `priceAfterTrial`.
+- Pengingat trial: H-2 dan H-0 (hari terakhir), pukul 09.00.
+- Jika hari ini > `trialEndDate` dan status masih TRIAL, maka saat aplikasi dibuka:
+  status → ACTIVE, harga → `priceAfterTrial`, `nextPaymentDate` → `trialEndDate` lalu
+  roll-forward (BR-03), `isConverted` → true, `statusChangedAt` → hari ini.
+  *(adaptasi dari TC-24)*
+- Tombol "Saya sudah membatalkan trial ini": status → CANCELLED, pengingat dibatalkan.
+
+### BR-07 — Izin notifikasi
+
+- Minta izin notifikasi saat pengguna pertama kali menyimpan langganan dengan pengingat aktif,
+  bukan saat aplikasi pertama dibuka.
+- Jika ditolak, aplikasi tetap berfungsi penuh; dashboard menampilkan banner (US-04 AC5).
+- Android 13+: izin `POST_NOTIFICATIONS`. Untuk jam 09.00 yang tepat, gunakan mode exact bila
+  diizinkan, dan fallback ke inexact bila izin exact alarm tidak ada.
+
+### BR-08 — Validasi nominal
+
+Biaya dan harga setelah trial: bilangan bulat rupiah, 1 sampai 100.000.000. Input boleh
+memakai titik ribuan ("54.990"), disimpan sebagai `54990`.
+
+### BR-09 — Riwayat status
+
+Setiap perubahan status mengisi `statusChangedAt` (untuk US-06 di rilis 2).
+
+### BR-10 — Hapus
+
+Menghapus langganan juga membatalkan semua notifikasi terjadwalnya.
+
+### BR-11 — Batas notifikasi iOS
+
+iOS membatasi jumlah notifikasi terjadwal per aplikasi (64). Jika lebih banyak, jadwalkan
+yang paling dekat waktunya lebih dulu; sisanya dijadwalkan saat aplikasi dibuka berikutnya.
+
+### BR-12 — Tampilan
+
+- Format uang: `Rp54.990` (locale id_ID, tanpa desimal).
+- Format tanggal: `12 Des 2026`.
+- Sisa hari: "Hari ini", "Besok", "X hari lagi".
+
+## 5. Kebutuhan non-fungsional
+
+| ID | Kebutuhan |
+| --- | --- |
+| NFR-01 | Daftar dan dashboard tampil < 1 detik untuk 200 langganan di perangkat menengah |
+| NFR-02 | Berfungsi penuh tanpa internet pada tahap 1 |
+| NFR-03 | Pengingat muncul walaupun aplikasi tidak dibuka berminggu-minggu (dalam batas BR-05/BR-11) |
+| NFR-04 | Teks dan kontras mudah dibaca; mendukung mode gelap; ukuran sentuh minimal 48 dp |
+| NFR-05 | Tidak menyimpan nomor kartu, CVV, atau data rekening |
+
+## 6. User story rilis berikutnya (ringkas)
+
+- **US-03** pilih layanan dari katalog (ketik "Spo" → Spotify; isi otomatis nama, logo, kategori; "Layanan lain").
+- **US-06** jeda/batalkan langganan; filter "Tidak Aktif" dengan tanggal perubahan status.
+- **US-08** daftar tagihan 30 hari ke depan, urut terdekat, dengan total periode.
+- **US-09** kategori, filter (kategori, status, metode bayar), grafik persentase per kategori.
+- **US-14** admin kelola katalog · **US-15** admin kelola kategori.
+- **US-10** metode bayar (alias saja) · **US-11** ekspor PDF/CSV · **US-13** tautan pembatalan · **US-16** log aktivitas.
+
+Detail acceptance criteria ada di AFL 1 dan disalin ke sini saat rilisnya dikerjakan.
+
+## 7. Pertanyaan terbuka
+
+1. Siklus QUARTERLY ditambahkan (ada di versi web, tidak di AFL 1). Pertahankan atau hapus?
+2. Rumus total tahunan BR-01 sedikit berbeda dari AC2 US-07 di AFL 1 (yang memakai bulanan × 12). Revisi AFL 1 atau ikuti AFL 1?
+3. Apakah demo akhir mata kuliah mewajibkan login/backend? Menentukan apakah tahap 2 masuk sebelum pengumpulan.
