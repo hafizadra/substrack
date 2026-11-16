@@ -58,7 +58,7 @@ Dio, atau flutter_secure_storage. Jangan menambahkannya sebelum roadmap sampai k
 
 ## Perintah
 
-- Generate kode: `dart run build_runner build --delete-conflicting-outputs`
+- Generate kode: `dart run build_runner build`
 - Cek: `flutter analyze` lalu `flutter test`
 - Format: `dart format .`
 - Jalankan: `flutter run`
