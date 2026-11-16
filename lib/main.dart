@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
-  runApp(const SubscriptionTrackerApp());
+  runApp(const ProviderScope(child: SubscriptionTrackerApp()));
 }
 
 /// Placeholder sementara; diganti `app.dart` di tugas 0.3.

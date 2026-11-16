@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 0 — Fondasi
-- Tugas berikutnya: 0.2
+- Tugas berikutnya: 0.3
 - Blocker: —
 
 ## Log
@@ -16,6 +16,19 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-16 — Tugas 0.2: package tahap 1
+- Yang dibuat/diubah: `pubspec.yaml`/`pubspec.lock` lewat `flutter pub add` — flutter_localizations
+  (SDK), flutter_riverpod ^3.5.0, riverpod_annotation ^4.0.8, drift ^2.35.4, drift_flutter ^0.3.1,
+  go_router ^18.1.4, shared_preferences ^2.5.6, intl ^0.20.3; dev: build_runner ^2.17.1,
+  drift_dev ^2.35.3, riverpod_generator ^4.0.10. `lib/main.dart` dibungkus `ProviderScope`.
+- Keputusan penting dan alasannya: flutter_localizations ditambahkan sebelum intl agar versi intl
+  mengikuti kunci SDK (mencegah konflik di 0.3). flutter_local_notifications, timezone,
+  flutter_timezone ditunda ke 6.1 (butuh konfigurasi native); fl_chart ke rilis 2.
+- Catatan untuk sesi berikutnya: build_runner 2.17 mengabaikan opsi
+  `--delete-conflicting-outputs` (sudah dihapus, hanya peringatan); perintah di AGENTS.md
+  bisa disederhanakan menjadi `dart run build_runner build`. Belum ada file `*.g.dart`
+  karena belum ada kode beranotasi.
 
 ### 2026-11-16 — Tugas 0.1: hapus kode counter, buat struktur folder
 - Yang dibuat/diubah: `lib/main.dart` jadi placeholder minimal (`SubscriptionTrackerApp`);
