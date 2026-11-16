@@ -29,7 +29,8 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 ## Fase 3 — Layar langganan (US-02, US-05)
 
 - [ ] 3.1 Daftar langganan dengan data dari repository; empty state; kartu langganan (nama, harga, siklus, sisa hari)
-- [ ] 3.2 Form tambah: validasi BR-08, pilih siklus, tanggal, kategori, pengingat (US-02)
+- [ ] 3.2 Form tambah: validasi BR-08, pilih siklus, tanggal, kategori, pengingat (US-02),
+  termasuk helper date picker adaptif di `lib/ui/core/widgets/` (dipakai ulang di 5.1)
 - [ ] 3.3 Detail + ubah + hapus dengan dialog konfirmasi (US-05)
 - [ ] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak
 
