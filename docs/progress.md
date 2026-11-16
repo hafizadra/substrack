@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 0 — Fondasi
-- Tugas berikutnya: 0.3
+- Tugas berikutnya: 0.4
 - Blocker: —
 
 ## Log
@@ -16,6 +16,20 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-16 — Tugas 0.3: tema Material 3, locale id_ID, app.dart
+- Yang dibuat/diubah: `lib/ui/core/themes/app_theme.dart` (`AppTheme.light`/`dark` dari
+  `ColorScheme.fromSeed`, seed indigo `#4F46E5`, tap target 48 dp); `lib/app.dart`
+  (`SubscriptionTrackerApp` dipindah dari main, `ThemeMode.system`, locale + delegates id_ID);
+  `lib/main.dart` hanya `main()` dengan `Intl.defaultLocale = 'id_ID'` dan
+  `initializeDateFormatting('id_ID')`; `test/smoke_test.dart` ditambah test locale dan tema.
+  `.gitkeep` di `lib/ui/core/themes/` dihapus.
+- Keputusan penting dan alasannya: mode tema mengikuti sistem (disetujui); pilihan manual tidak
+  ada di roadmap. `GlobalMaterialLocalizations.delegates` sudah mencakup Material, Widgets,
+  dan Cupertino.
+- Catatan untuk sesi berikutnya: `app.dart` masih `MaterialApp` dengan `home` placeholder;
+  ganti ke `MaterialApp.router` di 0.4. Unit test Dart murni yang memakai `DateFormat`
+  (1.6) perlu memanggil `initializeDateFormatting('id_ID')` sendiri di `setUpAll`.
 
 ### 2026-11-16 — Tugas 0.2: package tahap 1
 - Yang dibuat/diubah: `pubspec.yaml`/`pubspec.lock` lewat `flutter pub add` — flutter_localizations

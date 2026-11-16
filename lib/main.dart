@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 
-void main() {
+import 'app.dart';
+
+Future<void> main() async {
+  // Format angka dan tanggal (intl) memakai bahasa Indonesia secara bawaan (BR-12).
+  Intl.defaultLocale = 'id_ID';
+  await initializeDateFormatting('id_ID');
+
   runApp(const ProviderScope(child: SubscriptionTrackerApp()));
-}
-
-/// Placeholder sementara; diganti `app.dart` di tugas 0.3.
-class SubscriptionTrackerApp extends StatelessWidget {
-  const SubscriptionTrackerApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'Subscription Tracker',
-      home: Scaffold(body: Center(child: Text('Subscription Tracker'))),
-    );
-  }
 }
