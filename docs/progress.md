@@ -17,6 +17,16 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-16 — Keputusan: aturan UI adaptif
+- Yang dibuat/diubah: `AGENTS.md` bagian "Aturan arsitektur" ditambah aturan UI adaptif.
+- Keputusan penting dan alasannya: UI tetap Material 3 di kedua platform; hanya switch, dialog
+  konfirmasi, indikator loading, dan date picker yang memakai versi adaptif agar terasa natural
+  di iPhone. Komponen lain tidak dibuat terpisah per platform supaya kode tetap satu.
+- Catatan untuk sesi berikutnya: Flutter tidak punya `showDatePicker` adaptif bawaan; untuk
+  date picker (3.2, 5.1) perlu cek `Theme.of(context).platform` lalu pilih `showDatePicker`
+  atau `CupertinoDatePicker` di dalam `showCupertinoModalPopup`. Sebaiknya dibungkus dalam satu
+  helper di `lib/ui/core/widgets/`.
+
 ### 2026-11-16 — Tugas 0.4: go_router dengan 3 tab kosong
 - Yang dibuat/diubah: `lib/routing/app_router.dart` (provider `appRouter` + `AppRoutes`,
   `StatefulShellRoute.indexedStack` dengan branch `/`, `/subscriptions`, `/settings`) dan
