@@ -34,8 +34,19 @@ class SubscriptionListScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) =>
-                    SubscriptionCard(item: items[index]),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return SubscriptionCard(
+                    item: item,
+                    onTap: switch (item.subscription.id) {
+                      final id? => () => context.push(
+                        AppRoutes.subscriptionDetail(id),
+                      ),
+                      // Langganan dari repository selalu punya id.
+                      null => null,
+                    },
+                  );
+                },
               ),
         error: (_, _) => ErrorView(
           message: 'Gagal memuat langganan',

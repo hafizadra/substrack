@@ -4,11 +4,12 @@ import '../../../domain/models/subscription_status.dart';
 import '../view_models/subscription_list_view_model.dart';
 
 /// Kartu satu langganan di daftar: nama, harga per siklus, dan sisa hari
-/// atau label status.
+/// atau label status. [onTap] dipanggil saat kartu diketuk.
 class SubscriptionCard extends StatelessWidget {
-  const SubscriptionCard({super.key, required this.item});
+  const SubscriptionCard({super.key, required this.item, this.onTap});
 
   final SubscriptionListItem item;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -19,48 +20,53 @@ class SubscriptionCard extends StatelessWidget {
     final mainColor = item.isInactive ? colors.onSurfaceVariant : null;
 
     return Card.outlined(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.subscription.name,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: mainColor,
+      // Supaya efek riak ketukan tidak keluar dari sudut kartu.
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.subscription.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: mainColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                if (item.statusLabel case final label?) ...[
-                  const SizedBox(width: 8),
-                  _StatusChip(
-                    label: label,
-                    highlighted:
-                        item.subscription.status == SubscriptionStatus.trial,
-                  ),
+                  if (item.statusLabel case final label?) ...[
+                    const SizedBox(width: 8),
+                    _StatusChip(
+                      label: label,
+                      highlighted:
+                          item.subscription.status == SubscriptionStatus.trial,
+                    ),
+                  ],
                 ],
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              item.priceLabel,
-              style: theme.textTheme.bodyLarge?.copyWith(color: mainColor),
-            ),
-            if (item.dueLabel case final due?) ...[
+              ),
               const SizedBox(height: 4),
               Text(
-                due,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                item.priceLabel,
+                style: theme.textTheme.bodyLarge?.copyWith(color: mainColor),
               ),
+              if (item.dueLabel case final due?) ...[
+                const SizedBox(height: 4),
+                Text(
+                  due,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

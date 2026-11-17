@@ -23,6 +23,12 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   /// Bila diisi, [add] melempar error ini (simulasi database gagal).
   Object? addError;
 
+  /// Id yang dihapus lewat [delete], sesuai urutan panggilan.
+  final deletedIds = <int>[];
+
+  /// Bila diisi, [delete] melempar error ini.
+  Object? deleteError;
+
   void emit(List<Subscription> subscriptions) => _controller.add(subscriptions);
 
   void emitError(Object error) => _controller.addError(error);
@@ -50,8 +56,12 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   Future<Subscription> update(Subscription subscription) =>
       throw UnimplementedError();
 
+  /// Hanya mencatat id; test mengirim daftar baru lewat [emit] bila perlu.
   @override
-  Future<void> delete(int id) => throw UnimplementedError();
+  Future<void> delete(int id) async {
+    if (deleteError case final error?) throw error;
+    deletedIds.add(id);
+  }
 }
 
 /// Langganan contoh untuk test; isi hanya field yang relevan.

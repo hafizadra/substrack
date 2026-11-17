@@ -175,4 +175,45 @@ void main() {
 
     expect(find.text('form tambah'), findsOneWidget);
   });
+
+  testWidgets('mengetuk kartu membuka detail langganan itu', (tester) async {
+    final router = GoRouter(
+      initialLocation: AppRoutes.subscriptions,
+      routes: [
+        GoRoute(
+          path: AppRoutes.subscriptions,
+          builder: (_, _) => const SubscriptionListScreen(),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (_, state) =>
+                  Text('detail ${state.pathParameters['id']}'),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionRepositoryProvider.overrideWithValue(repo),
+          todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
+        ],
+        retry: (_, _) => null,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pump();
+    repo.emit([
+      testSubscription(id: 1, name: 'Spotify'),
+      testSubscription(id: 7, name: 'Netflix'),
+    ]);
+    await tester.pump();
+
+    await tester.tap(find.text('Netflix'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('detail 7'), findsOneWidget);
+  });
 }

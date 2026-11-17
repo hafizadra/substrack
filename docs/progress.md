@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 3 — Layar langganan
-- Tugas berikutnya: 3.3
+- Tugas berikutnya: 3.3b
 - Blocker: —
 
 ## Log
@@ -16,6 +16,70 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 3.3a: Detail + hapus
+- Yang dibuat/diubah: `lib/ui/subscriptions/view_models/subscription_detail_view_model.dart`
+  (+ `.g.dart`: `SubscriptionDetail`, `DetailRow`, `SubscriptionDetailViewModel`),
+  `lib/ui/subscriptions/widgets/subscription_detail_screen.dart`,
+  `lib/routing/app_router.dart` (`AppRoutes.subscriptionDetail`, rute `:id`, navigator root),
+  `subscription_card.dart` (`onTap`), `subscription_list_screen.dart` (ketuk kartu → detail),
+  `lib/ui/core/display_labels.dart` (`reminderLabel`). Test:
+  `subscription_detail_view_model_test.dart` (13), `subscription_detail_screen_test.dart` (9,
+  termasuk alur penuh daftar → detail → hapus → daftar dengan database in-memory), 1 test baru
+  di `subscription_list_screen_test.dart`; `FakeSubscriptionRepository.delete` mencatat ke
+  `deletedIds` (bisa gagal lewat `deleteError`).
+- Keputusan penting dan alasannya:
+  - 3.3 dipecah: 3.3a (detail + hapus) dan 3.3b (form ubah) (disetujui).
+  - Form tambah dan detail tampil di atas tab tanpa NavigationBar (`parentNavigatorKey` ke
+    navigator root) (disetujui; menutup "belum diputuskan" di catatan 3.2).
+  - Detail = `StreamNotifier` family `id` yang mengikuti `watchAll()`, bukan `getById`: layar ikut
+    berubah setelah diubah dan menjadi "tidak ditemukan" setelah dihapus. Interface repository
+    tidak berubah.
+  - Selama menghapus, kiriman stream "sudah tidak ada" dilewati supaya layar tidak sempat
+    berganti ke "tidak ditemukan" saat animasi keluar.
+  - Id tidak ada, sudah dihapus, atau bukan angka: `EmptyView` "Langganan tidak ditemukan /
+    Mungkin sudah dihapus.", tanpa tombol Hapus.
+  - Baris detail disusun di ViewModel (`DetailRow`). Tanggal dan pengingat hanya untuk ACTIVE
+    (tagihan) dan TRIAL (akhir trial, pengingat H-2 dan hari terakhir, BR-06); status lain tidak
+    ditagih (BR-02).
+  - Tombol dialog: `CupertinoDialogAction` (Hapus destruktif) di iOS, `TextButton` (Hapus merah)
+    di Android.
+  - Rute `edit` belum didaftarkan (berbeda dari rencana): isinya baru ada di 3.3b, dan
+    `Placeholder` bisa terbuka lewat deep link.
+  - Untuk 3.3b (disetujui):
+    1. Di mode ubah, batas awal date picker = tanggal lama atau hari ini, mana yang lebih dulu.
+       Alasan: roll-forward baru ada di 6.3, jadi `nextPaymentDate` bisa sudah lewat, dan date
+       picker gagal bila tanggal awalnya sebelum batas awal.
+    2. Tombol Ubah disembunyikan untuk TRIAL sampai tugas 5.1. Alasan: form belum punya kolom
+       trial, dan mengubah biaya TRIAL membuat `priceIdr` ≠ `priceAfterTrialIdr` (BR-06).
+       5.1 wajib mengaktifkannya kembali (tercatat di roadmap).
+- Catatan untuk sesi berikutnya:
+  - Rencana 3.3b (form ubah, US-05 AC1):
+    - `SubscriptionFormViewModel.build(int? id)` jadi family: `null` = tambah, angka = ubah.
+      Pemanggil di test lama berubah ke `subscriptionFormViewModelProvider(null)`; isi test
+      tidak dikurangi.
+    - Mode ubah memuat lewat `getById`; `null` → tampilan "Langganan tidak ditemukan" yang sama
+      dengan detail. State menyimpan `original`, nama, dan teks biaya awal.
+    - Controller nama dan biaya diisi sekali saat data pertama dimuat (`ref.listenManual` di
+      `initState`). Teks biaya harus sudah bertitik (`54.990`) lewat `formatIdrInput` baru di
+      `currency_format.dart` (+ unit test), karena formatter hanya jalan saat mengetik (3.2b).
+    - Simpan: `update(original.copyWith(...))`. `billingDay`/`billingMonth` dihitung ulang dengan
+      `anchorOf` hanya bila tanggal atau siklus berubah (BR-03: billingDay 31 yang sedang jatuh
+      28 Feb tidak boleh jadi 28). `status`, field trial, `isConverted`, `createdAt`, dan
+      `statusChangedAt` tidak diubah. Setelah berhasil, `pop()` ke detail (ikut berubah lewat
+      stream).
+    - Daftarkan rute anak `edit` di bawah `:id` (dengan `parentNavigatorKey`, ada komentar
+      penanda), tambah `AppRoutes.subscriptionEdit`, tombol Ubah (`Icons.edit_outlined`) di
+      AppBar detail (penanda ada). Judul form "Ubah langganan".
+    - Fake repository: `getById` dari data test, `update` mencatat ke `updated`.
+    - `reminderLabel` bisa dipakai di dropdown pengingat form.
+    - Penjadwalan ulang pengingat (US-05 AC4) tetap di 6.2.
+  - BR-10 (pengingat dibatalkan saat hapus) belum berlaku sampai 6.2; penanda di
+    `SubscriptionDetailViewModel.delete`.
+  - 5.2: penanda tombol "Saya sudah membatalkan trial ini" ada di layar detail.
+  - Widget test detail dengan repository palsu memakai GoRouter kecil supaya `context.pop()`
+    berhasil; perlu dua `pump()` setelah `pumpWidget` (router, lalu kategori dimuat) sebelum
+    `emit`.
 
 ### 2026-11-17 — Tugas 3.2b: Perbaikan form tambah
 - Yang dibuat/diubah: `lib/utils/thousands_separator_input_formatter.dart`

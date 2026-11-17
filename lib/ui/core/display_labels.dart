@@ -31,3 +31,7 @@ extension SubscriptionStatusLabel on SubscriptionStatus {
     SubscriptionStatus.expired => 'Berakhir',
   };
 }
+
+/// Teks pilihan pengingat (BR-04), contoh "3 hari sebelum"; `null` = "Mati".
+String reminderLabel(int? daysBefore) =>
+    daysBefore == null ? 'Mati' : '$daysBefore hari sebelum';

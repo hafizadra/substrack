@@ -1,0 +1,267 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:subscription_tracker/app.dart';
+import 'package:subscription_tracker/data/database/app_database.dart';
+import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/repositories/local_subscription_repository.dart';
+import 'package:subscription_tracker/domain/models/billing_period.dart';
+import 'package:subscription_tracker/domain/models/subscription.dart';
+import 'package:subscription_tracker/domain/models/subscription_status.dart';
+import 'package:subscription_tracker/ui/core/today_provider.dart';
+import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
+import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
+import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
+
+import '../../fakes/fake_category_repository.dart';
+import '../../fakes/fake_subscription_repository.dart';
+
+final _today = DateTime.utc(2026, 11, 17);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  group('dengan repository palsu', () {
+    late FakeSubscriptionRepository repo;
+
+    setUp(() => repo = FakeSubscriptionRepository());
+    tearDown(() => repo.close());
+
+    Future<void> pumpDetail(
+      WidgetTester tester, {
+      int? id = 1,
+      TargetPlatform platform = TargetPlatform.android,
+    }) async {
+      // Halaman "daftar" palsu di bawah detail, supaya context.pop() punya
+      // tujuan.
+      final router = GoRouter(
+        initialLocation: '/detail',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Text('daftar'),
+            routes: [
+              GoRoute(
+                path: 'detail',
+                builder: (_, _) => SubscriptionDetailScreen(id: id),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            subscriptionRepositoryProvider.overrideWithValue(repo),
+            categoryRepositoryProvider.overrideWithValue(
+              FakeCategoryRepository(),
+            ),
+            todayProvider.overrideWithValue(_today),
+          ],
+          retry: (_, _) => null,
+          child: MaterialApp.router(
+            theme: ThemeData(platform: platform),
+            routerConfig: router,
+          ),
+        ),
+      );
+      // Router membangun layar pada frame berikutnya; tunggu juga ViewModel
+      // memuat kategori dan mendengarkan stream.
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> openDeleteDialog(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Hapus'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('menampilkan nama dan baris detail', (tester) async {
+      await pumpDetail(tester);
+      repo.emit([testSubscription()]);
+      await tester.pump();
+
+      expect(find.text('Spotify'), findsOneWidget);
+      expect(find.text('Rp54.990 / bulan'), findsOneWidget);
+      expect(find.text('Bulanan'), findsOneWidget);
+      expect(find.text('3 hari lagi · 20 Nov 2026'), findsOneWidget);
+      expect(find.text('3 hari sebelum'), findsOneWidget);
+      expect(find.text('Tanpa Kategori'), findsOneWidget);
+    });
+
+    testWidgets('id tidak ditemukan: pesan dan tanpa tombol Hapus', (
+      tester,
+    ) async {
+      await pumpDetail(tester, id: 99);
+      repo.emit([testSubscription(id: 1)]);
+      await tester.pump();
+
+      expect(find.text('Langganan tidak ditemukan'), findsOneWidget);
+      expect(find.text('Mungkin sudah dihapus.'), findsOneWidget);
+      expect(find.byTooltip('Hapus'), findsNothing);
+    });
+
+    testWidgets('id bukan angka: pesan tidak ditemukan', (tester) async {
+      await pumpDetail(tester, id: null);
+
+      expect(find.text('Langganan tidak ditemukan'), findsOneWidget);
+      expect(repo.watchAllCount, 0);
+    });
+
+    testWidgets('error tampil, lalu "Coba lagi" memuat ulang', (tester) async {
+      await pumpDetail(tester);
+      repo.emitError(StateError('database rusak'));
+      await tester.pump();
+
+      expect(find.text('Gagal memuat langganan'), findsOneWidget);
+
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pump();
+      await tester.pump();
+      repo.emit([testSubscription()]);
+      await tester.pump();
+
+      expect(find.byType(ErrorView), findsNothing);
+      expect(find.text('Spotify'), findsOneWidget);
+    });
+
+    // US-05 AC3: Batal tidak menghapus apa pun.
+    testWidgets('dialog Hapus lalu Batal tidak menghapus', (tester) async {
+      await pumpDetail(tester);
+      repo.emit([testSubscription()]);
+      await tester.pump();
+
+      await openDeleteDialog(tester);
+      expect(find.text('Hapus langganan?'), findsOneWidget);
+      expect(
+        find.text('Spotify dan pengingatnya akan dihapus.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus langganan?'), findsNothing);
+      expect(repo.deletedIds, isEmpty);
+      expect(find.byType(SubscriptionDetailScreen), findsOneWidget);
+    });
+
+    // US-05 AC2: konfirmasi Hapus menghapus langganan.
+    testWidgets('dialog Hapus lalu Hapus menghapus dan menutup detail', (
+      tester,
+    ) async {
+      await pumpDetail(tester);
+      repo.emit([testSubscription()]);
+      await tester.pump();
+
+      await openDeleteDialog(tester);
+      // Tombol di dialog, bukan ikon Hapus di AppBar.
+      await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(repo.deletedIds, [1]);
+      expect(find.byType(SubscriptionDetailScreen), findsNothing);
+      expect(find.text('daftar'), findsOneWidget);
+    });
+
+    testWidgets('hapus gagal: SnackBar dan tetap di detail', (tester) async {
+      repo.deleteError = StateError('database rusak');
+      await pumpDetail(tester);
+      repo.emit([testSubscription()]);
+      await tester.pump();
+
+      await openDeleteDialog(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal menghapus. Coba lagi.'), findsOneWidget);
+      expect(find.text('Spotify'), findsOneWidget);
+    });
+
+    testWidgets('dialog bergaya iOS di iPhone', (tester) async {
+      await pumpDetail(tester, platform: TargetPlatform.iOS);
+      repo.emit([testSubscription()]);
+      await tester.pump();
+
+      await openDeleteDialog(tester);
+
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(
+        find.widgetWithText(CupertinoDialogAction, 'Batal'),
+        findsOneWidget,
+      );
+      final delete = tester.widget<CupertinoDialogAction>(
+        find.widgetWithText(CupertinoDialogAction, 'Hapus'),
+      );
+      expect(delete.isDestructiveAction, isTrue);
+    });
+  });
+
+  // US-05 AC2 dengan router asli dan database in-memory.
+  testWidgets('alur penuh: daftar → detail tanpa NavigationBar → hapus → '
+      'kembali ke daftar', (tester) async {
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => LocalSubscriptionRepository(db).add(
+        Subscription(
+          name: 'Spotify',
+          priceIdr: 54990,
+          billingPeriod: BillingPeriod.monthly,
+          billingDay: 20,
+          nextPaymentDate: DateTime.utc(2026, 11, 20),
+          status: SubscriptionStatus.active,
+          statusChangedAt: _today,
+          createdAt: DateTime(2026, 11, 17),
+          updatedAt: DateTime(2026, 11, 17),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          todayProvider.overrideWithValue(_today),
+        ],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Langganan'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SubscriptionCard));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionDetailScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.tap(find.byTooltip('Hapus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionDetailScreen), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(SubscriptionCard), findsNothing);
+    expect(find.text('Belum ada langganan'), findsOneWidget);
+    final rows = await tester.runAsync(() => db.select(db.subscriptions).get());
+    expect(rows, isEmpty);
+  });
+}

@@ -1,9 +1,11 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/dashboard/widgets/dashboard_screen.dart';
 import '../ui/settings/widgets/settings_screen.dart';
+import '../ui/subscriptions/widgets/subscription_detail_screen.dart';
 import '../ui/subscriptions/widgets/subscription_form_screen.dart';
 import '../ui/subscriptions/widgets/subscription_list_screen.dart';
 
@@ -14,6 +16,7 @@ abstract final class AppRoutes {
   static const String dashboard = '/';
   static const String subscriptions = '/subscriptions';
   static const String subscriptionNew = '/subscriptions/new';
+  static String subscriptionDetail(int id) => '/subscriptions/$id';
   static const String settings = '/settings';
 }
 
@@ -21,7 +24,11 @@ abstract final class AppRoutes {
 /// redirect login yang membaca provider auth.
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
+  // Navigator paling luar, di atas AppShell. Rute yang ditumpuk di sini
+  // menutupi NavigationBar.
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.dashboard,
     routes: [
       // Tiap branch = satu tab dengan riwayat navigasinya sendiri.
@@ -42,11 +49,24 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: AppRoutes.subscriptions,
                 builder: (context, state) => const SubscriptionListScreen(),
+                // Anak rute daftar: tombol kembali kembali ke daftar. Semuanya
+                // tampil di atas tab, tanpa NavigationBar.
                 routes: [
-                  // Anak rute daftar: tombol kembali kembali ke daftar.
+                  // `new` harus di atas `:id`, supaya "new" tidak dibaca
+                  // sebagai id.
                   GoRoute(
                     path: 'new',
+                    parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => const SubscriptionFormScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    // Id bukan angka diperlakukan seperti id yang tidak ada.
+                    builder: (context, state) => SubscriptionDetailScreen(
+                      id: int.tryParse(state.pathParameters['id'] ?? ''),
+                    ),
+                    // Tugas 3.3b: rute anak `edit` (form ubah).
                   ),
                 ],
               ),

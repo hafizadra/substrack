@@ -33,7 +33,10 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   termasuk helper date picker adaptif di `lib/ui/core/widgets/` (dipakai ulang di 5.1)
 - [x] 3.2b Perbaikan form tambah: titik ribuan otomatis di kolom biaya; label dan teks bantuan
   kolom tanggal tagihan
-- [ ] 3.3 Detail + ubah + hapus dengan dialog konfirmasi (US-05)
+- [x] 3.3a Detail + hapus dengan dialog konfirmasi adaptif; rute `/subscriptions/:id`; kartu bisa
+  diketuk; form/detail tanpa NavigationBar; tampilan "tidak ditemukan" (US-05 AC2, AC3)
+- [ ] 3.3b Form ubah: `SubscriptionFormViewModel` family `id`, rute `/subscriptions/:id/edit`,
+  tombol Ubah di detail (disembunyikan untuk TRIAL), simpan lewat `update` (US-05 AC1)
 - [ ] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak
 
 ## Fase 4 — Dashboard (US-07)
@@ -43,7 +46,8 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 ## Fase 5 — Free trial (US-12)
 
-- [ ] 5.1 Toggle "Free trial" di form: tanggal mulai/berakhir, harga setelah trial, validasi
+- [ ] 5.1 Toggle "Free trial" di form: tanggal mulai/berakhir, harga setelah trial, validasi;
+  aktifkan kembali tombol Ubah di detail untuk TRIAL (disembunyikan sejak 3.3b)
 - [ ] 5.2 Label "X hari lagi" di daftar dan detail; tombol "Saya sudah membatalkan trial ini"
 - [ ] 5.3 Konversi trial saat aplikasi dibuka (BR-06)
 

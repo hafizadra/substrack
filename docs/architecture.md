@@ -73,7 +73,7 @@ lib/
 │   ├── core/
 │   │   ├── themes/app_theme.dart
 │   │   ├── today_provider.dart       # todayProvider: tanggal hari ini tanpa jam (bisa di-override di test)
-│   │   ├── display_labels.dart       # label Indonesia untuk BillingPeriod dan SubscriptionStatus
+│   │   ├── display_labels.dart       # label Indonesia untuk BillingPeriod, SubscriptionStatus, pengingat
 │   │   └── widgets/
 │   │       ├── app_shell.dart        # kerangka 3 tab + NavigationBar
 │   │       ├── state_views.dart      # LoadingView (adaptif), ErrorView, EmptyView
@@ -85,7 +85,7 @@ lib/
 │   ├── subscriptions/
 │   │   ├── view_models/
 │   │   │   ├── subscription_list_view_model.dart   # StreamNotifier + SubscriptionListItem
-│   │   │   ├── subscription_detail_view_model.dart
+│   │   │   ├── subscription_detail_view_model.dart # StreamNotifier family(id) + SubscriptionDetail
 │   │   │   └── subscription_form_view_model.dart   # AsyncNotifier + SubscriptionFormState
 │   │   └── widgets/
 │   │       ├── subscription_list_screen.dart
@@ -131,6 +131,9 @@ menggabungkan beberapa repository atau dipakai banyak ViewModel. Tahap 1 tidak m
 | `/subscriptions/:id` | Detail | Ubah, hapus, "Saya sudah membatalkan trial" |
 | `/subscriptions/:id/edit` | Form ubah | Form yang sama dengan mode edit |
 | `/settings` | Pengaturan | Tab 3: jarak pengingat bawaan, info izin |
+
+Rute di bawah `/subscriptions` (form tambah, detail, form ubah) ditumpuk di navigator root
+(`parentNavigatorKey`), jadi tampil di atas tab tanpa NavigationBar.
 
 Tahap 2 menambah `/login`, `/register`, dan redirect go_router bagi pengguna yang belum masuk.
 
