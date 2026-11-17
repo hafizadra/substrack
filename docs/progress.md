@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 2 — Data
-- Tugas berikutnya: 2.1
+- Tugas berikutnya: 2.2
 - Blocker: —
 
 ## Log
@@ -16,6 +16,34 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 2.1: Tabel Drift + seed
+- Yang dibuat/diubah: `lib/data/database/tables.dart` (`Categories`, `CatalogServices`,
+  `Subscriptions`), `lib/data/database/seed_data.dart` (6 kategori, 25 layanan),
+  `lib/data/database/app_database.dart` (+ `.g.dart`), `test/data/database/app_database_test.dart`.
+  `.gitkeep` di `lib/data/database/` dihapus. Model domain tidak diubah.
+- Keputusan penting dan alasannya:
+  - Kelas data bernama `CategoryRow`, `CatalogServiceRow`, `SubscriptionRow`
+    (`@DataClassName`) agar tidak bentrok dengan model domain.
+  - `PRAGMA foreign_keys = ON` di `beforeOpen` (setiap kali dibuka). `subscriptions.categoryId`
+    dan `catalogServiceId`: ON DELETE SET NULL. `catalog_services.categoryId`: RESTRICT (disetujui, A).
+  - Tanggal tagihan/trial = `text()` `YYYY-MM-DD` dengan CHECK GLOB; enum = `textEnum` (`.name`,
+    contoh `'active'`) dengan CHECK `IN`; uang = `integer()` dengan CHECK 1..100.000.000.
+    `reminderDaysBefore` CHECK `IN (1, 3, 7)` (sama dengan `ReminderPlanner.allowedDays`), default 3.
+  - Hanya CHECK per kolom; aturan antar-kolom (YEARLY ↔ `billingMonth`, TRIAL ↔ field trial) tetap
+    dijaga domain (disetujui, B).
+  - Index: `subscriptions(status)`, `(next_payment_date)`, `(category_id)`, `(catalog_service_id)`,
+    `catalog_services(category_id)`.
+  - Seed diisi sekali di `onCreate`; `cancellationUrl` dan `logoAsset` katalog masih null.
+  - `tables.dart` memakai `ignore_for_file: recursive_getters`: false positive pola `.check()` Drift.
+- Catatan untuk sesi berikutnya:
+  - **2.2: `createdAt`/`updatedAt` disimpan Drift dalam detik (milidetik hilang)** (disetujui, C).
+    Test round-trip pakai waktu tanpa milidetik, atau repository memotongnya sebelum menyimpan.
+  - 2.2 mengonversi teks tanggal ↔ `DateTime.utc` (dateOnly) dan `SubscriptionRow` ↔ `Subscription`.
+  - Pelanggaran CHECK/FK muncul sebagai `SqliteException`; validasi BR-08 tetap harus dilakukan di
+    form sebelum menyimpan.
+  - Saat skema berubah: naikkan `schemaVersion` dan tambah `onUpgrade` (belum ada).
+  - 2.3: provider `AppDatabase` memakai konstruktor tanpa argumen (`driftDatabase(name: ...)`).
 
 ### 2026-11-17 — Tugas 1.6: currency_format dan date_format
 - Yang dibuat/diubah: `lib/config/app_constants.dart` (`minPriceIdr = 1`,
