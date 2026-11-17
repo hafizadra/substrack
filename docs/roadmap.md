@@ -23,7 +23,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 ## Fase 2 — Data
 
 - [x] 2.1 Tabel Drift `categories`, `catalog_services`, `subscriptions` + seed kategori dan 20–30 layanan populer
-- [ ] 2.2 Interface `SubscriptionRepository` + `LocalSubscriptionRepository` (Stream daftar, get by id, add, update, delete) + test Drift in-memory
+- [x] 2.2 Interface `SubscriptionRepository` + `LocalSubscriptionRepository` (Stream daftar, get by id, add, update, delete) + test Drift in-memory
 - [ ] 2.3 `CategoryRepository` + provider-provider Riverpod untuk database dan repository
 
 ## Fase 3 — Layar langganan (US-02, US-05)

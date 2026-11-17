@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 2 — Data
-- Tugas berikutnya: 2.2
+- Tugas berikutnya: 2.3
 - Blocker: —
 
 ## Log
@@ -16,6 +16,35 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 2.2: SubscriptionRepository + LocalSubscriptionRepository
+- Yang dibuat/diubah: `lib/data/repositories/subscription_repository.dart` (interface, hanya
+  model domain), `lib/data/repositories/local_subscription_repository.dart` (implementasi Drift +
+  konversi baris ↔ model), `test/data/repositories/local_subscription_repository_test.dart`
+  (17 test, `NativeDatabase.memory()`). `.gitkeep` di kedua folder `repositories/` dihapus.
+- Keputusan penting dan alasannya:
+  - Tanggal: teks `YYYY-MM-DD` ↔ `DateTime.utc` dengan parser sendiri (bukan `DateTime.parse`,
+    yang menghasilkan waktu lokal); tanggal yang tidak ada (`2026-02-30`) → `FormatException`.
+    Enum sudah dikonversi oleh `textEnum` Drift.
+  - Waktu sekarang disuntikkan lewat `clock` (bawaan `DateTime.now`). `createdAt`/`updatedAt`
+    dipotong ke detik dan dijadikan waktu lokal sebelum disimpan, sama dengan cara Drift
+    membacanya kembali (keputusan C, 2.1), sehingga model hasil `add`/`update` `==` hasil `getById`.
+  - `add` mengabaikan `createdAt`/`updatedAt` dari pemanggil; `update` memakai `createdAt` lama
+    dari database dan tidak menyentuh `remoteId`.
+  - (A) `add` dengan `id` → `ArgumentError`; `update` dengan `id` null/tidak ada → `StateError`.
+    (B) `delete` id yang tidak ada tidak melakukan apa-apa. (C) Repository tidak mengisi
+    `statusChangedAt` sendiri (BR-09); disimpan apa adanya dari pemanggil (semua disetujui).
+  - `watchAll` terurut `nextPaymentDate` lalu `id` naik.
+- Catatan untuk sesi berikutnya:
+  - **US-06 (rilis 2): buat satu fungsi domain untuk mengganti status yang sekaligus mengisi
+    `statusChangedAt`**, supaya pemanggil tidak bisa lupa mengisinya (BR-09).
+  - 6.2: titik penjadwalan/pembatalan notifikasi sudah ditandai komentar `Tugas 6.2` di
+    `add`/`update`/`delete`.
+  - **Diputuskan (BR-06): saat menyimpan TRIAL, `priceIdr` = `priceAfterTrialIdr`.** CHECK
+    `price_idr` 1..100.000.000 tidak diubah; total aman karena TRIAL tidak dihitung (BR-02).
+    Form trial (5.1) wajib mengisinya begitu. Test model lama memakai `priceIdr: 0`, tetapi
+    tidak disimpan ke DB.
+  - 2.3: provider repository cukup `LocalSubscriptionRepository(ref.watch(appDatabaseProvider))`.
 
 ### 2026-11-17 — Tugas 2.1: Tabel Drift + seed
 - Yang dibuat/diubah: `lib/data/database/tables.dart` (`Categories`, `CatalogServices`,

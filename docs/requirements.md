@@ -164,6 +164,8 @@ dikonversi (BR-06). PAUSED, CANCELLED, EXPIRED tidak dihitung dan tidak diingatk
 ### BR-06 — Konversi dan pembatalan trial
 
 - TRIAL menyimpan `trialStartDate`, `trialEndDate`, dan `priceAfterTrial`.
+- Saat menyimpan TRIAL, `priceIdr` diisi sama dengan `priceAfterTrial` (database menolak harga 0).
+  Total tetap benar karena TRIAL tidak dihitung (BR-02). *(keputusan 2026-11-17, tugas 2.2)*
 - Pengingat trial: H-2 dan H-0 (hari terakhir), pukul 09.00. Keduanya tetap dijadwalkan
   walaupun `reminderDaysBefore` mati (null); `reminderDaysBefore` hanya mengatur pengingat
   tagihan ACTIVE (BR-04).
