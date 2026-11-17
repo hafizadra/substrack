@@ -54,10 +54,12 @@ lib/
 │   │   ├── app_database.dart         # kelas Drift + migrasi
 │   │   ├── tables.dart
 │   │   └── seed_data.dart            # kategori + katalog awal
+│   ├── providers.dart                # provider Riverpod: database + repository (pilih implementasi)
 │   ├── repositories/
 │   │   ├── subscription_repository.dart        # interface
 │   │   ├── local_subscription_repository.dart  # implementasi Drift
-│   │   └── category_repository.dart
+│   │   ├── category_repository.dart            # interface (baca saja di tahap 1)
+│   │   └── local_category_repository.dart      # implementasi Drift
 │   └── services/
 │       ├── notification_service.dart # bungkus flutter_local_notifications + izin
 │       └── settings_service.dart     # shared_preferences

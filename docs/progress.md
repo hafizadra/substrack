@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 2 — Data
-- Tugas berikutnya: 2.3
+- Fase: 3 — Layar langganan
+- Tugas berikutnya: 3.1
 - Blocker: —
 
 ## Log
@@ -16,6 +16,28 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 2.3: CategoryRepository + provider Riverpod
+- Yang dibuat/diubah: `lib/data/repositories/category_repository.dart` (interface: `getAll`,
+  `getById`), `lib/data/repositories/local_category_repository.dart` (implementasi Drift),
+  `lib/data/providers.dart` (+ `.g.dart`: `appDatabaseProvider`, `subscriptionRepositoryProvider`,
+  `categoryRepositoryProvider`, semua `keepAlive`), test `local_category_repository_test.dart`
+  (4 test) dan `test/data/providers_test.dart` (3 test). `docs/architecture.md` bagian 2 diperbarui.
+- Keputusan penting dan alasannya:
+  - (A) Interface dan implementasi kategori di dua file, sama dengan pola langganan, karena
+    tahap 2 punya `GET /categories` (disetujui).
+  - (B) Semua provider di `lib/data/providers.dart`, supaya file interface tidak meng-import
+    Drift dan peralihan ke tahap 2 cukup di satu file (disetujui). Provider repository
+    mengembalikan tipe interface.
+  - Kategori hanya dibaca di tahap 1 (kelola kategori = US-15). `getAll` urut `id` naik
+    sehingga urutan seed tetap ("Lainnya" terakhir).
+- Catatan untuk sesi berikutnya:
+  - Test (unit/widget) yang menyentuh repository wajib meng-override
+    `appDatabaseProvider.overrideWithValue(AppDatabase(NativeDatabase.memory()))`; database
+    asli (`driftDatabase`) butuh plugin platform dan tidak jalan di `flutter test`.
+  - `ref.onDispose(db.close)` di `appDatabaseProvider` tidak bisa dites tanpa database asli;
+    tidak ada test untuk itu.
+  - `subscriptionRepositoryProvider` belum memberi `clock`; ViewModel 3.x tidak perlu.
 
 ### 2026-11-17 — Tugas 2.2: SubscriptionRepository + LocalSubscriptionRepository
 - Yang dibuat/diubah: `lib/data/repositories/subscription_repository.dart` (interface, hanya
