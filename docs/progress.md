@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 1 — Logika domain
-- Tugas berikutnya: 1.2
+- Tugas berikutnya: 1.3
 - Blocker: —
 
 ## Log
@@ -16,6 +16,23 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 1.2: CostCalculator
+- Yang dibuat/diubah: `lib/domain/logic/cost_calculator.dart` (`abstract final class
+  CostCalculator` dengan `annualCost`, `isCounted`, `totals` yang mengembalikan record
+  `({int annualIdr, int monthlyIdr})`); `test/domain/logic/cost_calculator_test.dart`.
+  `.gitkeep` di `lib/domain/logic/` dan `test/domain/logic/` dihapus. Pertanyaan terbuka
+  soal BR-01 dihapus dari requirements.md bagian 7 (pertanyaan login/backend kini no. 1).
+- Keputusan penting dan alasannya:
+  - **BR-01 diikuti apa adanya** (keputusan pengguna): total tahunan = jumlah biaya tahunan
+    tiap langganan, bukan bulanan × 12 seperti AC2 US-07 di AFL 1. Total bulanan = tahunan ÷ 12
+    dibulatkan 0,5 ke atas; selisih < Rp12 terhadap tahunan disengaja.
+  - Pembulatan memakai `int` saja: `(annual + 6) ~/ 12`, tanpa `double`.
+  - Record dan kelas static dipilih (disetujui) daripada kelas `CostTotals`/fungsi top-level.
+  - TRIAL tidak dihitung walaupun `priceAfterTrialIdr` terisi (BR-02); baru masuk setelah
+    dikonversi (BR-06, tugas 1.5).
+- Catatan untuk sesi berikutnya: `DashboardViewModel` (4.1) cukup memanggil
+  `CostCalculator.totals(list)` pada setiap emisi Stream repository.
 
 ### 2026-11-17 — Tugas 1.1: enum dan model domain
 - Yang dibuat/diubah: `lib/domain/models/billing_period.dart`, `subscription_status.dart`
