@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
+import 'package:subscription_tracker/routing/app_router.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
@@ -138,14 +140,39 @@ void main() {
     expect(find.byType(SubscriptionCard), findsOneWidget);
   });
 
-  testWidgets('tombol tambah ada; form menyusul di tugas 3.2', (tester) async {
-    await pumpScreen(tester);
+  testWidgets('tombol tambah membuka form tambah', (tester) async {
+    final router = GoRouter(
+      initialLocation: AppRoutes.subscriptions,
+      routes: [
+        GoRoute(
+          path: AppRoutes.subscriptions,
+          builder: (_, _) => const SubscriptionListScreen(),
+          routes: [
+            GoRoute(path: 'new', builder: (_, _) => const Text('form tambah')),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionRepositoryProvider.overrideWithValue(repo),
+          todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
+        ],
+        retry: (_, _) => null,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    // Router membangun layar pada frame berikutnya; tunggu sampai daftar
+    // mendengarkan stream sebelum mengirim data.
+    await tester.pump();
     repo.emit([]);
     await tester.pump();
 
     await tester.tap(find.byTooltip('Tambah langganan'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(find.text('Form tambah belum tersedia'), findsOneWidget);
+    expect(find.text('form tambah'), findsOneWidget);
   });
 }

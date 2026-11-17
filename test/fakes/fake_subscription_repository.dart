@@ -17,6 +17,12 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   /// Berapa kali `watchAll` dipanggil (naik saat ViewModel dibangun ulang).
   int watchAllCount = 0;
 
+  /// Langganan yang disimpan lewat [add], sudah diberi `id`.
+  final added = <Subscription>[];
+
+  /// Bila diisi, [add] melempar error ini (simulasi database gagal).
+  Object? addError;
+
   void emit(List<Subscription> subscriptions) => _controller.add(subscriptions);
 
   void emitError(Object error) => _controller.addError(error);
@@ -33,8 +39,12 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   Future<Subscription?> getById(int id) => throw UnimplementedError();
 
   @override
-  Future<Subscription> add(Subscription subscription) =>
-      throw UnimplementedError();
+  Future<Subscription> add(Subscription subscription) async {
+    if (addError case final error?) throw error;
+    final saved = subscription.copyWith(id: () => added.length + 1);
+    added.add(saved);
+    return saved;
+  }
 
   @override
   Future<Subscription> update(Subscription subscription) =>

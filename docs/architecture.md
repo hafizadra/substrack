@@ -77,7 +77,8 @@ lib/
 │   │   └── widgets/
 │   │       ├── app_shell.dart        # kerangka 3 tab + NavigationBar
 │   │       ├── state_views.dart      # LoadingView (adaptif), ErrorView, EmptyView
-│   │       └── ...                   # nanti: date picker adaptif (3.2), banner izin (6.4)
+│   │       ├── adaptive_date_picker.dart # showAdaptiveDatePicker: Cupertino di iOS, Material di Android
+│   │       └── ...                   # nanti: banner izin (6.4)
 │   ├── dashboard/
 │   │   ├── view_models/dashboard_view_model.dart
 │   │   └── widgets/dashboard_screen.dart
@@ -85,7 +86,7 @@ lib/
 │   │   ├── view_models/
 │   │   │   ├── subscription_list_view_model.dart   # StreamNotifier + SubscriptionListItem
 │   │   │   ├── subscription_detail_view_model.dart
-│   │   │   └── subscription_form_view_model.dart
+│   │   │   └── subscription_form_view_model.dart   # AsyncNotifier + SubscriptionFormState
 │   │   └── widgets/
 │   │       ├── subscription_list_screen.dart
 │   │       ├── subscription_detail_screen.dart

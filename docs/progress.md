@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 3 — Layar langganan
-- Tugas berikutnya: 3.2
+- Tugas berikutnya: 3.3
 - Blocker: —
 
 ## Log
@@ -16,6 +16,50 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 3.2: Form tambah langganan
+- Yang dibuat/diubah: `lib/ui/subscriptions/view_models/subscription_form_view_model.dart`
+  (+ `.g.dart`: `SubscriptionFormState`, `SubscriptionFormViewModel`, `validateSubscriptionName`),
+  `lib/ui/subscriptions/widgets/subscription_form_screen.dart`,
+  `lib/ui/core/widgets/adaptive_date_picker.dart` (`showAdaptiveDatePicker`),
+  `lib/routing/app_router.dart` (`AppRoutes.subscriptionNew`, rute anak `new`),
+  `subscription_list_screen.dart` (FAB → `context.push`, SnackBar sementara dihapus).
+  Test: `subscription_form_view_model_test.dart` (13), `subscription_form_screen_test.dart` (9,
+  termasuk alur penuh daftar → form → simpan → daftar dengan database in-memory),
+  `test/fakes/fake_category_repository.dart`; `FakeSubscriptionRepository.add` kini mencatat ke
+  `added` (dan bisa gagal lewat `addError`). Test FAB lama (cek SnackBar sementara) diganti
+  "tombol tambah membuka form tambah". `docs/architecture.md` bagian 2 diperbarui.
+- Keputusan penting dan alasannya:
+  - Tanggal tagihan berikutnya: hari ini s.d. 5 tahun ke depan; picker dibuka di hari ini
+    walaupun field masih kosong (disetujui). Rentang dihitung di ViewModel (`firstPaymentDate`,
+    `lastPaymentDate`) supaya view tidak membaca `todayProvider`.
+  - Teks nama/biaya dipegang `TextEditingController` di layar; pilihan lain (siklus, tanggal,
+    kategori, pengingat) di `SubscriptionFormState`. `save(name:, priceText:)` memvalidasi
+    ulang dan melempar `ArgumentError` bila form belum valid; kegagalan repository ditangkap
+    `AsyncValue.guard` → `false` → SnackBar "Gagal menyimpan. Coba lagi.".
+  - Pengingat (BR-04): pilihan dari `reminderOptions` (disaring `isValidReminderDays`).
+    Saat siklus diganti, pilihan yang tidak valid turun ke pilihan valid terbesar yang lebih
+    kecil (7 → 3 untuk mingguan); `setReminderDays` menolak nilai tidak valid. Mingguan diberi
+    helper text "paling lama 3 hari sebelum".
+  - Nama: wajib, di-trim, maksimal 100 karakter (sama dengan CHECK tabel).
+  - Form dibuka sebagai rute anak di branch Langganan, jadi NavigationBar tetap terlihat di form.
+  - ViewModel belum punya parameter (disetujui); 3.3 menjadikannya family dengan `id`.
+- Catatan untuk sesi berikutnya:
+  - 3.3: `SubscriptionFormViewModel` diberi parameter `int? id` (family); mode ubah memuat
+    langganan, mengisi controller, dan memanggil `update`. `statusChangedAt` hanya berubah bila
+    status berubah (BR-09).
+  - 5.1: tambah `isTrial`, `trialStartDate`, `trialEndDate` ke `SubscriptionFormState`
+    (tempat ditandai komentar), toggle di layar di bawah kolom biaya, cabang TRIAL di
+    `_buildSubscription` (`priceIdr` = `priceAfterTrialIdr`, BR-06). Pakai ulang
+    `showAdaptiveDatePicker`.
+  - 3.4: widget test form sudah sebagian ada di `subscription_form_screen_test.dart`; tambahkan
+    di file yang sama. Tap kolom tanggal lewat ikon `Icons.calendar_today_outlined` (tap pada
+    label memberi peringatan hit-test). Tombol OK date picker Material berbahasa Indonesia = "OKE".
+  - Widget test dengan `MaterialApp.router` + repository palsu: `pump()` sekali setelah
+    `pumpWidget` sebelum `emit`, karena layar dibangun pada frame berikutnya; tanpa itu kiriman
+    hilang dan `pumpAndSettle` berputar sampai timeout karena spinner loading.
+  - Belum diputuskan: menyembunyikan NavigationBar di form/detail (`parentNavigatorKey` ke
+    navigator root). Bisa dibahas di 3.3 atau 7.1.
 
 ### 2026-11-17 — Tugas 3.1: Daftar langganan
 - Yang dibuat/diubah: `lib/ui/subscriptions/view_models/subscription_list_view_model.dart`

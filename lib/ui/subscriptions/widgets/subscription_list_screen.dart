@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../routing/app_router.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_list_view_model.dart';
 import 'subscription_card.dart';
@@ -16,7 +18,7 @@ class SubscriptionListScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Langganan')),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _openAddForm(context),
+        onPressed: () => context.push(AppRoutes.subscriptionNew),
         tooltip: 'Tambah langganan',
         child: const Icon(Icons.add),
       ),
@@ -43,12 +45,5 @@ class SubscriptionListScreen extends ConsumerWidget {
         loading: () => const LoadingView(),
       ),
     );
-  }
-
-  void _openAddForm(BuildContext context) {
-    // Tugas 3.2: ganti dengan context.push('/subscriptions/new').
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Form tambah belum tersedia')));
   }
 }

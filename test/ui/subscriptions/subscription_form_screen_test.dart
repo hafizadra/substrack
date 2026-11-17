@@ -1,0 +1,245 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:subscription_tracker/app.dart';
+import 'package:subscription_tracker/data/database/app_database.dart';
+import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/ui/core/today_provider.dart';
+import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
+import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_form_screen.dart';
+
+import '../../fakes/fake_category_repository.dart';
+import '../../fakes/fake_subscription_repository.dart';
+
+final _today = DateTime.utc(2026, 11, 17);
+
+Finder _field(String label) => find.widgetWithText(TextFormField, label).first;
+
+/// Memilih [item] dari dropdown berlabel [label].
+Future<void> _choose(WidgetTester tester, String label, String item) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+  // Menu terbuka di atas form; item paling akhir adalah yang di menu.
+  await tester.tap(find.text(item).last);
+  await tester.pumpAndSettle();
+}
+
+/// Membuka date picker dan menerima tanggal awalnya (hari ini).
+Future<void> _pickToday(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OKE'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  group('dengan repository palsu', () {
+    late FakeSubscriptionRepository repo;
+
+    setUp(() => repo = FakeSubscriptionRepository());
+    tearDown(() => repo.close());
+
+    Future<void> pumpForm(
+      WidgetTester tester, {
+      TargetPlatform platform = TargetPlatform.android,
+    }) async {
+      // Layar tinggi supaya tombol Simpan ikut terlihat tanpa scroll.
+      await tester.binding.setSurfaceSize(const Size(400, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            subscriptionRepositoryProvider.overrideWithValue(repo),
+            categoryRepositoryProvider.overrideWithValue(
+              FakeCategoryRepository(),
+            ),
+            todayProvider.overrideWithValue(_today),
+          ],
+          retry: (_, _) => null,
+          child: MaterialApp(
+            theme: ThemeData(platform: platform),
+            locale: appLocale,
+            supportedLocales: const [appLocale],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const SubscriptionFormScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // US-02 AC1: kolom wajib ditandai, data tidak disimpan.
+    testWidgets('field kosong ditandai saat Simpan', (tester) async {
+      await pumpForm(tester);
+
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nama wajib diisi'), findsOneWidget);
+      expect(find.text('Biaya wajib diisi'), findsOneWidget);
+      expect(find.text('Tanggal wajib dipilih'), findsOneWidget);
+      expect(repo.added, isEmpty);
+    });
+
+    // US-02 AC3, BR-08.
+    testWidgets('biaya tidak valid ditolak', (tester) async {
+      await pumpForm(tester);
+      await tester.enterText(_field('Nama langganan'), 'Spotify');
+      await tester.enterText(_field('Biaya per siklus'), '0');
+      await _pickToday(tester);
+
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Minimal Rp1'), findsOneWidget);
+      expect(repo.added, isEmpty);
+    });
+
+    testWidgets('kolom biaya memakai prefix "Rp" dan keyboard angka', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      final field = tester.widget<TextField>(
+        find.descendant(
+          of: _field('Biaya per siklus'),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(field.decoration?.prefixText, 'Rp');
+      expect(field.keyboardType, TextInputType.number);
+    });
+
+    testWidgets('tanggal terpilih tampil dan pesan wajib hilang', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tanggal wajib dipilih'), findsOneWidget);
+
+      await _pickToday(tester);
+
+      expect(find.text('17 Nov 2026'), findsOneWidget);
+      expect(find.text('Tanggal wajib dipilih'), findsNothing);
+    });
+
+    // BR-04: 7 hari tidak tersedia untuk mingguan; pilihan ikut menyesuaikan.
+    testWidgets('pilihan pengingat mengikuti siklus', (tester) async {
+      await pumpForm(tester);
+      expect(find.text('3 hari sebelum'), findsOneWidget);
+
+      await _choose(tester, '3 hari sebelum', '7 hari sebelum');
+      await _choose(tester, 'Bulanan', 'Mingguan');
+
+      expect(find.text('3 hari sebelum'), findsOneWidget);
+      expect(find.text('7 hari sebelum'), findsNothing);
+      expect(
+        find.text('Siklus mingguan: paling lama 3 hari sebelum'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('3 hari sebelum'));
+      await tester.pumpAndSettle();
+      expect(find.text('7 hari sebelum'), findsNothing);
+      expect(find.text('1 hari sebelum'), findsOneWidget);
+      expect(find.text('Mati'), findsOneWidget);
+    });
+
+    testWidgets('kategori: "Tanpa Kategori" dan kategori dari repository', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      expect(find.text('Tanpa Kategori'), findsOneWidget);
+
+      await tester.tap(find.text('Tanpa Kategori'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hiburan'), findsOneWidget);
+      expect(find.text('Musik'), findsOneWidget);
+    });
+
+    testWidgets('pesan gagal bila repository gagal menyimpan', (tester) async {
+      repo.addError = StateError('database rusak');
+      await pumpForm(tester);
+      await tester.enterText(_field('Nama langganan'), 'Spotify');
+      await tester.enterText(_field('Biaya per siklus'), '54.990');
+      await _pickToday(tester);
+
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal menyimpan. Coba lagi.'), findsOneWidget);
+      expect(find.byType(SubscriptionFormScreen), findsOneWidget);
+    });
+
+    testWidgets('iPhone memakai date picker Cupertino', (tester) async {
+      await pumpForm(tester, platform: TargetPlatform.iOS);
+
+      await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+      await tester.pumpAndSettle();
+      expect(find.byType(CupertinoDatePicker), findsOneWidget);
+
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CupertinoDatePicker), findsNothing);
+      expect(find.text('17 Nov 2026'), findsOneWidget);
+    });
+  });
+
+  // US-02 AC2: setelah disimpan, kembali ke daftar dan langganan tampil.
+  testWidgets('tambah dari daftar lalu kembali dengan langganan baru', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          todayProvider.overrideWithValue(_today),
+        ],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Langganan'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tambah langganan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SubscriptionFormScreen), findsOneWidget);
+
+    await tester.enterText(_field('Nama langganan'), 'Spotify');
+    await tester.enterText(_field('Biaya per siklus'), '54.990');
+    await _pickToday(tester);
+    // Kategori dari seed database.
+    await _choose(tester, 'Tanpa Kategori', 'Musik');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionFormScreen), findsNothing);
+    expect(find.byType(SubscriptionCard), findsOneWidget);
+    expect(find.text('Spotify'), findsOneWidget);
+    expect(find.text('Rp54.990 / bulan'), findsOneWidget);
+  });
+}
