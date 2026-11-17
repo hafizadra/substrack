@@ -30,6 +30,7 @@ void main() {
       expect(item.priceLabel, 'Rp54.990 / bulan');
       expect(item.dueLabel, '3 hari lagi · 20 Nov 2026');
       expect(item.statusLabel, isNull);
+      expect(item.statusChangedLabel, isNull);
       expect(item.isInactive, isFalse);
     });
 
@@ -93,6 +94,7 @@ void main() {
       expect(item.statusLabel, 'Trial');
       expect(item.priceLabel, 'Rp54.990 / bulan setelah trial');
       expect(item.dueLabel, 'Besok · trial berakhir 18 Nov 2026');
+      expect(item.statusChangedLabel, isNull);
       expect(item.isInactive, isFalse);
     });
 
@@ -137,6 +139,11 @@ void main() {
 
         expect(item.statusLabel, label, reason: status.name);
         expect(item.dueLabel, isNull, reason: status.name);
+        expect(
+          item.statusChangedLabel,
+          'Sejak 1 Nov 2026',
+          reason: status.name,
+        );
         expect(item.priceLabel, 'Rp54.990 / bulan', reason: status.name);
         expect(item.isInactive, isTrue, reason: status.name);
       }
@@ -168,7 +175,7 @@ void main() {
     test('loading sampai repository mengirim data pertama', () {
       expect(
         container.read(subscriptionListViewModelProvider),
-        isA<AsyncLoading<List<SubscriptionListItem>>>(),
+        isA<AsyncLoading<SubscriptionListState>>(),
       );
     });
 
@@ -182,9 +189,9 @@ void main() {
         ),
       ]);
 
-      final items = await container.read(
+      final items = (await container.read(
         subscriptionListViewModelProvider.future,
-      );
+      )).items;
 
       expect(items.map((i) => i.subscription.name), ['Spotify', 'Netflix']);
       expect(items.map((i) => i.dueLabel), [
@@ -203,7 +210,10 @@ void main() {
       ]);
       await Future<void>.delayed(Duration.zero);
 
-      final items = container.read(subscriptionListViewModelProvider).value;
+      final items = container
+          .read(subscriptionListViewModelProvider)
+          .value
+          ?.items;
       expect(items?.map((i) => i.priceLabel), [
         'Rp59.990 / bulan',
         'Rp54.990 / bulan',
@@ -232,9 +242,137 @@ void main() {
 
       expect(repo.watchAllCount, 2);
       expect(
-        container.read(subscriptionListViewModelProvider).value,
+        container.read(subscriptionListViewModelProvider).value?.items,
         hasLength(1),
       );
+    });
+
+    group('filter Aktif | Tidak aktif', () {
+      final all = [
+        testSubscription(id: 1, name: 'Spotify'),
+        testSubscription(
+          id: 2,
+          name: 'Canva',
+          status: SubscriptionStatus.trial,
+          trialStartDate: DateTime.utc(2026, 11, 1),
+          trialEndDate: DateTime.utc(2026, 11, 19),
+          priceAfterTrialIdr: 54990,
+        ),
+        testSubscription(
+          id: 3,
+          name: 'Netflix',
+          status: SubscriptionStatus.paused,
+        ).copyWith(statusChangedAt: DateTime.utc(2026, 11, 5)),
+        testSubscription(
+          id: 4,
+          name: 'Disney+',
+          status: SubscriptionStatus.cancelled,
+        ).copyWith(statusChangedAt: DateTime.utc(2026, 11, 12)),
+        testSubscription(
+          id: 5,
+          name: 'Vidio',
+          status: SubscriptionStatus.expired,
+        ).copyWith(statusChangedAt: DateTime.utc(2026, 11, 5)),
+      ];
+
+      SubscriptionListState current() =>
+          container.read(subscriptionListViewModelProvider).requireValue;
+
+      List<String> names() => [
+        for (final i in current().items) i.subscription.name,
+      ];
+
+      // US-06 AC2: bawaan "Aktif" = ACTIVE dan TRIAL.
+      test('bawaan Aktif: ACTIVE dan TRIAL saja', () async {
+        repo.emit(all);
+        await container.read(subscriptionListViewModelProvider.future);
+
+        expect(current().filter, SubscriptionListFilter.active);
+        expect(names(), ['Spotify', 'Canva']);
+      });
+
+      // US-06 AC2, BR-09: perubahan status terbaru di atas, lalu id.
+      test(
+        'Tidak aktif: PAUSED, CANCELLED, EXPIRED, terbaru di atas',
+        () async {
+          repo.emit(all);
+          await container.read(subscriptionListViewModelProvider.future);
+
+          container
+              .read(subscriptionListViewModelProvider.notifier)
+              .setFilter(SubscriptionListFilter.inactive);
+
+          expect(current().filter, SubscriptionListFilter.inactive);
+          expect(names(), ['Disney+', 'Netflix', 'Vidio']);
+          expect(current().items.map((i) => i.statusChangedLabel), [
+            'Sejak 12 Nov 2026',
+            'Sejak 5 Nov 2026',
+            'Sejak 5 Nov 2026',
+          ]);
+        },
+      );
+
+      test('ganti filter tidak mendengarkan watchAll lagi', () async {
+        repo.emit(all);
+        await container.read(subscriptionListViewModelProvider.future);
+        final notifier = container.read(
+          subscriptionListViewModelProvider.notifier,
+        );
+
+        notifier.setFilter(SubscriptionListFilter.inactive);
+        notifier.setFilter(SubscriptionListFilter.active);
+
+        expect(repo.watchAllCount, 1);
+        expect(names(), ['Spotify', 'Canva']);
+      });
+
+      test('pilihan tetap saat watchAll mengirim daftar baru', () async {
+        repo.emit(all);
+        await container.read(subscriptionListViewModelProvider.future);
+        container
+            .read(subscriptionListViewModelProvider.notifier)
+            .setFilter(SubscriptionListFilter.inactive);
+
+        // Spotify dibatalkan hari ini: pindah ke "Tidak aktif", paling atas.
+        repo.emit([
+          all[0].copyWith(
+            status: SubscriptionStatus.cancelled,
+            statusChangedAt: today,
+          ),
+          ...all.skip(1),
+        ]);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(current().filter, SubscriptionListFilter.inactive);
+        expect(names(), ['Spotify', 'Disney+', 'Netflix', 'Vidio']);
+      });
+
+      test('pilihan dipilih saat loading dipakai setelah data tiba', () async {
+        container
+            .read(subscriptionListViewModelProvider.notifier)
+            .setFilter(SubscriptionListFilter.inactive);
+        expect(
+          container.read(subscriptionListViewModelProvider).isLoading,
+          isTrue,
+        );
+
+        repo.emit(all);
+        await container.read(subscriptionListViewModelProvider.future);
+
+        expect(current().filter, SubscriptionListFilter.inactive);
+      });
+
+      test('daftar kosong per filter', () async {
+        repo.emit([all[0]]);
+        await container.read(subscriptionListViewModelProvider.future);
+        expect(current().items, hasLength(1));
+
+        container
+            .read(subscriptionListViewModelProvider.notifier)
+            .setFilter(SubscriptionListFilter.inactive);
+
+        expect(current().items, isEmpty);
+      });
     });
   });
 }

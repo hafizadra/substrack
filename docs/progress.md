@@ -17,6 +17,36 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-17 — Tugas 5.2b: Pilihan "Aktif | Tidak aktif" di layar Langganan
+- Yang dibuat/diubah:
+  - Baru `lib/ui/core/widgets/adaptive_segmented_control.dart` (`AdaptiveSegmentedControl<T>`:
+    `CupertinoSlidingSegmentedControl` di iOS/macOS, `SegmentedButton` Material 3 di lainnya).
+  - `subscription_list_view_model.dart`: enum `SubscriptionListFilter`, state
+    `SubscriptionListState` (filter + kartu tersaring), `setFilter`;
+    `SubscriptionListItem.statusChangedLabel` ("Sejak 17 Nov 2026") untuk PAUSED, CANCELLED,
+    EXPIRED.
+  - `subscription_list_screen.dart`: pilihan di `AppBar.bottom`, tampilan kosong per pilihan;
+    `subscription_card.dart` menampilkan tanggal perubahan status di baris sisa hari.
+  - `AGENTS.md`: segmented control masuk daftar komponen adaptif. `docs/requirements.md`
+    bagian 6: teks US-06 AC2 dan pelengkap "Aktifkan kembali"; `docs/roadmap.md` R2.3 diberi
+    sub-poin aktifkan kembali.
+  - Test: 6 test ViewModel + label per status, 5 widget test baru.
+- Keputusan penting dan alasannya (semua disetujui):
+  - **Mencicil US-06 AC2** ("Jika ada langganan yang dijeda atau dibatalkan, ketika saya
+    membuka filter Tidak Aktif, maka aplikasi menampilkan langganan tersebut beserta tanggal
+    perubahan statusnya"). Saat R2.3 (US-06) dikerjakan, pilihan "Tidak aktif" dan
+    `statusChangedLabel` ini dipakai ulang; tinggal menambah aksi jeda/batalkan/aktifkan kembali.
+  - Penyaringan di ViewModel: `setFilter` menyaring ulang kiriman `watchAll` terakhir tanpa
+    berlangganan ulang. "Aktif" mengikuti urutan repository; "Tidak aktif" diurutkan
+    `statusChangedAt` terbaru, lalu `id`.
+  - Pilihan nonaktif selama loading/error; pilihan tetap saat pindah tab NavigationBar
+    (`indexedStack`), kembali ke "Aktif" saat aplikasi dibuka ulang.
+- Catatan untuk sesi berikutnya:
+  - Test lama yang disesuaikan (isi pengecekan tetap): teks kosong daftar menjadi
+    "Belum ada langganan aktif" (test daftar dan alur hapus di test detail); test label
+    PAUSED/CANCELLED kini pindah ke "Tidak aktif" dulu; test ViewModel membaca `.items`.
+  - Layar detail belum menampilkan tanggal perubahan status; bisa ditambah di R2.3.
+
 ### 2026-11-17 — Tugas 5.2: Label "X hari lagi" dan tombol batal trial (US-12)
 - Yang dibuat/diubah:
   - Label "X hari lagi" untuk trial **sudah ada** di kartu daftar (3.1), baris "Trial berakhir"

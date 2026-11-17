@@ -57,6 +57,8 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   aktifkan kembali tombol Ubah di detail untuk TRIAL (disembunyikan sejak 3.3b), dan hapus
   pesan "Langganan trial belum bisa diubah" di form ubah (`isTrialLocked`, untuk deep link)
 - [x] 5.2 Label "X hari lagi" di daftar dan detail; tombol "Saya sudah membatalkan trial ini"
+- [x] 5.2b Pilihan "Aktif | Tidak aktif" di layar Langganan (segmented control adaptif),
+  dengan tanggal perubahan status untuk langganan tidak aktif — mencicil US-06 AC2
 - [ ] 5.3 Konversi trial saat aplikasi dibuka (BR-06)
 
 ## Fase 6 — Pengingat (US-04)
@@ -84,7 +86,9 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [ ] R2.1 US-08 tagihan 30 hari ke depan — dikerjakan pertama setelah MVP karena biayanya
   rendah (kalkulator tanggal sudah ada) dan kartunya ditempatkan paling atas di dashboard
 - [ ] R2.2 US-03 pemilih layanan dari katalog
-- [ ] R2.3 US-06 jeda/batalkan + filter Tidak Aktif
+- [ ] R2.3 US-06 jeda/batalkan + filter Tidak Aktif (filter sudah dicicil di 5.2b)
+  - [ ] Aktifkan kembali langganan tidak aktif (form tambah: tawaran saat nama sama;
+    tombol di detail), lihat requirements.md bagian 6
 - [ ] R2.4 US-09 kategori, filter, grafik fl_chart
 - [ ] R2.5 US-14, US-15 admin katalog dan kategori (butuh tahap 2)
 

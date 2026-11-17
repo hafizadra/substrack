@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/subscription_status.dart';
 import '../view_models/subscription_list_view_model.dart';
 
-/// Kartu satu langganan di daftar: nama, harga per siklus, dan sisa hari
-/// atau label status. [onTap] dipanggil saat kartu diketuk.
+/// Kartu satu langganan di daftar: nama, harga per siklus, sisa hari atau
+/// tanggal perubahan status, dan label status. [onTap] dipanggil saat kartu diketuk.
 class SubscriptionCard extends StatelessWidget {
   const SubscriptionCard({super.key, required this.item, this.onTap});
 
@@ -56,10 +56,13 @@ class SubscriptionCard extends StatelessWidget {
                 item.priceLabel,
                 style: theme.textTheme.bodyLarge?.copyWith(color: mainColor),
               ),
-              if (item.dueLabel case final due?) ...[
+              // Sisa hari (ACTIVE, TRIAL) atau tanggal perubahan status
+              // (PAUSED, CANCELLED, EXPIRED); tidak pernah keduanya.
+              if (item.dueLabel ?? item.statusChangedLabel
+                  case final secondary?) ...[
                 const SizedBox(height: 4),
                 Text(
-                  due,
+                  secondary,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),

@@ -17,6 +17,7 @@ class SubscriptionListItem {
     required this.priceLabel,
     this.statusLabel,
     this.dueLabel,
+    this.statusChangedLabel,
   });
 
   /// Menyusun teks kartu untuk [subscription] relatif terhadap [today].
@@ -25,8 +26,8 @@ class SubscriptionListItem {
   /// - TRIAL: label "Trial" dan sisa hari ke `trialEndDate`. Trial dikenali
   ///   dari status, bukan dari field trial, karena field itu tetap tersimpan
   ///   setelah konversi (BR-06).
-  /// - PAUSED, CANCELLED, EXPIRED: hanya label status; tidak ada tagihan
-  ///   yang ditunggu (BR-02).
+  /// - PAUSED, CANCELLED, EXPIRED: label status dan tanggal perubahan
+  ///   status (BR-09, US-06 AC2); tidak ada tagihan yang ditunggu (BR-02).
   ///
   /// Melempar [ArgumentError] bila TRIAL tidak punya `trialEndDate` atau
   /// `priceAfterTrialIdr` (data rusak).
@@ -70,6 +71,8 @@ class SubscriptionListItem {
           subscription: subscription,
           priceLabel: '${formatIdr(subscription.priceIdr)} $per',
           statusLabel: subscription.status.label,
+          statusChangedLabel:
+              'Sejak ${formatDate(subscription.statusChangedAt)}',
         );
     }
   }
@@ -86,6 +89,9 @@ class SubscriptionListItem {
   /// yang ditunggu (PAUSED, CANCELLED, EXPIRED).
   final String? dueLabel;
 
+  /// Contoh "Sejak 17 Nov 2026"; hanya untuk PAUSED, CANCELLED, EXPIRED.
+  final String? statusChangedLabel;
+
   /// `true` untuk langganan yang tidak berjalan; kartunya diredupkan.
   bool get isInactive => switch (subscription.status) {
     SubscriptionStatus.paused ||
@@ -95,24 +101,87 @@ class SubscriptionListItem {
   };
 }
 
-/// ViewModel tab Langganan (US-02, US-05).
+/// Pilihan "Aktif | Tidak aktif" di tab Langganan.
+enum SubscriptionListFilter {
+  /// ACTIVE dan TRIAL (bawaan).
+  active,
+
+  /// PAUSED, CANCELLED, EXPIRED (US-06 AC2).
+  inactive;
+
+  bool includes(SubscriptionStatus status) => switch (status) {
+    SubscriptionStatus.active || SubscriptionStatus.trial => this == active,
+    SubscriptionStatus.paused ||
+    SubscriptionStatus.cancelled ||
+    SubscriptionStatus.expired => this == inactive,
+  };
+}
+
+/// Isi tab Langganan: pilihan yang aktif dan kartu yang lolos saringannya.
+class SubscriptionListState {
+  const SubscriptionListState({required this.filter, required this.items});
+
+  /// Menyaring [all] menurut [filter].
+  ///
+  /// "Aktif" memakai urutan repository (tagihan terdekat). "Tidak aktif"
+  /// diurutkan dari perubahan status terbaru, lalu `id`.
+  factory SubscriptionListState.from(
+    List<SubscriptionListItem> all, {
+    required SubscriptionListFilter filter,
+  }) {
+    final items = [
+      for (final item in all)
+        if (filter.includes(item.subscription.status)) item,
+    ];
+    if (filter == SubscriptionListFilter.inactive) {
+      items.sort((a, b) {
+        final byDate = b.subscription.statusChangedAt.compareTo(
+          a.subscription.statusChangedAt,
+        );
+        if (byDate != 0) return byDate;
+        return (a.subscription.id ?? 0).compareTo(b.subscription.id ?? 0);
+      });
+    }
+    return SubscriptionListState(filter: filter, items: items);
+  }
+
+  final SubscriptionListFilter filter;
+  final List<SubscriptionListItem> items;
+}
+
+/// ViewModel tab Langganan (US-02, US-05, US-06 AC2).
 ///
 /// `build` mengembalikan Stream, jadi setiap perubahan data di repository
-/// langsung menjadi state baru dan daftar digambar ulang.
+/// langsung menjadi state baru dan daftar digambar ulang. Penyaringan
+/// "Aktif | Tidak aktif" dilakukan di sini, bukan di View.
 @riverpod
 class SubscriptionListViewModel extends _$SubscriptionListViewModel {
+  var _filter = SubscriptionListFilter.active;
+
+  /// Semua kartu dari kiriman `watchAll` terakhir, sebelum disaring.
+  var _all = const <SubscriptionListItem>[];
+
   @override
-  Stream<List<SubscriptionListItem>> build() {
+  Stream<SubscriptionListState> build() {
     final today = ref.watch(todayProvider);
-    return ref
-        .watch(subscriptionRepositoryProvider)
-        .watchAll()
-        .map(
-          (subscriptions) => [
-            for (final s in subscriptions)
-              SubscriptionListItem.from(s, today: today),
-          ],
-        );
+    return ref.watch(subscriptionRepositoryProvider).watchAll().map((
+      subscriptions,
+    ) {
+      _all = [
+        for (final s in subscriptions)
+          SubscriptionListItem.from(s, today: today),
+      ];
+      return SubscriptionListState.from(_all, filter: _filter);
+    });
+  }
+
+  /// Mengganti pilihan "Aktif | Tidak aktif". Daftar terakhir disaring
+  /// ulang tanpa mendengarkan `watchAll` lagi.
+  void setFilter(SubscriptionListFilter filter) {
+    _filter = filter;
+    if (state case AsyncData()) {
+      state = AsyncData(SubscriptionListState.from(_all, filter: filter));
+    }
   }
 
   /// Membangun ulang daftar setelah error.

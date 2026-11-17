@@ -41,9 +41,10 @@ Dio, atau flutter_secure_storage. Jangan menambahkannya sebelum roadmap sampai k
 - Logika bisnis murni (biaya, tanggal tagihan, pengingat, trial) ada di `lib/domain/logic/`
   sebagai Dart murni tanpa import Flutter, dan wajib punya unit test.
 - Model domain di `lib/domain/models/` immutable, dengan `copyWith`.
-- UI memakai Material 3. Untuk switch, dialog konfirmasi, indikator loading, dan date picker,
-  gunakan versi adaptif (misalnya `Switch.adaptive`, `AlertDialog.adaptive`,
-  `CircularProgressIndicator.adaptive`) agar tampil bergaya iOS di iPhone dan Material di Android.
+- UI memakai Material 3. Untuk switch, dialog konfirmasi, indikator loading, date picker, dan
+  segmented control, gunakan versi adaptif (misalnya `Switch.adaptive`, `AlertDialog.adaptive`,
+  `CircularProgressIndicator.adaptive`, `AdaptiveSegmentedControl`) agar tampil bergaya iOS di
+  iPhone dan Material di Android.
   Selain komponen itu, jangan membuat UI terpisah per platform.
 
 ## Aturan data yang tidak boleh dilanggar

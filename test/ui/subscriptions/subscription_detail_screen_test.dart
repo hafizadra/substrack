@@ -421,7 +421,7 @@ void main() {
     expect(find.byType(SubscriptionDetailScreen), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(SubscriptionCard), findsNothing);
-    expect(find.text('Belum ada langganan'), findsOneWidget);
+    expect(find.text('Belum ada langganan aktif'), findsOneWidget);
     final rows = await tester.runAsync(() => db.select(db.subscriptions).get());
     expect(rows, isEmpty);
   });
