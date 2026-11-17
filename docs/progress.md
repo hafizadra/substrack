@@ -17,6 +17,29 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-17 — Tugas 3.2b: Perbaikan form tambah
+- Yang dibuat/diubah: `lib/utils/thousands_separator_input_formatter.dart`
+  (`ThousandsSeparatorInputFormatter`), dipasang di kolom biaya
+  `subscription_form_screen.dart`; kolom tanggal kini berlabel "Ditagih berikutnya pada" dengan
+  teks bantuan. Test: `test/utils/thousands_separator_input_formatter_test.dart` (unit),
+  4 widget test baru di `subscription_form_screen_test.dart`, termasuk alur penuh (router asli +
+  database in-memory) yang mengetik `400000` dan memeriksa `priceIdr` tersimpan `400000`.
+- Keputusan penting dan alasannya:
+  - Formatter membuang semua selain digit, jadi pesan "Masukkan angka bulat" tidak bisa muncul
+    lagi dari form (disetujui). `validateIdr` dan test-nya tidak diubah.
+  - Jumlah digit tidak dibatasi (disetujui); angka yang melebihi `int` tetap diberi pesan
+    "Maksimal Rp100.000.000" (ada test unit dan widget).
+  - Nol di depan dibuang kecuali angkanya `0` (supaya "Minimal Rp1" tetap muncul).
+  - Kursor ditaruh setelah digit ke-n yang sama. Backspace tepat di belakang titik menghapus
+    digit di kirinya (`400.|000` → `40|.000`).
+  - Formatter di `lib/utils/`, bukan `domain/logic/`, karena meng-import `flutter/services`.
+- Catatan untuk sesi berikutnya:
+  - 3.3 dan 5.1: pakai formatter yang sama di kolom biaya mode ubah dan harga setelah trial.
+    Saat mengisi controller mode ubah, isi dengan teks yang sudah berformat (mis. `54.990`),
+    karena formatter hanya berjalan saat pengguna mengetik.
+  - Widget test dengan `MaterialApp` biasa (tanpa GoRouter) tidak bisa menyimpan dengan sukses
+    karena `context.pop()` butuh GoRouter; uji simpan sukses lewat test alur penuh.
+
 ### 2026-11-17 — Tugas 3.2: Form tambah langganan
 - Yang dibuat/diubah: `lib/ui/subscriptions/view_models/subscription_form_view_model.dart`
   (+ `.g.dart`: `SubscriptionFormState`, `SubscriptionFormViewModel`, `validateSubscriptionName`),

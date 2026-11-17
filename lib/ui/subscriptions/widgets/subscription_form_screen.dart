@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../domain/models/billing_period.dart';
 import '../../../utils/currency_format.dart';
 import '../../../utils/date_format.dart';
+import '../../../utils/thousands_separator_input_formatter.dart';
 import '../../core/display_labels.dart';
 import '../../core/widgets/adaptive_date_picker.dart';
 import '../../core/widgets/state_views.dart';
@@ -78,6 +79,8 @@ class _SubscriptionFormScreenState
               hintText: '54.990',
             ),
             keyboardType: TextInputType.number,
+            // Titik ribuan dipasang saat mengetik: 400000 → 400.000.
+            inputFormatters: const [ThousandsSeparatorInputFormatter()],
             validator: validateIdr,
           ),
           // Tugas 5.1: toggle "Free trial" dan kolom trial masuk di sini.
@@ -207,7 +210,11 @@ class _PaymentDateField extends StatelessWidget {
         },
         child: InputDecorator(
           decoration: InputDecoration(
-            labelText: 'Tanggal tagihan berikutnya',
+            labelText: 'Ditagih berikutnya pada',
+            helperText:
+                'Tanggal tagihan berikutnya. Bisa dilihat di email tagihan '
+                'atau menu langganan di aplikasi layanannya.',
+            helperMaxLines: 3,
             suffixIcon: const Icon(Icons.calendar_today_outlined),
             // Pesan lama disembunyikan begitu tanggal sudah dipilih.
             errorText: value == null ? field.errorText : null,

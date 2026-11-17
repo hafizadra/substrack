@@ -31,6 +31,8 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [x] 3.1 Daftar langganan dengan data dari repository; empty state; kartu langganan (nama, harga, siklus, sisa hari)
 - [x] 3.2 Form tambah: validasi BR-08, pilih siklus, tanggal, kategori, pengingat (US-02),
   termasuk helper date picker adaptif di `lib/ui/core/widgets/` (dipakai ulang di 5.1)
+- [x] 3.2b Perbaikan form tambah: titik ribuan otomatis di kolom biaya; label dan teks bantuan
+  kolom tanggal tagihan
 - [ ] 3.3 Detail + ubah + hapus dengan dialog konfirmasi (US-05)
 - [ ] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak
 

@@ -117,6 +117,50 @@ void main() {
       expect(field.keyboardType, TextInputType.number);
     });
 
+    // BR-08: titik ribuan dipasang saat mengetik dan lolos validasi.
+    // Konversi "400.000" → 400000 diuji di currency_format_test (parseIdr).
+    testWidgets('biaya diberi titik ribuan saat mengetik', (tester) async {
+      await pumpForm(tester);
+      await tester.enterText(_field('Biaya per siklus'), '400000');
+      await tester.pump();
+      expect(find.text('400.000'), findsOneWidget);
+
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      // Hanya kolom lain yang ditandai; biaya sudah valid.
+      expect(find.text('Nama wajib diisi'), findsOneWidget);
+      expect(find.text('Biaya wajib diisi'), findsNothing);
+      expect(find.text('Masukkan angka bulat, contoh 54.990'), findsNothing);
+    });
+
+    // BR-08: angka di luar jangkauan int tetap diberi pesan maksimal.
+    testWidgets('biaya sangat panjang ditolak dengan pesan maksimal', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      await tester.enterText(_field('Biaya per siklus'), '9' * 25);
+
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Maksimal Rp100.000.000'), findsOneWidget);
+      expect(find.text('Masukkan angka bulat, contoh 54.990'), findsNothing);
+    });
+
+    testWidgets('kolom tanggal memakai label dan teks bantuan', (tester) async {
+      await pumpForm(tester);
+
+      expect(find.text('Ditagih berikutnya pada'), findsOneWidget);
+      expect(
+        find.text(
+          'Tanggal tagihan berikutnya. Bisa dilihat di email tagihan '
+          'atau menu langganan di aplikasi layanannya.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('tanggal terpilih tampil dan pesan wajib hilang', (
       tester,
     ) async {
@@ -241,5 +285,55 @@ void main() {
     expect(find.byType(SubscriptionCard), findsOneWidget);
     expect(find.text('Spotify'), findsOneWidget);
     expect(find.text('Rp54.990 / bulan'), findsOneWidget);
+  });
+
+  // BR-08: "400.000" dari formatter tersimpan sebagai int 400000.
+  testWidgets('biaya bertitik ribuan tersimpan sebagai angka dan tampil', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          todayProvider.overrideWithValue(_today),
+        ],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Langganan'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tambah langganan'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(_field('Nama langganan'), 'Netflix');
+    await tester.enterText(_field('Biaya per siklus'), '400000');
+    await tester.pump();
+    expect(find.text('400.000'), findsOneWidget);
+    await _pickToday(tester);
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionFormScreen), findsNothing);
+    expect(find.text('Rp400.000 / bulan'), findsOneWidget);
+
+    final rows = await tester.runAsync(() => db.select(db.subscriptions).get());
+    // `null` (runAsync gagal) juga membuat test ini gagal.
+    expect(rows?.map((row) => row.priceIdr), [400000]);
   });
 }
