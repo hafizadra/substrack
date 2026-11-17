@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 1 — Logika domain
-- Tugas berikutnya: 1.6
+- Fase: 2 — Data
+- Tugas berikutnya: 2.1
 - Blocker: —
 
 ## Log
@@ -16,6 +16,34 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 1.6: currency_format dan date_format
+- Yang dibuat/diubah: `lib/config/app_constants.dart` (`minPriceIdr = 1`,
+  `maxPriceIdr = 100000000`); `lib/utils/currency_format.dart` (`formatIdr`, `parseIdr`,
+  `validateIdr`); `lib/utils/date_format.dart` (`formatDate`, `daysUntil`,
+  `formatRemainingDays`); `test/utils/currency_format_test.dart`,
+  `test/utils/date_format_test.dart`. `.gitkeep` di `lib/config/` dan `lib/utils/` dihapus.
+- Keputusan penting dan alasannya:
+  - Batas nominal BR-08 di `app_constants.dart` (disetujui), sesuai architecture.md.
+  - `parseIdr` **ketat** (disetujui): hanya `"54990"` atau `"54.990"` (titik tiap 3 digit),
+    spasi awal/akhir di-trim. Koma, desimal, minus, awalan `Rp`, dan titik salah tempat
+    menghasilkan `null`. Batas nominal tidak dicek di `parseIdr`, hanya di `validateIdr`.
+  - `validateIdr` mengembalikan pesan Indonesia atau `null` (valid), jadi bisa langsung
+    dipasang sebagai `validator` di `TextFormField`. Angka yang melebihi `int` dilaporkan
+    "Maksimal Rp100.000.000", bukan "bukan angka".
+  - Tanggal lewat diberi label "Kemarin" / "Lewat X hari" (disetujui), tidak melempar error,
+    karena langganan PAUSED/CANCELLED bisa punya tanggal lama. `daysUntil` dan
+    `formatRemainingDays` menolak tanggal yang bukan `dateOnly` dengan `ArgumentError`.
+  - Locale `'id_ID'` ditulis eksplisit di setiap formatter, tidak bergantung pada
+    `Intl.defaultLocale`.
+- Catatan untuk sesi berikutnya:
+  - **Tugas 3.2 (dan 5.1 untuk harga setelah trial): kolom biaya menampilkan "Rp" sebagai
+    prefix tetap di dalam field** (misalnya `InputDecoration(prefixText: 'Rp')`) **dan memakai
+    keyboard angka** (`keyboardType: TextInputType.number`), karena `parseIdr` menolak awalan
+    "Rp". Pakai `validateIdr` sebagai `validator`, lalu `parseIdr` saat menyimpan.
+  - `formatDate` butuh `initializeDateFormatting('id_ID')` (sudah di `main.dart`; di test
+    panggil di `setUpAll`).
+  - `NotificationService` (6.1) menyusun teks pengingat dengan `formatIdr(amountIdr)`.
 
 ### 2026-11-17 — Tugas 1.5: TrialResolver
 - Yang dibuat/diubah: `lib/domain/logic/trial_resolver.dart` (`abstract final class
