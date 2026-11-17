@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 6 — Pengingat
-- Tugas berikutnya: 6.2
+- Tugas berikutnya: 6.2b
 - Blocker: —
 
 ## Log
@@ -16,6 +16,50 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 6.2a: Jadwalkan dan batalkan pengingat saat data berubah
+- Yang dibuat/diubah:
+  - `lib/data/repositories/scheduling_subscription_repository.dart`: pembungkus
+    `SubscriptionRepository`. `add`/`update` menyimpan lewat repository dalam, lalu membatalkan
+    ketiga slot (`id×10+0..2`) dan menjadwalkan hasil `ReminderPlanner.planFor`; `delete`
+    menghapus lalu membatalkan ketiga slot (BR-05, BR-10). `clock` bisa diganti di test.
+  - `lib/data/services/reminder_messages.dart`: `reminderMessage(subscription, reminder)`.
+    Tagihan: "Tagihan Netflix 3 hari lagi" / "besok", "Rp54.990 akan ditagih pada 12 Des 2026.".
+    Trial H-2: "Trial Netflix berakhir 2 hari lagi", "Mulai 14 Des 2026 ditagih Rp54.990 /
+    bulan. Batalkan sebelum itu bila tidak ingin lanjut.". Trial H-0: "Trial Netflix berakhir
+    hari ini", "Batalkan hari ini bila tidak ingin ditagih Rp54.990 / bulan.".
+  - `lib/data/providers.dart`: `subscriptionRepositoryProvider` = pembungkus di atas
+    `LocalSubscriptionRepository` + `notificationServiceProvider`.
+  - `display_labels.dart` dipindah dari `lib/ui/core/` ke `lib/utils/` (5 import UI
+    diperbarui), supaya lapisan data bisa memakai label siklus ("/ bulan") tanpa meng-import UI.
+  - Alat uji (permintaan pengguna, untuk iOS Simulator tanpa adb): method
+    `pendingNotifications()` di `NotificationService` (+ implementasi plugin dan fake), tombol
+    debug "Lihat notifikasi terjadwal" di Pengaturan (`kDebugMode`) yang membuka
+    `pending_notifications_dialog.dart` berisi ID, judul, isi. Plugin tidak memberi waktu jadwal.
+  - Penanda "Tugas 6.2" di `LocalSubscriptionRepository` dihapus; komentar di form/detail
+    ViewModel diperbarui. Kode ViewModel tidak berubah.
+  - Test baru: `scheduling_subscription_repository_test.dart`, `reminder_messages_test.dart`.
+    `providers_test.dart`: harapan tipe provider diganti ke `SchedulingSubscriptionRepository`
+    (perubahan perilaku yang disengaja) + test simpan lewat provider menjadwalkan. Override
+    `notificationServiceProvider` dengan `FakeNotificationService` di test yang memakai database
+    asli (smoke, app_shell, form/detail screen), supaya plugin asli tidak dibuat.
+- Keputusan penting dan alasannya (disetujui):
+  - **Pemicu di repository pembungkus**, bukan ViewModel atau `LocalSubscriptionRepository`:
+    semua jalur tulis (form, hapus, batal trial, rutinitas harian 5.3) tertangani sekali; Drift
+    tetap bebas plugin; tahap 2 cukup membungkus repository baru.
+  - Tugas 6.2 dibagi: 6.2a (ini) dan 6.2b (izin sekali).
+  - Hanya `Exception` (plugin) dan `ArgumentError` (data ditolak planner) yang ditangkap dan
+    dicatat; error lain tetap dilempar. Slot dibatalkan **sebelum** `planFor`, supaya data rusak
+    tidak meninggalkan jadwal lama.
+  - Teks trial memakai harga setelah trial + label siklus seperti kartu daftar.
+- Catatan untuk sesi berikutnya:
+  - 6.2b: panggil `requestPermissionOnce()` di form ViewModel **sebelum** `add`/`update`, agar
+    di iOS penjadwalan terjadi setelah izin dijawab. Penolakan tidak menghentikan simpan.
+  - 6.3: rutinitas harian sudah menjadwalkan ulang langganan yang *berubah* (lewat `update`);
+    6.3 tetap perlu `planAll` untuk semua langganan dan batas 64 (BR-11), karena penjadwalan
+    per simpan tidak memotong ke 64.
+  - Teks notifikasi butuh `initializeDateFormatting('id_ID')` (sudah di `main.dart`); test yang
+    menyimpan lewat repository asli juga perlu memanggilnya.
 
 ### 2026-11-17 — Tugas 6.1: NotificationService
 - Yang dibuat/diubah:

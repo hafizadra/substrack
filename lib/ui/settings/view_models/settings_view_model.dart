@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/providers.dart';
+import '../../../data/services/notification_service.dart';
 
 part 'settings_view_model.g.dart';
 
@@ -32,5 +33,15 @@ class SettingsViewModel extends _$SettingsViewModel {
     });
     if (ref.mounted) state = false;
     return result.value ?? TestNotificationResult.failed;
+  }
+
+  /// Notifikasi yang menunggu jadwal, untuk memeriksa hasil tugas 6.2 tanpa
+  /// adb (misalnya di iOS Simulator). `null` bila plugin gagal. Hanya untuk
+  /// uji manual di mode debug; tidak meminta izin.
+  Future<List<PendingNotification>?> loadPendingNotifications() async {
+    final result = await AsyncValue.guard(
+      () => ref.read(notificationServiceProvider).pendingNotifications(),
+    );
+    return result.value;
   }
 }

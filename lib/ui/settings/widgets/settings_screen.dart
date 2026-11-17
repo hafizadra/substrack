@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../view_models/settings_view_model.dart';
+import 'pending_notifications_dialog.dart';
 
 /// Tab Pengaturan. Isi diisi di tugas 6.4.
 class SettingsScreen extends StatelessWidget {
@@ -17,7 +18,12 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: showDebugTools
-          ? ListView(children: const [_TestNotificationTile()])
+          ? ListView(
+              children: const [
+                _TestNotificationTile(),
+                _PendingNotificationsTile(),
+              ],
+            )
           : const Center(child: Text('Pengaturan akan tampil di sini.')),
     );
   }
@@ -60,5 +66,37 @@ class _TestNotificationTile extends ConsumerWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Tombol debug untuk melihat notifikasi yang menunggu jadwal, supaya hasil
+/// tugas 6.2 bisa diperiksa tanpa adb (misalnya di iOS Simulator).
+class _PendingNotificationsTile extends ConsumerWidget {
+  const _PendingNotificationsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListTile(
+      leading: const Icon(Icons.schedule_outlined),
+      title: const Text('Lihat notifikasi terjadwal'),
+      subtitle: const Text('Debug: ID, judul, dan isi'),
+      onTap: () => _show(context, ref),
+    );
+  }
+
+  Future<void> _show(BuildContext context, WidgetRef ref) async {
+    final notifications = await ref
+        .read(settingsViewModelProvider.notifier)
+        .loadPendingNotifications();
+    if (!context.mounted) return;
+    if (notifications == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Gagal memuat notifikasi terjadwal.')),
+        );
+      return;
+    }
+    await showPendingNotificationsDialog(context, notifications);
   }
 }

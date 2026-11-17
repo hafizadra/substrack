@@ -19,6 +19,9 @@ class FakeNotificationService implements NotificationService {
   /// Bila diisi, [scheduleReminder] dan [scheduleTest] melempar error ini.
   Object? scheduleError;
 
+  /// Bila diisi, [pendingNotifications] melempar error ini.
+  Object? pendingError;
+
   /// Jadwal yang masih aktif, per ID.
   final scheduled = <int, ScheduledReminder>{};
 
@@ -54,6 +57,15 @@ class FakeNotificationService implements NotificationService {
   Future<void> scheduleTest(Duration delay) async {
     if (scheduleError case final error?) throw error;
     testDelays.add(delay);
+  }
+
+  @override
+  Future<List<PendingNotification>> pendingNotifications() async {
+    if (pendingError case final error?) throw error;
+    return [
+      for (final reminder in scheduled.values)
+        (id: reminder.id, title: reminder.title, body: reminder.body),
+    ]..sort((a, b) => a.id.compareTo(b.id));
   }
 
   @override

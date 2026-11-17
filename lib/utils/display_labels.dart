@@ -1,8 +1,9 @@
 import '../domain/models/billing_period.dart';
 import '../domain/models/subscription_status.dart';
 
-// Teks UI untuk enum domain. Disimpan di lapisan UI supaya domain tidak
-// bergantung pada bahasa tampilan.
+// Teks tampilan untuk enum domain. Disimpan di utils (bukan domain) supaya
+// domain tidak bergantung pada bahasa tampilan; dipakai UI dan teks
+// notifikasi di lapisan data.
 
 extension BillingPeriodLabel on BillingPeriod {
   /// Nama siklus, contoh "Bulanan".

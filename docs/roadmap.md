@@ -68,6 +68,10 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 - [x] 6.1 `NotificationService`: inisialisasi, timezone lokal, izin Android 13+/iOS, exact/inexact (BR-07)
 - [ ] 6.2 Jadwalkan/batalkan saat simpan, ubah, hapus, ganti status (BR-05, BR-10)
+  - [x] 6.2a `SchedulingSubscriptionRepository` + teks notifikasi; gagal menjadwalkan tidak
+    menggagalkan simpan
+  - [ ] 6.2b `requestPermissionOnce()` (penanda shared_preferences, BR-07), dipanggil form
+    ViewModel sebelum menyimpan langganan dengan pengingat
 - [ ] 6.3 Saat aplikasi dibuka: jadwal ulang semua pengingat (BR-11). Konversi trial dan
   roll-forward sudah ada sejak 5.3; tambahkan langkah ini ke `SubscriptionMaintenanceService`
 - [ ] 6.4 Banner izin ditolak di dashboard; pengaturan jarak pengingat bawaan

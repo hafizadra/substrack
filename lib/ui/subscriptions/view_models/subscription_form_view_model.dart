@@ -418,7 +418,7 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
     final result = await AsyncValue.guard(
       () => original == null
           ? repository.add(subscription)
-          // Tugas 6.2: jadwalkan ulang pengingat setelah diubah (US-05 AC4).
+          // Repository menjadwalkan ulang pengingat (US-05 AC4).
           : repository.update(subscription),
     );
     if (ref.mounted) state = AsyncData(form.copyWith(isSaving: false));

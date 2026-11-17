@@ -9,6 +9,8 @@ import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/core/themes/app_theme.dart';
 import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_screen.dart';
 
+import 'fakes/fake_notification_service.dart';
+
 /// Aplikasi penuh dengan database in-memory. Dashboard membaca database
 /// sejak tugas 4.1, dan database asli butuh plugin platform yang tidak ada di
 /// `flutter test` (lihat app_shell_test.dart).
@@ -23,7 +25,12 @@ Future<void> _pumpApp(WidgetTester tester) async {
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(
+          FakeNotificationService(),
+        ),
+      ],
       child: const SubscriptionTrackerApp(),
     ),
   );

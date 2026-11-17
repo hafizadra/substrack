@@ -64,11 +64,13 @@ lib/
 │   ├── repositories/
 │   │   ├── subscription_repository.dart        # interface
 │   │   ├── local_subscription_repository.dart  # implementasi Drift
+│   │   ├── scheduling_subscription_repository.dart # pembungkus: jadwalkan/batalkan pengingat (6.2)
 │   │   ├── category_repository.dart            # interface (baca saja di tahap 1)
 │   │   └── local_category_repository.dart      # implementasi Drift
 │   └── services/
 │       ├── subscription_maintenance_service.dart # rutinitas harian: konversi trial, roll-forward
 │       ├── notification_service.dart # bungkus flutter_local_notifications + izin
+│       ├── reminder_messages.dart    # judul + isi notifikasi pengingat
 │       └── settings_service.dart     # shared_preferences
 ├── ui/
 │   ├── core/
@@ -215,8 +217,13 @@ Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializab
 
 ## 6. Pengingat: alur
 
-1. Repository menyimpan langganan → memanggil `ReminderPlanner` untuk menghitung waktu
-   pengingat berikutnya (atau dua waktu untuk trial).
+1. `SchedulingSubscriptionRepository` membungkus repository data (tahap 1:
+   `LocalSubscriptionRepository`). Setelah `add`/`update` berhasil, ketiga slot langganan itu
+   dibatalkan, lalu `ReminderPlanner.planFor` menghitung pengingat berikutnya (atau dua untuk
+   trial) dan teksnya dirakit `reminderMessage`. `delete` membatalkan ketiga slot. Perubahan
+   status (batal trial, konversi, tidak aktif) tertangani dengan aturan yang sama. Gagal
+   menjadwalkan (`Exception` plugin atau `ArgumentError` data) dicatat dengan `log` dan tidak
+   menggagalkan penyimpanan; langkah 4 memulihkannya. *(tugas 6.2a)*
 2. `NotificationService` membatalkan notifikasi lama milik langganan itu, lalu menjadwalkan
    yang baru dengan `zonedSchedule` pada pukul 09.00 waktu lokal.
 3. ID notifikasi: `subscriptionId × 10 + slot` (slot 0 = tagihan, 1 = trial H-2, 2 = trial H-0),

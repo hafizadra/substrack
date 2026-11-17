@@ -24,6 +24,7 @@ void main() {
     await _pump(tester, FakeNotificationService(), showDebugTools: false);
 
     expect(find.text('Kirim notifikasi uji'), findsNothing);
+    expect(find.text('Lihat notifikasi terjadwal'), findsNothing);
   });
 
   testWidgets('ketuk tombol uji → dijadwalkan dan muncul pesan', (
@@ -53,5 +54,61 @@ void main() {
       find.text('Izin notifikasi ditolak. Aktifkan di pengaturan HP.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'lihat notifikasi terjadwal → dialog berisi ID, judul, isi',
+    (tester) async {
+      final notifications = FakeNotificationService();
+      await notifications.scheduleReminder(
+        id: 10,
+        date: DateTime.utc(2026, 12, 1),
+        title: 'Tagihan Spotify 3 hari lagi',
+        body: 'Rp54.990 akan ditagih pada 4 Des 2026.',
+      );
+      await _pump(tester, notifications, showDebugTools: true);
+
+      await tester.tap(find.text('Lihat notifikasi terjadwal'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notifikasi terjadwal (1)'), findsOneWidget);
+      expect(find.text('ID 10 · Tagihan Spotify 3 hari lagi'), findsOneWidget);
+      expect(
+        find.text('Rp54.990 akan ditagih pada 4 Des 2026.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notifikasi terjadwal (1)'), findsNothing);
+      // Android: AlertDialog Material; iOS: CupertinoAlertDialog.
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets('tidak ada jadwal → "Tidak ada notifikasi terjadwal"', (
+    tester,
+  ) async {
+    await _pump(tester, FakeNotificationService(), showDebugTools: true);
+
+    await tester.tap(find.text('Lihat notifikasi terjadwal'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidak ada notifikasi terjadwal'), findsOneWidget);
+  });
+
+  testWidgets('plugin gagal → pesan gagal, tanpa dialog', (tester) async {
+    final notifications = FakeNotificationService()
+      ..pendingError = StateError('plugin');
+    await _pump(tester, notifications, showDebugTools: true);
+
+    await tester.tap(find.text('Lihat notifikasi terjadwal'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gagal memuat notifikasi terjadwal.'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }

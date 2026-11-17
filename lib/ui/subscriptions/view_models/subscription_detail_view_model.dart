@@ -156,7 +156,7 @@ class SubscriptionDetailViewModel extends _$SubscriptionDetailViewModel {
 
     _isDeleting = true;
     state = AsyncData(detail.copyWith(isDeleting: true));
-    // Tugas 6.2: pengingat terjadwal ikut dibatalkan di repository (BR-10).
+    // Pengingat terjadwal ikut dibatalkan oleh repository (BR-10).
     final result = await AsyncValue.guard(
       () => ref.read(subscriptionRepositoryProvider).delete(id),
     );
@@ -195,7 +195,7 @@ class SubscriptionDetailViewModel extends _$SubscriptionDetailViewModel {
 
     _isCancellingTrial = true;
     state = AsyncData(detail.copyWith(isCancellingTrial: true));
-    // Tugas 6.2: pengingat trial ikut dibatalkan (BR-10).
+    // Pengingat trial ikut dibatalkan oleh repository (BR-10).
     final result = await AsyncValue.guard(
       () => ref.read(subscriptionRepositoryProvider).update(cancelled),
     );

@@ -5,6 +5,7 @@ import 'database/app_database.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/local_category_repository.dart';
 import 'repositories/local_subscription_repository.dart';
+import 'repositories/scheduling_subscription_repository.dart';
 import 'repositories/subscription_repository.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_service.dart';
@@ -25,9 +26,14 @@ AppDatabase appDatabase(Ref ref) {
   return db;
 }
 
+/// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
+/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
 @Riverpod(keepAlive: true)
 SubscriptionRepository subscriptionRepository(Ref ref) =>
-    LocalSubscriptionRepository(ref.watch(appDatabaseProvider));
+    SchedulingSubscriptionRepository(
+      LocalSubscriptionRepository(ref.watch(appDatabaseProvider)),
+      ref.watch(notificationServiceProvider),
+    );
 
 @Riverpod(keepAlive: true)
 CategoryRepository categoryRepository(Ref ref) =>

@@ -49,7 +49,6 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
     final id = await _db
         .into(_db.subscriptions)
         .insert(_toCompanion(saved).copyWith(createdAt: Value(now)));
-    // Tugas 6.2: jadwalkan notifikasi langganan ini.
     return saved.copyWith(id: () => id);
   }
 
@@ -74,7 +73,6 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
       await (_db.update(
         _db.subscriptions,
       )..where((s) => s.id.equals(id))).write(_toCompanion(saved));
-      // Tugas 6.2: batalkan lalu jadwalkan ulang notifikasi langganan ini.
       return saved;
     });
   }
@@ -82,7 +80,6 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<void> delete(int id) async {
     await (_db.delete(_db.subscriptions)..where((s) => s.id.equals(id))).go();
-    // Tugas 6.2: batalkan semua notifikasi langganan ini (BR-10).
   }
 
   Future<SubscriptionRow?> _findRow(int id) {

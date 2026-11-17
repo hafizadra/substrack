@@ -20,6 +20,7 @@ import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 
 import '../../fakes/fake_category_repository.dart';
+import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 
 final _today = DateTime.utc(2026, 11, 17);
@@ -411,6 +412,9 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(
+            FakeNotificationService(),
+          ),
           todayProvider.overrideWithValue(_today),
         ],
         child: const SubscriptionTrackerApp(),
@@ -477,6 +481,9 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(
+            FakeNotificationService(),
+          ),
           todayProvider.overrideWithValue(_today),
         ],
         child: const SubscriptionTrackerApp(),

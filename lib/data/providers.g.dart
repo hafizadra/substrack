@@ -57,8 +57,14 @@ final class AppDatabaseProvider
 
 String _$appDatabaseHash() => r'59cce38d45eeaba199eddd097d8e149d66f9f3e1';
 
+/// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
+/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
+
 @ProviderFor(subscriptionRepository)
 final subscriptionRepositoryProvider = SubscriptionRepositoryProvider._();
+
+/// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
+/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
 
 final class SubscriptionRepositoryProvider
     extends
@@ -68,6 +74,8 @@ final class SubscriptionRepositoryProvider
           SubscriptionRepository
         >
     with $Provider<SubscriptionRepository> {
+  /// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
+  /// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
   SubscriptionRepositoryProvider._()
     : super(
         from: null,
@@ -103,7 +111,7 @@ final class SubscriptionRepositoryProvider
 }
 
 String _$subscriptionRepositoryHash() =>
-    r'2a549abe98d98519cc4ed1a78e3824aa677e7b7f';
+    r'9bb330b75c24122a5c61a082732a86400357ffc4';
 
 @ProviderFor(categoryRepository)
 final categoryRepositoryProvider = CategoryRepositoryProvider._();

@@ -1,3 +1,7 @@
+/// Notifikasi yang menunggu jadwal, seperti dilaporkan sistem. Waktu
+/// jadwalnya tidak tersedia dari plugin.
+typedef PendingNotification = ({int id, String? title, String? body});
+
 /// Penjadwal notifikasi pengingat (architecture.md bagian 6).
 ///
 /// Interface ini dipakai repository dan rutinitas harian (6.2, 6.3), supaya
@@ -36,6 +40,10 @@ abstract interface class NotificationService {
 
   /// Membatalkan notifikasi [id], terjadwal maupun yang sedang tampil.
   Future<void> cancel(int id);
+
+  /// Notifikasi yang masih menunggu jadwal, terurut menurut `id`. Untuk uji
+  /// manual saja (tombol debug di Pengaturan).
+  Future<List<PendingNotification>> pendingNotifications();
 
   /// Membatalkan semua notifikasi aplikasi ini.
   Future<void> cancelAll();

@@ -55,4 +55,36 @@ void main() {
     await pending;
     expect(container.read(settingsViewModelProvider), isFalse);
   });
+
+  group('loadPendingNotifications', () {
+    test('daftar terjadwal terurut menurut ID', () async {
+      // Tugas 6.2: alat debug untuk memeriksa jadwal tanpa adb.
+      for (final id in [20, 10]) {
+        await notifications.scheduleReminder(
+          id: id,
+          date: DateTime.utc(2026, 12, 1),
+          title: 'Judul $id',
+          body: 'Isi $id',
+        );
+      }
+
+      final pending = await viewModel().loadPendingNotifications();
+
+      expect(pending, [
+        (id: 10, title: 'Judul 10', body: 'Isi 10'),
+        (id: 20, title: 'Judul 20', body: 'Isi 20'),
+      ]);
+      expect(notifications.permissionRequests, 0);
+    });
+
+    test('kosong → daftar kosong', () async {
+      expect(await viewModel().loadPendingNotifications(), isEmpty);
+    });
+
+    test('plugin gagal → null', () async {
+      notifications.pendingError = StateError('plugin');
+
+      expect(await viewModel().loadPendingNotifications(), isNull);
+    });
+  });
 }

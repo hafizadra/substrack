@@ -1,19 +1,32 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/data/database/app_database.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/data/repositories/local_category_repository.dart';
-import 'package:subscription_tracker/data/repositories/local_subscription_repository.dart';
+import 'package:subscription_tracker/data/repositories/scheduling_subscription_repository.dart';
+
+import '../fakes/fake_notification_service.dart';
+import '../fakes/fake_subscription_repository.dart';
 
 void main() {
   late AppDatabase db;
+  late FakeNotificationService notifications;
   late ProviderContainer container;
+
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID');
+  });
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
+    notifications = FakeNotificationService();
     container = ProviderContainer(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(notifications),
+      ],
     );
   });
 
@@ -23,9 +36,10 @@ void main() {
   });
 
   test('provider repository memakai implementasi lokal tahap 1', () {
+    // Repository Drift dibungkus penjadwal pengingat (tugas 6.2).
     expect(
       container.read(subscriptionRepositoryProvider),
-      isA<LocalSubscriptionRepository>(),
+      isA<SchedulingSubscriptionRepository>(),
     );
     expect(
       container.read(categoryRepositoryProvider),
@@ -44,6 +58,21 @@ void main() {
 
     expect(categories, hasLength(6));
     expect(subscriptions, isEmpty);
+  });
+
+  test('menyimpan lewat provider ikut menjadwalkan pengingat', () async {
+    // Tugas 6.2: Drift dan notificationServiceProvider tersambung. Tagihan
+    // setahun lagi supaya pengingat H-3 tidak pernah sudah lewat.
+    final nextYear = DateTime.now().year + 1;
+    await container
+        .read(subscriptionRepositoryProvider)
+        .add(
+          testSubscription(nextPaymentDate: DateTime.utc(nextYear, 6, 15))
+              .copyWith(id: () => null),
+        );
+
+    // Database baru: id pertama 1, slot tagihan → ID notifikasi 10.
+    expect(notifications.scheduled.keys, [10]);
   });
 
   test('repository yang sama dipakai ulang (keepAlive)', () {

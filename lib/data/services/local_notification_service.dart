@@ -106,6 +106,16 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
+  Future<List<PendingNotification>> pendingNotifications() async {
+    await _ensureInitialized();
+    final requests = await _plugin.pendingNotificationRequests();
+    return [
+      for (final request in requests)
+        (id: request.id, title: request.title, body: request.body),
+    ]..sort((a, b) => a.id.compareTo(b.id));
+  }
+
+  @override
   Future<void> cancelAll() async {
     await _ensureInitialized();
     await _plugin.cancelAll();
