@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 3 — Layar langganan
-- Tugas berikutnya: 3.4
+- Tugas berikutnya: 4.1
 - Blocker: —
 
 ## Log
@@ -16,6 +16,24 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 3.4: Widget test form
+- Yang dibuat/diubah: tidak ada kode atau test baru; hanya `docs/roadmap.md` (3.4 dicentang) dan
+  catatan ini. Kedua kriteria sudah dipenuhi test dari 3.2 dan 3.2b:
+  - Field kosong ditandai (US-02 AC1): "field kosong ditandai saat Simpan" di
+    `test/ui/subscriptions/subscription_form_screen_test.dart` (pesan nama, biaya, tanggal;
+    `repo.added` kosong).
+  - Nominal tidak valid ditolak (US-02 AC3, BR-08): "biaya tidak valid ditolak" (0 → "Minimal
+    Rp1") dan "biaya sangat panjang ditolak dengan pesan maksimal" di file yang sama.
+  - Pendukung di tingkat unit: "input tidak valid ditolak dan tidak disimpan" dan
+    "validateSubscriptionName" di `subscription_form_view_model_test.dart`; group `validateIdr`
+    di `test/utils/currency_format_test.dart` (batas 1 dan 100.000.000, format salah).
+- Keputusan penting dan alasannya:
+  - Siklus tidak bisa kosong (dropdown punya bawaan bulanan), jadi bagian AC1 itu tidak diuji.
+  - Pesan "Masukkan angka bulat …" tidak bisa muncul di layar karena
+    `ThousandsSeparatorInputFormatter` membuang karakter non-digit; diuji di tingkat unit.
+  - Tidak ditambahkan (disetujui): widget test batas tepat 100.000.001 dan kolom dikosongkan di
+    mode ubah, karena validatornya sama dengan yang sudah diuji.
 
 ### 2026-11-17 — Tugas 3.3c: Tanggal tagihan konsisten dengan siklus (BR-13)
 - Yang dibuat/diubah: `docs/requirements.md` (BR-13 baru; tabel tahap 1 jadi BR-01 s.d.

@@ -40,7 +40,11 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [x] 3.3c Tanggal tagihan konsisten dengan siklus (BR-13): `nextPaymentDateRange` di
   `BillingDateCalculator` (dipakai ulang di 5.1), batas akhir date picker per siklus, tanggal
   dikosongkan dengan pesan bila siklus diganti, teks bantuan "Paling lambat …"
-- [ ] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak
+- [x] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak — sudah tercakup
+  oleh test dari 3.2/3.2b di `test/ui/subscriptions/subscription_form_screen_test.dart`
+  ("field kosong ditandai saat Simpan", "biaya tidak valid ditolak", "biaya sangat panjang
+  ditolak dengan pesan maksimal"), didukung `subscription_form_view_model_test.dart` ("input
+  tidak valid ditolak dan tidak disimpan") dan `test/utils/currency_format_test.dart`
 
 ## Fase 4 — Dashboard (US-07)
 
