@@ -189,6 +189,15 @@ dikonversi (BR-06). PAUSED, CANCELLED, EXPIRED tidak dihitung dan tidak diingatk
 - Jika ditolak, aplikasi tetap berfungsi penuh; dashboard menampilkan banner (US-04 AC5).
 - Android 13+: izin `POST_NOTIFICATIONS`. Untuk jam 09.00 yang tepat, gunakan mode exact bila
   diizinkan, dan fallback ke inexact bila izin exact alarm tidak ada.
+- Dialog izin hanya diminta **sekali** di semua platform, termasuk Android 13+ (yang bisa
+  menampilkan dialog lagi setelah penolakan pertama). Penandanya disimpan di
+  shared_preferences lewat `requestPermissionOnce()` di lapisan data:
+  - penanda ditulis setelah dialog benar-benar dijawab, bukan sebelumnya;
+  - bila izin sudah diberikan (misalnya lewat pengaturan HP), dialog tidak ditampilkan;
+  - ViewModel cukup memanggil `requestPermissionOnce()`, sehingga aturannya bisa dites
+    dengan versi palsu.
+  Setelah itu, pengguna yang menolak menyalakan pengingat lewat banner dashboard (US-04 AC5).
+  *(keputusan 2026-11-17, tugas 6.1)*
 
 ### BR-08 — Validasi nominal
 

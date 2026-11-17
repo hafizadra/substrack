@@ -47,8 +47,11 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
     waktunya sudah lewat (plugin melempar error untuk waktu lampau).
 - Catatan untuk sesi berikutnya:
   - 6.2: teks notifikasi (nama + nominal) dirakit di luar service; `PlannedReminder` belum
-    membawa nama. Putuskan apakah perlu penanda "izin sudah pernah diminta" (Android 13+ bisa
-    menampilkan dialog lagi setelah penolakan pertama, iOS hanya sekali).
+    membawa nama.
+  - 6.2: **penanda izin disetujui** (BR-07). Buat `requestPermissionOnce()` di lapisan data
+    dengan penanda di shared_preferences: dialog hanya sekali di semua platform (Android 13+
+    bisa menampilkannya lagi setelah penolakan pertama); penanda ditulis setelah dialog dijawab;
+    tidak bertanya bila izin sudah diberikan; ViewModel hanya memanggil method ini.
   - `FakeNotificationService.scheduleReminder` tidak mengecek waktu lampau.
   - Saat jam/zona perangkat diganti saat aplikasi berjalan, `tz.local` tidak diperbarui
     sampai aplikasi dibuka ulang.
