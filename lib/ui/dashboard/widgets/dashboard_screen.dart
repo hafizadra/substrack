@@ -5,17 +5,22 @@ import 'package:go_router/go_router.dart';
 import '../../../routing/app_router.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/dashboard_view_model.dart';
+import '../view_models/reminder_banner_view_model.dart';
 import 'dashboard_totals_card.dart';
 import 'nearest_trial_card.dart';
+import 'reminder_permission_banner.dart';
 
-/// Tab Dashboard: total pengeluaran bulanan dan tahunan (US-07), jumlah
-/// langganan aktif, dan trial yang paling dekat berakhir.
+/// Tab Dashboard: banner izin notifikasi (US-04 AC5), total pengeluaran
+/// bulanan dan tahunan (US-07), jumlah langganan aktif, dan trial yang paling
+/// dekat berakhir.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(dashboardViewModelProvider);
+    final showBanner =
+        ref.watch(reminderBannerViewModelProvider).value ?? false;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
@@ -23,6 +28,10 @@ class DashboardScreen extends ConsumerWidget {
         data: (summary) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (showBanner) ...[
+              const ReminderPermissionBanner(),
+              const SizedBox(height: 16),
+            ],
             DashboardTotalsCard(
               monthlyLabel: summary.monthlyLabel,
               annualLabel: summary.annualLabel,

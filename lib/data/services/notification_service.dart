@@ -21,6 +21,13 @@ abstract interface class NotificationService {
   /// `true` bila notifikasi aplikasi ini diizinkan, tanpa menampilkan dialog.
   Future<bool> areNotificationsEnabled();
 
+  /// Membuka halaman pengaturan notifikasi aplikasi ini di pengaturan HP
+  /// (US-04 AC5). Android: halaman notifikasi aplikasi, atau info aplikasi
+  /// bila tidak ada. iOS 15.4+: Settings › aplikasi › Notifikasi, atau
+  /// halaman aplikasi di Settings. Mengembalikan `false` bila tidak ada
+  /// halaman yang bisa dibuka.
+  Future<bool> openNotificationSettings();
+
   /// Menjadwalkan notifikasi [id] pada [date] pukul 09.00 waktu lokal
   /// perangkat (BR-04). Jadwal lama dengan [id] yang sama dibatalkan dulu
   /// (BR-05).

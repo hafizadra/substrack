@@ -75,9 +75,12 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [x] 6.3 Saat aplikasi dibuka: jadwal ulang semua pengingat (BR-11). Konversi trial dan
   roll-forward sudah ada sejak 5.3; tambahkan langkah ini ke `SubscriptionMaintenanceService`
 - [ ] 6.4 Banner izin ditolak di dashboard; pengaturan jarak pengingat bawaan
-  - Pilihan: tombol "Aktifkan pengingat tepat waktu" di Pengaturan (Android 14+), memanggil
-    `requestExactAlarmsPermission()` yang membuka halaman sistem "Alarm & pengingat".
-    Tanpa itu pengingat memakai jadwal tidak tepat (keputusan 6.1)
+  - [x] 6.4a Banner izin ditolak di dashboard (US-04 AC5); izin diperiksa ulang saat resume,
+    jadwal ulang bila izin baru diizinkan
+  - [ ] 6.4b Pengaturan jarak pengingat bawaan di tab Pengaturan (shared_preferences)
+  - Ditunda, opsional: tombol "Aktifkan pengingat tepat waktu" di Pengaturan (Android 14+),
+    memanggil `requestExactAlarmsPermission()` yang membuka halaman sistem "Alarm & pengingat".
+    Tanpa itu pengingat memakai jadwal tidak tepat (keputusan 6.1). Tidak relevan di iOS.
 - [ ] 6.5 Uji manual di perangkat/emulator Android dan simulator iOS (notifikasi uji dengan waktu dekat)
 
 ## Fase 7 — Penyelesaian MVP

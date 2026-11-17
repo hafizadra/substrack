@@ -4,21 +4,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/domain/models/billing_period.dart';
+import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/routing/app_router.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_screen.dart';
+import 'package:subscription_tracker/ui/dashboard/widgets/reminder_permission_banner.dart';
 
+import '../../fakes/fake_notification_permission_service.dart';
+import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 
 void main() {
   late FakeSubscriptionRepository repo;
+  late FakeNotificationService notifications;
+  late FakeNotificationPermissionService permission;
 
   setUpAll(() => initializeDateFormatting('id_ID'));
 
-  setUp(() => repo = FakeSubscriptionRepository());
+  setUp(() {
+    repo = FakeSubscriptionRepository();
+    // Bawaan: izin aktif, jadi banner izin tidak tampil.
+    notifications = FakeNotificationService();
+    permission = FakeNotificationPermissionService(
+      result: PermissionRequestResult.previouslyDenied,
+    );
+  });
   tearDown(() => repo.close());
 
   Future<void> pumpScreen(
@@ -29,6 +43,8 @@ void main() {
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
         todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
+        notificationServiceProvider.overrideWithValue(notifications),
+        notificationPermissionServiceProvider.overrideWithValue(permission),
       ],
       // Matikan retry otomatis Riverpod agar error tidak meninggalkan timer.
       retry: (_, _) => null,
@@ -226,5 +242,104 @@ void main() {
     expect(repo.watchAllCount, 2);
     expect(find.byType(ErrorView), findsNothing);
     expect(find.text('Rp100.000'), findsOneWidget);
+  });
+
+  group('banner izin notifikasi (US-04 AC5)', () {
+    final trial = testSubscription(
+      id: 7,
+      status: SubscriptionStatus.trial,
+      trialStartDate: DateTime.utc(2026, 11, 10),
+      trialEndDate: DateTime.utc(2026, 11, 24),
+      priceAfterTrialIdr: 54990,
+    );
+
+    /// Menampilkan dashboard dengan izin ditolak dan data [subscriptions].
+    Future<void> pumpDenied(
+      WidgetTester tester,
+      List<Subscription> subscriptions,
+    ) async {
+      notifications.permissionGranted = false;
+      await pumpScreen(tester);
+      // Status izin terbaca dulu, supaya ViewModel banner sudah mendengarkan
+      // repository sebelum data dikirim.
+      await tester.pump();
+      repo.emit(subscriptions);
+      await tester.pump();
+    }
+
+    testWidgets('izin ditolak dan ada trial → banner tampil', (tester) async {
+      await pumpDenied(tester, [trial]);
+
+      expect(find.byType(ReminderPermissionBanner), findsOneWidget);
+      expect(find.text('Pengingat tidak aktif'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextButton, 'Buka pengaturan'),
+        findsOneWidget,
+      );
+      // Tidak ada tombol tutup.
+      expect(find.byIcon(Icons.close), findsNothing);
+    });
+
+    testWidgets('izin aktif → banner tidak tampil', (tester) async {
+      await pumpScreen(tester);
+      await tester.pump();
+      repo.emit([trial]);
+      await tester.pump();
+
+      expect(find.text('Rp0'), findsOneWidget);
+      expect(find.byType(ReminderPermissionBanner), findsNothing);
+    });
+
+    testWidgets('izin ditolak tanpa pengingat → banner tidak tampil', (
+      tester,
+    ) async {
+      await pumpDenied(tester, [
+        testSubscription(status: SubscriptionStatus.paused),
+      ]);
+
+      expect(find.byType(ReminderPermissionBanner), findsNothing);
+    });
+
+    testWidgets('tombol membuka pengaturan bila dialog sudah dijawab', (
+      tester,
+    ) async {
+      await pumpDenied(tester, [trial]);
+
+      await tester.tap(find.text('Buka pengaturan'));
+      await tester.pump();
+
+      expect(permission.requests, 1);
+      expect(notifications.openSettingsCalls, 1);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('pengaturan tidak bisa dibuka → snackbar petunjuk', (
+      tester,
+    ) async {
+      notifications.openSettingsResult = false;
+      await pumpDenied(tester, [trial]);
+
+      await tester.tap(find.text('Buka pengaturan'));
+      await tester.pump();
+
+      expect(
+        find.text('Buka Pengaturan HP › Notifikasi secara manual.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('dialog baru saja ditolak → tanpa pengaturan dan snackbar', (
+      tester,
+    ) async {
+      permission.result = PermissionRequestResult.denied;
+      await pumpDenied(tester, [trial]);
+
+      await tester.tap(find.text('Buka pengaturan'));
+      await tester.pump();
+
+      expect(notifications.openSettingsCalls, 0);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(ReminderPermissionBanner), findsOneWidget);
+    });
   });
 }

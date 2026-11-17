@@ -91,6 +91,57 @@ void main() {
     });
   });
 
+  group('hasReminders', () {
+    final date = DateTime.utc(2026, 12, 10);
+
+    test('ACTIVE: ikut pengaturan pengingat tagihan', () {
+      // BR-04: null = pengingat tagihan mati.
+      expect(ReminderPlanner.hasReminders(_sub(nextPaymentDate: date)), isTrue);
+      expect(
+        ReminderPlanner.hasReminders(
+          _sub(nextPaymentDate: date, reminderDaysBefore: null),
+        ),
+        isFalse,
+      );
+    });
+
+    test('TRIAL selalu punya pengingat, walaupun pengingat tagihan mati', () {
+      // BR-06: H-2 dan H-0 tidak bergantung pada reminderDaysBefore.
+      expect(ReminderPlanner.hasReminders(_trial(trialEndDate: date)), isTrue);
+      expect(
+        ReminderPlanner.hasReminders(
+          _trial(trialEndDate: date, reminderDaysBefore: null),
+        ),
+        isTrue,
+      );
+    });
+
+    test('PAUSED, CANCELLED, EXPIRED tidak pernah, walaupun hari terisi', () {
+      // US-04 AC3, BR-02.
+      for (final status in [
+        SubscriptionStatus.paused,
+        SubscriptionStatus.cancelled,
+        SubscriptionStatus.expired,
+      ]) {
+        expect(
+          ReminderPlanner.hasReminders(
+            _sub(nextPaymentDate: date, status: status),
+          ),
+          isFalse,
+          reason: status.name,
+        );
+      }
+    });
+
+    test('langganan baru tanpa id tetap bisa dicek', () {
+      // Dipakai form sebelum add (BR-07).
+      expect(
+        ReminderPlanner.hasReminders(_sub(id: null, nextPaymentDate: date)),
+        isTrue,
+      );
+    });
+  });
+
   group('planFor — tagihan ACTIVE', () {
     test('H-3 bawaan pada pukul 09.00, nominal = priceIdr', () {
       // BR-04, US-04 AC1.

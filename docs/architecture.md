@@ -78,17 +78,20 @@ lib/
 │   │   ├── themes/app_theme.dart
 │   │   ├── today_provider.dart       # todayProvider: tanggal hari ini tanpa jam (bisa di-override di test)
 │   │   ├── daily_maintenance_provider.dart # menjalankan rutinitas harian tiap tanggal todayProvider berganti
+│   │   ├── notification_permission_status_provider.dart # status izin notifikasi; refresh saat resume (6.4a)
 │   │   └── widgets/
 │   │       ├── app_shell.dart        # kerangka 3 tab + NavigationBar
 │   │       ├── state_views.dart      # LoadingView (adaptif), ErrorView, EmptyView
-│   │       ├── adaptive_date_picker.dart # showAdaptiveDatePicker: Cupertino di iOS, Material di Android
-│   │       └── ...                   # nanti: banner izin (6.4)
+│   │       └── adaptive_date_picker.dart # showAdaptiveDatePicker: Cupertino di iOS, Material di Android
 │   ├── dashboard/
-│   │   ├── view_models/dashboard_view_model.dart # StreamNotifier + DashboardSummary
+│   │   ├── view_models/
+│   │   │   ├── dashboard_view_model.dart       # StreamNotifier + DashboardSummary
+│   │   │   └── reminder_banner_view_model.dart # StreamNotifier<bool>: banner izin tampil? + tombolnya
 │   │   └── widgets/
 │   │       ├── dashboard_screen.dart
 │   │       ├── dashboard_totals_card.dart
-│   │       └── nearest_trial_card.dart
+│   │       ├── nearest_trial_card.dart
+│   │       └── reminder_permission_banner.dart # "Pengingat tidak aktif" (US-04 AC5)
 │   ├── subscriptions/
 │   │   ├── view_models/
 │   │   │   ├── subscription_list_view_model.dart   # StreamNotifier + SubscriptionListItem
@@ -255,6 +258,16 @@ Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializab
    pemanggil, `TimeoutException` dicatat), supaya Simpan tidak berputar selamanya bila plugin
    menggantung. Tugasnya tetap berjalan di antrean, jadi urutan tidak berubah. `rescheduleAll`
    tidak diberi batas waktu karena tidak ada layar yang menunggunya.
+6. Izin ditolak (US-04 AC5): `notificationPermissionStatusProvider` (`keepAlive`) membaca
+   `areNotificationsEnabled()` tanpa dialog saat pertama dipakai, lalu `refresh()` dipanggil
+   `SubscriptionTrackerApp` setiap resume. Bila izin berubah dari ditolak menjadi diizinkan
+   (misalnya dari pengaturan HP), `refresh()` memanggil `rescheduleAll` lewat antrean yang sama
+   (langkah 5). Banner dashboard tampil bila izin mati **dan** ada langganan dengan
+   `ReminderPlanner.hasReminders` (TRIAL, atau ACTIVE dengan pengingat tagihan menyala); aturan
+   yang sama dipakai form untuk memutuskan kapan izin diminta. Tombol banner memanggil
+   `requestPermissionOnce()`: dialog tampil hanya bila belum pernah dijawab; pengaturan HP
+   (`openNotificationSettings`, dari flutter_local_notifications) dibuka hanya bila hasilnya
+   `previouslyDenied`. *(tugas 6.4a)*
 
 ## 7. Tahap 2 (ringkas, belum dikerjakan)
 

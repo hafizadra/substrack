@@ -70,6 +70,22 @@ abstract final class ReminderPlanner {
     return allowedDays.contains(days) && days < _minCycleDays(period);
   }
 
+  /// `true` bila [subscription] mendapat pengingat: TRIAL selalu (H-2 dan
+  /// H-0, BR-06), ACTIVE bila pengingat tagihan tidak mati (BR-04), status
+  /// lain tidak pernah (US-04 AC3).
+  ///
+  /// Hanya melihat status dan pengaturan, bukan tanggal, dan tidak butuh
+  /// `id`, jadi bisa dipakai untuk langganan yang belum disimpan. Dipakai
+  /// form (kapan izin diminta, BR-07) dan banner izin dashboard (US-04 AC5).
+  static bool hasReminders(Subscription subscription) =>
+      switch (subscription.status) {
+        SubscriptionStatus.trial => true,
+        SubscriptionStatus.active => subscription.reminderDaysBefore != null,
+        SubscriptionStatus.paused ||
+        SubscriptionStatus.cancelled ||
+        SubscriptionStatus.expired => false,
+      };
+
   /// Pengingat langganan [subscription] yang waktunya masih setelah [now].
   ///
   /// ACTIVE: satu pengingat tagihan untuk siklus terdekat (BR-05).

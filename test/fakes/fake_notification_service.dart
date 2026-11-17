@@ -21,6 +21,17 @@ class FakeNotificationService implements NotificationService {
   /// Bila diisi, [scheduleReminder] dan [scheduleTest] melempar error ini.
   Object? scheduleError;
 
+  /// Bila diisi, [areNotificationsEnabled] melempar error ini.
+  Object? enabledCheckError;
+
+  /// Jawaban [openNotificationSettings].
+  bool openSettingsResult = true;
+
+  /// Bila diisi, [openNotificationSettings] melempar error ini.
+  Object? openSettingsError;
+
+  var openSettingsCalls = 0;
+
   /// Bila diisi, [pendingNotifications] melempar error ini.
   Object? pendingError;
 
@@ -52,7 +63,17 @@ class FakeNotificationService implements NotificationService {
   }
 
   @override
-  Future<bool> areNotificationsEnabled() async => permissionGranted;
+  Future<bool> areNotificationsEnabled() async {
+    if (enabledCheckError case final error?) throw error;
+    return permissionGranted;
+  }
+
+  @override
+  Future<bool> openNotificationSettings() async {
+    openSettingsCalls++;
+    if (openSettingsError case final error?) throw error;
+    return openSettingsResult;
+  }
 
   @override
   Future<bool> scheduleReminder({

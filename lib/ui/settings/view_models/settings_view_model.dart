@@ -29,7 +29,7 @@ class SettingsViewModel extends _$SettingsViewModel {
     final permission = ref.read(notificationPermissionServiceProvider);
     final service = ref.read(notificationServiceProvider);
     final result = await AsyncValue.guard(() async {
-      if (!await permission.requestPermissionOnce()) {
+      if (!(await permission.requestPermissionOnce()).isGranted) {
         return TestNotificationResult.permissionDenied;
       }
       await service.scheduleTest(testDelay);

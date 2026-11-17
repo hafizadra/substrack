@@ -40,66 +40,99 @@ void main() {
         final notifications = FakeNotificationService();
         final service = NotificationPermissionService(notifications);
 
-        expect(await service.requestPermissionOnce(), isTrue);
+        expect(
+          await service.requestPermissionOnce(),
+          PermissionRequestResult.granted,
+        );
         expect(notifications.permissionRequests, 0);
         expect(await storedFlag(), isNull);
       },
     );
 
-    test('dialog pertama diizinkan → true, penanda ditulis', () async {
+    test('dialog pertama diizinkan → granted, penanda ditulis', () async {
       final notifications = _DialogNotificationService(answer: true);
       final service = NotificationPermissionService(notifications);
 
-      expect(await service.requestPermissionOnce(), isTrue);
+      expect(
+        await service.requestPermissionOnce(),
+        PermissionRequestResult.granted,
+      );
       expect(notifications.permissionRequests, 1);
       expect(await storedFlag(), isTrue);
 
       // Simpan berikutnya: sudah diizinkan, tidak ada dialog.
-      expect(await service.requestPermissionOnce(), isTrue);
+      expect(
+        await service.requestPermissionOnce(),
+        PermissionRequestResult.granted,
+      );
       expect(notifications.permissionRequests, 1);
     });
 
-    test('dialog ditolak → false, dan tidak pernah tampil lagi', () async {
-      final notifications = _DialogNotificationService(answer: false);
-      final service = NotificationPermissionService(notifications);
+    test(
+      'dialog ditolak → denied, lalu previouslyDenied tanpa dialog',
+      () async {
+        final notifications = _DialogNotificationService(answer: false);
+        final service = NotificationPermissionService(notifications);
 
-      expect(await service.requestPermissionOnce(), isFalse);
-      expect(await storedFlag(), isTrue);
+        expect(
+          await service.requestPermissionOnce(),
+          PermissionRequestResult.denied,
+        );
+        expect(await storedFlag(), isTrue);
 
-      // Android 13+ bisa menampilkan dialog lagi; BR-07 melarangnya.
-      expect(await service.requestPermissionOnce(), isFalse);
-      expect(notifications.permissionRequests, 1);
-    });
+        // Android 13+ bisa menampilkan dialog lagi; BR-07 melarangnya.
+        expect(
+          await service.requestPermissionOnce(),
+          PermissionRequestResult.previouslyDenied,
+        );
+        expect(notifications.permissionRequests, 1);
+      },
+    );
 
-    test('penanda dari sesi lalu → dialog tidak tampil', () async {
-      SharedPreferences.setMockInitialValues({key: true});
-      final notifications = _DialogNotificationService(answer: true);
-      final service = NotificationPermissionService(notifications);
+    test(
+      'penanda dari sesi lalu → previouslyDenied, dialog tidak tampil',
+      () async {
+        SharedPreferences.setMockInitialValues({key: true});
+        final notifications = _DialogNotificationService(answer: true);
+        final service = NotificationPermissionService(notifications);
 
-      expect(await service.requestPermissionOnce(), isFalse);
-      expect(notifications.permissionRequests, 0);
-    });
+        expect(
+          await service.requestPermissionOnce(),
+          PermissionRequestResult.previouslyDenied,
+        );
+        expect(notifications.permissionRequests, 0);
+      },
+    );
 
-    test('ditolak lalu diizinkan lewat pengaturan HP → true', () async {
+    test('ditolak lalu diizinkan lewat pengaturan HP → granted', () async {
       SharedPreferences.setMockInitialValues({key: true});
       final notifications = FakeNotificationService();
       final service = NotificationPermissionService(notifications);
 
-      expect(await service.requestPermissionOnce(), isTrue);
+      expect(
+        await service.requestPermissionOnce(),
+        PermissionRequestResult.granted,
+      );
       expect(notifications.permissionRequests, 0);
     });
 
-    test('plugin gagal → false, penanda tidak ditulis', () async {
+    test('plugin gagal → failed, penanda tidak ditulis', () async {
       final notifications = _DialogNotificationService(answer: true)
         ..requestError = PlatformException(code: 'plugin');
       final service = NotificationPermissionService(notifications);
 
-      expect(await service.requestPermissionOnce(), isFalse);
+      expect(
+        await service.requestPermissionOnce(),
+        PermissionRequestResult.failed,
+      );
       expect(await storedFlag(), isNull);
 
       // Simpan berikutnya mencoba lagi karena dialog belum dijawab.
       notifications.requestError = null;
-      expect(await service.requestPermissionOnce(), isTrue);
+      expect(
+        await service.requestPermissionOnce(),
+        PermissionRequestResult.granted,
+      );
       expect(notifications.permissionRequests, 2);
     });
   });

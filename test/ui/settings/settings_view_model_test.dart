@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/ui/settings/view_models/settings_view_model.dart';
 
 import '../../fakes/fake_notification_permission_service.dart';
@@ -38,14 +39,19 @@ void main() {
     expect(container.read(settingsViewModelProvider), isFalse);
   });
 
-  test('BR-07: izin ditolak → tidak dijadwalkan', () async {
-    permission.granted = false;
+  for (final denied in [
+    PermissionRequestResult.denied,
+    PermissionRequestResult.previouslyDenied,
+  ]) {
+    test('BR-07: izin ${denied.name} → tidak dijadwalkan', () async {
+      permission.result = denied;
 
-    final result = await viewModel().sendTestNotification();
+      final result = await viewModel().sendTestNotification();
 
-    expect(result, TestNotificationResult.permissionDenied);
-    expect(notifications.testDelays, isEmpty);
-  });
+      expect(result, TestNotificationResult.permissionDenied);
+      expect(notifications.testDelays, isEmpty);
+    });
+  }
 
   test('plugin gagal → failed, tombol bisa dipakai lagi', () async {
     notifications.scheduleError = StateError('plugin');

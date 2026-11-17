@@ -61,6 +61,20 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
+  Future<bool> openNotificationSettings() async {
+    await _ensureInitialized();
+    final android = _androidPlugin;
+    if (android != null) {
+      return await android.openAppNotificationSettings() ?? false;
+    }
+    final ios = _iosPlugin;
+    if (ios != null) {
+      return await ios.openAppNotificationSettings() ?? false;
+    }
+    return false;
+  }
+
+  @override
   Future<bool> scheduleReminder({
     required int id,
     required DateTime date,

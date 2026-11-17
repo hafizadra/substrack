@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
@@ -865,7 +866,7 @@ void main() {
     });
 
     test('izin ditolak → tetap disimpan', () async {
-      permission.granted = false;
+      permission.result = PermissionRequestResult.denied;
       await loaded();
       viewModel().setNextPaymentDate(today);
 

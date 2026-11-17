@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'routing/app_router.dart';
 import 'ui/core/daily_maintenance_provider.dart';
+import 'ui/core/notification_permission_status_provider.dart';
 import 'ui/core/themes/app_theme.dart';
 import 'ui/core/today_provider.dart';
 
@@ -41,9 +43,16 @@ class _SubscriptionTrackerAppState
     }, fireImmediately: true);
     // Saat kembali dari latar belakang, hitung ulang "hari ini". Bila
     // tanggalnya berganti, rutinitas harian dan label sisa hari ikut
-    // diperbarui (keterbatasan tengah malam, tugas 3.1).
+    // diperbarui (keterbatasan tengah malam, tugas 3.1). Izin notifikasi
+    // juga dibaca ulang, misalnya setelah dinyalakan di pengaturan HP; bila
+    // baru diizinkan, pengingat dijadwalkan ulang (tugas 6.4a).
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.invalidate(todayProvider),
+      onResume: () {
+        ref.invalidate(todayProvider);
+        unawaited(
+          ref.read(notificationPermissionStatusProvider.notifier).refresh(),
+        );
+      },
     );
   }
 

@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 6 — Pengingat
-- Tugas berikutnya: 6.4
+- Tugas berikutnya: 6.4b
 - Blocker: —
 
 ## Log
@@ -16,6 +16,58 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 6.4a: Banner izin ditolak di dashboard
+- Yang dibuat/diubah:
+  - `notification_permission_service.dart`: `requestPermissionOnce()` kini mengembalikan
+    `PermissionRequestResult` (`granted`, `denied` = dialog baru saja ditolak,
+    `previouslyDenied` = dialog sudah dijawab sebelumnya, `failed`), bukan `bool`. Pemanggil:
+    form (hasil tetap diabaikan) dan Settings ViewModel (`!isGranted` → `permissionDenied`).
+  - `NotificationService.openNotificationSettings()` + implementasi lewat
+    `openAppNotificationSettings()` milik flutter_local_notifications 23 (tanpa paket baru).
+  - `ReminderPlanner.hasReminders()`: TRIAL selalu, ACTIVE bila `reminderDaysBefore != null`,
+    status lain tidak. Form ViewModel memakainya (menggantikan `_hasReminders`); perilaku form
+    tetap sama karena form hanya menyimpan ACTIVE/TRIAL.
+  - `lib/ui/core/notification_permission_status_provider.dart` baru (`keepAlive`): nilai awal
+    dari `areNotificationsEnabled()`; `refresh()` dipanggil di `onResume` (`app.dart`) dan
+    menjadwalkan ulang (`rescheduleAll`, antrean bersama) hanya bila nilai sebelumnya `false`
+    dan baru `true`. Nilai lama dibaca setelah `await`, supaya dua refresh bersamaan hanya
+    menjadwalkan ulang sekali. Error dicatat; nilai lama tetap.
+  - `reminder_banner_view_model.dart` (StreamNotifier<bool> + `enableReminders()`),
+    `reminder_permission_banner.dart` (Card `errorContainer`, tanpa tombol tutup), dan
+    `dashboard_screen.dart` (banner di urutan paling atas).
+  - Test: `notification_permission_status_provider_test.dart` dan
+    `reminder_banner_view_model_test.dart` baru; grup `hasReminders` di
+    `reminder_planner_test.dart`; grup banner di `dashboard_screen_test.dart` (kini juga
+    meng-override notifikasi dan izin palsu; sebelumnya plugin asli ikut dibuat dan diam-diam
+    error). Harapan `bool` di `notification_permission_service_test.dart` diganti nilai enum
+    (perubahan tipe yang disengaja, skenario tidak berubah); `settings_view_model_test.dart`
+    kini menguji `denied` dan `previouslyDenied`. Fake: `FakeNotificationPermissionService.result`
+    menggantikan `granted`; `FakeNotificationService` ditambah `openSettingsResult`,
+    `openSettingsError`, `openSettingsCalls`, dan `enabledCheckError`.
+  - Dokumen: requirements BR-07 (keputusan banner), architecture bagian 2 dan 6 langkah 6,
+    roadmap (6.4 dipecah 6.4a/6.4b, exact alarm ditunda).
+- Keputusan penting dan alasannya (disetujui):
+  - Banner hanya bila ada langganan yang benar-benar mendapat pengingat; PAUSED/CANCELLED/
+    EXPIRED tidak dihitung walaupun `reminderDaysBefore` terisi (US-04 AC3).
+  - Tombol banner: dialog yang baru saja ditolak tidak langsung disusul Settings; Settings hanya
+    untuk `previouslyDenied`. `failed` → snackbar "Coba lagi", Settings tidak dibuka.
+  - Banner tanpa tombol tutup. Exact alarm ditunda: Android 12–13 sudah mengizinkannya otomatis,
+    inexact cukup untuk pengingat H-1/H-3/H-7, dan tidak bisa diuji di iOS.
+  - Saat dialog izin di form memicu resume, `rescheduleAll` bisa masuk antrean sebelum `add`
+    dari form. Aman karena snapshot dibaca di dalam antrean, dan langganan yang dulu disimpan
+    tanpa izin ikut dijadwalkan.
+- Catatan untuk sesi berikutnya:
+  - 6.4b: jarak pengingat bawaan (`settings_service.dart`, shared_preferences); bawaan form
+    sekarang `reminderDaysBefore = 3` di `SubscriptionFormState`.
+  - Belum diuji di Android: `POST_NOTIFICATIONS` ditolak di Android 13+, halaman cadangan info
+    aplikasi, Android ≤12 dengan notifikasi dimatikan manual, dan apakah dialog izin Android
+    memicu `onResume` (masuk 6.5).
+- Uji manual (iOS Simulator, oleh pengguna, 2026-11-17): langkah 1–6 lulus. Banner hilang
+  sendiri setelah izin dinyalakan di Settings, dan jadwal langsung terisi tanpa tutup paksa.
+- Cek sapaan: semua teks aplikasi memakai "kamu"/"-mu" atau kalimat tanpa kata ganti; tidak ada
+  "Anda". "Saya sudah membatalkan trial ini" orang pertama (suara pengguna, teks BR-06), jadi
+  tetap.
 
 ### 2026-11-17 — Tugas 6.3: Jadwal ulang semua pengingat saat aplikasi dibuka
 - Yang dibuat/diubah:

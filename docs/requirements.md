@@ -198,6 +198,14 @@ dikonversi (BR-06). PAUSED, CANCELLED, EXPIRED tidak dihitung dan tidak diingatk
     dengan versi palsu.
   Setelah itu, pengguna yang menolak menyalakan pengingat lewat banner dashboard (US-04 AC5).
   *(keputusan 2026-11-17, tugas 6.1)*
+- Banner dashboard (US-04 AC5) tampil bila izin tidak aktif **dan** ada langganan yang mendapat
+  pengingat: TRIAL, atau ACTIVE dengan pengingat tagihan menyala. Banner tidak bisa ditutup dan
+  hilang sendiri setelah izin dinyalakan (izin diperiksa ulang setiap aplikasi kembali dari
+  latar belakang). Tombol "Buka pengaturan" memanggil `requestPermissionOnce()` dulu: bila dialog
+  belum pernah dijawab, dialog yang tampil; bila dialog **baru saja** ditolak di ketukan itu,
+  pengaturan HP tidak dibuka. Pengaturan HP hanya dibuka bila dialog sudah dijawab sebelumnya.
+  Saat izin berubah dari ditolak menjadi diizinkan, semua pengingat dijadwalkan ulang (BR-11).
+  *(keputusan 2026-11-17, tugas 6.4a)*
 
 ### BR-08 — Validasi nominal
 

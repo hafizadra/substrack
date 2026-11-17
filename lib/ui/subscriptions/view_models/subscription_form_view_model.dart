@@ -414,8 +414,8 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
     state = AsyncData(form.copyWith(isSaving: true));
     // BR-07: izin diminta sebelum menyimpan, supaya di iOS pengingat baru
     // dijadwalkan setelah dialog dijawab. Penolakan tidak menghentikan
-    // penyimpanan; hasilnya tidak dipakai di sini (banner di tugas 6.4).
-    if (_hasReminders(subscription)) {
+    // penyimpanan; hasilnya tidak dipakai di sini (banner dashboard, 6.4a).
+    if (ReminderPlanner.hasReminders(subscription)) {
       await ref
           .read(notificationPermissionServiceProvider)
           .requestPermissionOnce();
@@ -435,14 +435,6 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
 
   /// Membangun ulang form setelah data gagal dimuat.
   void retry() => ref.invalidateSelf();
-
-  /// `true` bila [subscription] punya pengingat: TRIAL selalu (H-2 dan H-0,
-  /// BR-06), selain itu bila pengingat tagihan tidak mati (BR-04).
-  /// `ReminderPlanner.planFor` tidak dipakai karena langganan baru belum
-  /// punya `id`.
-  static bool _hasReminders(Subscription subscription) =>
-      subscription.status == SubscriptionStatus.trial ||
-      subscription.reminderDaysBefore != null;
 
   Subscription _buildSubscription(
     SubscriptionFormState form,

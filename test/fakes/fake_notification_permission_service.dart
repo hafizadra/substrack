@@ -4,10 +4,12 @@ import 'package:subscription_tracker/data/services/notification_permission_servi
 /// panggilan tanpa notifikasi dan shared_preferences.
 class FakeNotificationPermissionService
     implements NotificationPermissionService {
-  FakeNotificationPermissionService({this.granted = true});
+  FakeNotificationPermissionService({
+    this.result = PermissionRequestResult.granted,
+  });
 
   /// Jawaban [requestPermissionOnce].
-  bool granted;
+  PermissionRequestResult result;
 
   /// Dipanggil di dalam [requestPermissionOnce], supaya test bisa memeriksa
   /// keadaan lain (misalnya repository) saat izin diminta.
@@ -16,9 +18,9 @@ class FakeNotificationPermissionService
   var requests = 0;
 
   @override
-  Future<bool> requestPermissionOnce() async {
+  Future<PermissionRequestResult> requestPermissionOnce() async {
     requests++;
     onRequest?.call();
-    return granted;
+    return result;
   }
 }

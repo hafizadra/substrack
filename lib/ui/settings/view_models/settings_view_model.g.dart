@@ -47,7 +47,7 @@ final class SettingsViewModelProvider
   }
 }
 
-String _$settingsViewModelHash() => r'60254208ebadbe2a905be4f7ae0273387b051fb8';
+String _$settingsViewModelHash() => r'564b9d28fe983dbcad796bde5b0a59fee3eca5ac';
 
 /// ViewModel layar Pengaturan. State: `true` selama notifikasi uji sedang
 /// dijadwalkan. Pengaturan jarak pengingat bawaan menyusul di tugas 6.4.
