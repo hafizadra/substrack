@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -8,6 +8,7 @@ import '../ui/settings/widgets/settings_screen.dart';
 import '../ui/subscriptions/widgets/subscription_detail_screen.dart';
 import '../ui/subscriptions/widgets/subscription_form_screen.dart';
 import '../ui/subscriptions/widgets/subscription_list_screen.dart';
+import '../ui/subscriptions/widgets/subscription_not_found_view.dart';
 
 part 'app_router.g.dart';
 
@@ -17,6 +18,7 @@ abstract final class AppRoutes {
   static const String subscriptions = '/subscriptions';
   static const String subscriptionNew = '/subscriptions/new';
   static String subscriptionDetail(int id) => '/subscriptions/$id';
+  static String subscriptionEdit(int id) => '/subscriptions/$id/edit';
   static const String settings = '/settings';
 }
 
@@ -66,7 +68,26 @@ GoRouter appRouter(Ref ref) {
                     builder: (context, state) => SubscriptionDetailScreen(
                       id: int.tryParse(state.pathParameters['id'] ?? ''),
                     ),
-                    // Tugas 3.3b: rute anak `edit` (form ubah).
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) {
+                          final id = int.tryParse(
+                            state.pathParameters['id'] ?? '',
+                          );
+                          // `SubscriptionFormScreen(id: null)` adalah form
+                          // tambah, jadi id bukan angka ditangani di sini.
+                          if (id == null) {
+                            return Scaffold(
+                              appBar: AppBar(),
+                              body: const SubscriptionNotFoundView(),
+                            );
+                          }
+                          return SubscriptionFormScreen(id: id);
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),

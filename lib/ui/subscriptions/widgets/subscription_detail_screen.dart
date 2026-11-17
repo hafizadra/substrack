@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../domain/models/subscription_status.dart';
+import '../../../routing/app_router.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_detail_view_model.dart';
+import 'subscription_not_found_view.dart';
 
 /// Detail satu langganan (US-05), dibuka dengan mengetuk kartu di daftar.
 ///
@@ -19,7 +22,7 @@ class SubscriptionDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = this.id;
     if (id == null) {
-      return Scaffold(appBar: AppBar(), body: const _NotFoundView());
+      return Scaffold(appBar: AppBar(), body: const SubscriptionNotFoundView());
     }
 
     final provider = subscriptionDetailViewModelProvider(id);
@@ -30,7 +33,17 @@ class SubscriptionDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(loaded?.subscription.name ?? ''),
         actions: [
-          // Tugas 3.3b: tombol Ubah (disembunyikan untuk TRIAL sampai 5.1).
+          // Disembunyikan untuk TRIAL: form belum punya kolom trial.
+          // Tugas 5.1: tampilkan juga untuk TRIAL.
+          if (loaded != null &&
+              loaded.subscription.status != SubscriptionStatus.trial)
+            IconButton(
+              onPressed: loaded.isDeleting
+                  ? null
+                  : () => context.push(AppRoutes.subscriptionEdit(id)),
+              tooltip: 'Ubah',
+              icon: const Icon(Icons.edit_outlined),
+            ),
           if (loaded != null)
             IconButton(
               onPressed: loaded.isDeleting
@@ -47,7 +60,7 @@ class SubscriptionDetailScreen extends ConsumerWidget {
       ),
       body: detail.when(
         data: (detail) => detail == null
-            ? const _NotFoundView()
+            ? const SubscriptionNotFoundView()
             : _DetailRows(rows: detail.rows),
         error: (_, _) => ErrorView(
           message: 'Gagal memuat langganan',
@@ -176,19 +189,6 @@ class _DetailRows extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _NotFoundView extends StatelessWidget {
-  const _NotFoundView();
-
-  @override
-  Widget build(BuildContext context) {
-    return const EmptyView(
-      icon: Icons.search_off,
-      title: 'Langganan tidak ditemukan',
-      message: 'Mungkin sudah dihapus.',
     );
   }
 }

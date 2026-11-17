@@ -25,15 +25,17 @@ String? validateSubscriptionName(String? input) {
   return null;
 }
 
-/// Pilihan di form tambah langganan, selain teks nama dan biaya.
+/// Pilihan di form tambah/ubah langganan, selain teks nama dan biaya.
 ///
 /// Teks nama dan biaya dipegang `TextEditingController` di layar dan baru
-/// diserahkan ke [SubscriptionFormViewModel.save] saat disimpan.
+/// diserahkan ke [SubscriptionFormViewModel.save] saat disimpan. Di mode ubah,
+/// layar mengisi controller sekali dari [initialName] dan [initialPriceText].
 class SubscriptionFormState {
   const SubscriptionFormState({
     required this.categories,
     required this.firstPaymentDate,
     required this.lastPaymentDate,
+    this.original,
     this.billingPeriod = BillingPeriod.monthly,
     this.nextPaymentDate,
     this.categoryId,
@@ -44,8 +46,13 @@ class SubscriptionFormState {
   /// Kategori bawaan untuk dipilih; `categoryId == null` = Tanpa Kategori.
   final List<Category> categories;
 
+  /// Langganan sebelum diubah; `null` = mode tambah.
+  final Subscription? original;
+
   /// Rentang tanggal tagihan berikutnya yang boleh dipilih: hari ini sampai
-  /// 5 tahun ke depan.
+  /// 5 tahun ke depan. Di mode ubah, batas awal bisa tanggal lama yang sudah
+  /// lewat (belum ada roll-forward sampai tugas 6.3), supaya date picker
+  /// tetap bisa dibuka di tanggal lama itu.
   final DateTime firstPaymentDate;
   final DateTime lastPaymentDate;
 
@@ -62,6 +69,24 @@ class SubscriptionFormState {
   final bool isSaving;
 
   // Tugas 5.1: tambah isTrial, trialStartDate, trialEndDate di sini.
+
+  bool get isEditing => original != null;
+
+  /// Langganan TRIAL belum bisa diubah sampai tugas 5.1, karena form belum
+  /// punya kolom trial dan biaya TRIAL harus sama dengan harga setelah trial
+  /// (BR-06). Tombol Ubah di detail disembunyikan; ini menjaga deep link.
+  // Tugas 5.1: hapus batasan ini.
+  bool get isTrialLocked => original?.status == SubscriptionStatus.trial;
+
+  /// Isi awal kolom nama; kosong di mode tambah.
+  String get initialName => original?.name ?? '';
+
+  /// Isi awal kolom biaya, sudah bertitik (`54.990`), karena formatter kolom
+  /// hanya berjalan saat pengguna mengetik.
+  String get initialPriceText => switch (original) {
+    final original? => formatIdrInput(original.priceIdr),
+    null => '',
+  };
 
   /// Pilihan pengingat yang valid untuk [billingPeriod] (BR-04), diakhiri
   /// `null` (mati). Contoh: mingguan hanya [1, 3, null].
@@ -81,6 +106,7 @@ class SubscriptionFormState {
   }) {
     return SubscriptionFormState(
       categories: categories ?? this.categories,
+      original: original,
       firstPaymentDate: firstPaymentDate,
       lastPaymentDate: lastPaymentDate,
       billingPeriod: billingPeriod ?? this.billingPeriod,
@@ -96,28 +122,63 @@ class SubscriptionFormState {
   }
 }
 
-/// ViewModel form tambah langganan (US-02).
+/// ViewModel form tambah (US-02) dan ubah (US-05 AC1) langganan.
 ///
-/// `build` memuat kategori, jadi state awalnya loading. Setelah itu setiap
-/// pilihan pengguna menjadi state baru lewat method `set...`.
+/// Family dengan parameter [id]: `null` = tambah, angka = ubah langganan itu.
+/// `build` memuat kategori (dan langganan di mode ubah), jadi state awalnya
+/// loading. Hasil `null` berarti langganan yang diubah tidak ditemukan.
+/// Setelah itu setiap pilihan pengguna menjadi state baru lewat method
+/// `set...`.
 @riverpod
 class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
   @override
-  Future<SubscriptionFormState> build() async {
+  Future<SubscriptionFormState?> build(int? id) async {
     final today = ref.watch(todayProvider);
+    final lastPaymentDate = DateTime.utc(
+      today.year + 5,
+      today.month,
+      today.day,
+    );
     final categories = await ref.watch(categoryRepositoryProvider).getAll();
+    if (id == null) {
+      return SubscriptionFormState(
+        categories: categories,
+        firstPaymentDate: today,
+        lastPaymentDate: lastPaymentDate,
+      );
+    }
+
+    final original = await ref
+        .watch(subscriptionRepositoryProvider)
+        .getById(id);
+    if (original == null) return null;
+    final date = original.nextPaymentDate;
     return SubscriptionFormState(
       categories: categories,
-      firstPaymentDate: today,
-      lastPaymentDate: DateTime.utc(today.year + 5, today.month, today.day),
+      original: original,
+      // Date picker gagal bila tanggal awalnya di luar rentang.
+      firstPaymentDate: date.isBefore(today) ? date : today,
+      lastPaymentDate: date.isAfter(lastPaymentDate) ? date : lastPaymentDate,
+      billingPeriod: original.billingPeriod,
+      nextPaymentDate: date,
+      categoryId: original.categoryId,
+      reminderDaysBefore: original.reminderDaysBefore,
     );
+  }
+
+  /// Form yang sudah dimuat. Method `set...` dan [save] hanya dipanggil dari
+  /// form yang tampil, jadi `null` (tidak ditemukan) di sini adalah bug.
+  SubscriptionFormState get _form {
+    final form = state.requireValue;
+    if (form == null) throw StateError('Langganan tidak ditemukan');
+    return form;
   }
 
   /// Mengganti siklus. Bila pengingat yang dipilih tidak valid lagi untuk
   /// siklus baru (BR-04, misalnya 7 hari untuk mingguan), pengingat diganti
   /// ke pilihan valid terbesar yang lebih kecil, atau mati bila tidak ada.
   void setBillingPeriod(BillingPeriod period) {
-    final form = state.requireValue;
+    final form = _form;
     var days = form.reminderDaysBefore;
     // `null` (mati) selalu valid, jadi hanya angka yang perlu diganti.
     if (days != null && !ReminderPlanner.isValidReminderDays(days, period)) {
@@ -133,47 +194,56 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
   }
 
   void setNextPaymentDate(DateTime date) {
-    state = AsyncData(state.requireValue.copyWith(nextPaymentDate: () => date));
+    state = AsyncData(_form.copyWith(nextPaymentDate: () => date));
   }
 
   /// `null` = Tanpa Kategori (US-02 AC5).
   void setCategory(int? categoryId) {
-    state = AsyncData(
-      state.requireValue.copyWith(categoryId: () => categoryId),
-    );
+    state = AsyncData(_form.copyWith(categoryId: () => categoryId));
   }
 
   /// `null` = pengingat mati. Melempar [ArgumentError] bila [days] tidak
   /// valid untuk siklus yang dipilih (BR-04).
   void setReminderDays(int? days) {
-    final form = state.requireValue;
+    final form = _form;
     if (!ReminderPlanner.isValidReminderDays(days, form.billingPeriod)) {
       throw ArgumentError.value(days, 'days', 'tidak valid untuk siklus ini');
     }
     state = AsyncData(form.copyWith(reminderDaysBefore: () => days));
   }
 
-  /// Menyimpan langganan baru dengan status ACTIVE lewat repository.
+  /// Mode tambah: menyimpan langganan baru dengan status ACTIVE. Mode ubah:
+  /// menyimpan perubahan lewat `update`.
   ///
   /// Layar harus sudah memvalidasi form; input yang tetap tidak valid
   /// (nama kosong, biaya salah, tanggal belum dipilih) melempar
-  /// [ArgumentError]. Mengembalikan `false` bila repository gagal menyimpan.
+  /// [ArgumentError], dan langganan TRIAL melempar [StateError]
+  /// ([SubscriptionFormState.isTrialLocked]). Mengembalikan `false` bila
+  /// repository gagal menyimpan.
   Future<bool> save({required String name, required String priceText}) async {
-    final form = state.requireValue;
+    final form = _form;
     if (form.isSaving) return false;
+    if (form.isTrialLocked) {
+      throw StateError('Langganan trial belum bisa diubah');
+    }
 
+    final original = form.original;
     final subscription = _buildSubscription(form, name, priceText);
     state = AsyncData(form.copyWith(isSaving: true));
+    final repository = ref.read(subscriptionRepositoryProvider);
     // AsyncValue.guard mengubah exception dari repository menjadi
     // AsyncError, sehingga layar bisa menampilkan pesan gagal.
     final result = await AsyncValue.guard(
-      () => ref.read(subscriptionRepositoryProvider).add(subscription),
+      () => original == null
+          ? repository.add(subscription)
+          // Tugas 6.2: jadwalkan ulang pengingat setelah diubah (US-05 AC4).
+          : repository.update(subscription),
     );
     if (ref.mounted) state = AsyncData(form.copyWith(isSaving: false));
     return result.hasValue;
   }
 
-  /// Membangun ulang form setelah kategori gagal dimuat.
+  /// Membangun ulang form setelah data gagal dimuat.
   void retry() => ref.invalidateSelf();
 
   Subscription _buildSubscription(
@@ -193,6 +263,11 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
       throw ArgumentError('Tanggal tagihan berikutnya belum dipilih');
     }
 
+    final original = form.original;
+    if (original != null) {
+      return _updatedSubscription(original, form, name, priceIdr, date);
+    }
+
     // BR-03: anchor tanggal tagihan dari tanggal yang dipilih.
     final anchor = BillingDateCalculator.anchorOf(date, form.billingPeriod);
     // createdAt/updatedAt wajib di model, tetapi diisi ulang oleh repository.
@@ -210,6 +285,40 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
       reminderDaysBefore: form.reminderDaysBefore,
       createdAt: now,
       updatedAt: now,
+    );
+  }
+
+  /// [original] dengan isi form. Status, field trial, `isConverted`,
+  /// `createdAt`, dan `statusChangedAt` tidak diubah (BR-09: statusChangedAt
+  /// hanya berubah bila status berubah, dan form ini tidak mengubah status).
+  Subscription _updatedSubscription(
+    Subscription original,
+    SubscriptionFormState form,
+    String name,
+    int priceIdr,
+    DateTime date,
+  ) {
+    // BR-03: anchor hanya dihitung ulang bila tanggal atau siklus berubah.
+    // Contoh: billingDay 31 yang sedang jatuh 28 Feb harus tetap 31, bukan 28.
+    final anchorChanged =
+        date != original.nextPaymentDate ||
+        form.billingPeriod != original.billingPeriod;
+    final anchor = anchorChanged
+        ? BillingDateCalculator.anchorOf(date, form.billingPeriod)
+        : (
+            billingDay: original.billingDay,
+            billingMonth: original.billingMonth,
+          );
+    // updatedAt diisi ulang oleh repository.
+    return original.copyWith(
+      name: name.trim(),
+      priceIdr: priceIdr,
+      billingPeriod: form.billingPeriod,
+      billingDay: anchor.billingDay,
+      billingMonth: () => anchor.billingMonth,
+      nextPaymentDate: date,
+      categoryId: () => form.categoryId,
+      reminderDaysBefore: () => form.reminderDaysBefore,
     );
   }
 }

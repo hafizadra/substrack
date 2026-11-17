@@ -23,6 +23,15 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   /// Bila diisi, [add] melempar error ini (simulasi database gagal).
   Object? addError;
 
+  /// Data untuk [getById]; tidak ikut dikirim lewat `watchAll`.
+  final stored = <Subscription>[];
+
+  /// Langganan yang disimpan lewat [update], sesuai urutan panggilan.
+  final updated = <Subscription>[];
+
+  /// Bila diisi, [update] melempar error ini.
+  Object? updateError;
+
   /// Id yang dihapus lewat [delete], sesuai urutan panggilan.
   final deletedIds = <int>[];
 
@@ -42,7 +51,8 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   }
 
   @override
-  Future<Subscription?> getById(int id) => throw UnimplementedError();
+  Future<Subscription?> getById(int id) async =>
+      stored.where((s) => s.id == id).firstOrNull;
 
   @override
   Future<Subscription> add(Subscription subscription) async {
@@ -52,9 +62,13 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
     return saved;
   }
 
+  /// Hanya mencatat; test mengirim daftar baru lewat [emit] bila perlu.
   @override
-  Future<Subscription> update(Subscription subscription) =>
-      throw UnimplementedError();
+  Future<Subscription> update(Subscription subscription) async {
+    if (updateError case final error?) throw error;
+    updated.add(subscription);
+    return subscription;
+  }
 
   /// Hanya mencatat id; test mengirim daftar baru lewat [emit] bila perlu.
   @override

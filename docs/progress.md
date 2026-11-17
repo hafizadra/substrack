@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 3 — Layar langganan
-- Tugas berikutnya: 3.3b
+- Tugas berikutnya: 3.4
 - Blocker: —
 
 ## Log
@@ -16,6 +16,40 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 3.3b: Form ubah
+- Yang dibuat/diubah: `SubscriptionFormViewModel` jadi family `build(int? id)` (`null` = tambah,
+  angka = ubah; hasil `null` = tidak ditemukan), `SubscriptionFormState` diberi `original`,
+  `isEditing`, `isTrialLocked`, `initialName`, `initialPriceText`;
+  `subscription_form_screen.dart` (parameter `id`, judul "Ubah langganan", controller diisi
+  lewat `ref.listenManual`, dropdown pengingat memakai `reminderLabel`);
+  `subscription_detail_screen.dart` (tombol Ubah); baru `subscription_not_found_view.dart`
+  (`SubscriptionNotFoundView`, dipakai detail, form ubah, dan rute edit);
+  `app_router.dart` (`AppRoutes.subscriptionEdit`, rute anak `edit` di bawah `:id`);
+  `currency_format.dart` (`formatIdrInput`). Test: 9 test ViewModel mode ubah, 6 widget test
+  form ubah + alur penuh detail → Ubah → simpan → detail (database in-memory), 2 widget test
+  tombol Ubah di detail, 1 unit test `formatIdrInput`; `FakeSubscriptionRepository` kini punya
+  `stored` (untuk `getById`), `updated`, dan `updateError`.
+- Keputusan penting dan alasannya:
+  - TRIAL lewat deep link `/subscriptions/:id/edit`: form tidak ditampilkan, hanya pesan
+    "Langganan trial belum bisa diubah"; `save` melempar `StateError` (disetujui). Dibuka
+    kembali di 5.1 (tercatat di roadmap).
+  - Id bukan angka di rute edit ditangani di builder rute (layar "tidak ditemukan"), karena
+    `SubscriptionFormScreen(id: null)` = form tambah.
+  - Batas akhir date picker di mode ubah = 5 tahun dari hari ini atau tanggal lama, mana yang
+    lebih jauh (tambahan kecil di luar rencana, menjaga date picker dari tanggal di luar
+    rentang).
+  - Anchor (`billingDay`/`billingMonth`) hanya dihitung ulang bila tanggal atau siklus
+    berubah (BR-03). Status, field trial, `isConverted`, `createdAt`, `statusChangedAt` tidak
+    diubah (BR-09); `updatedAt` diisi repository.
+  - Tombol Ubah dinonaktifkan selama menghapus, sama seperti tombol Hapus.
+- Catatan untuk sesi berikutnya:
+  - 3.4: widget test form ada di `subscription_form_screen_test.dart`. Untuk membaca isi kolom
+    biaya pakai `_textOf`, bukan `find.text`, karena hint "54.990" ikut ada di pohon widget.
+  - 5.1: hapus `isTrialLocked` (state, cabang di layar form, cek di `save`) dan syarat
+    `status != trial` pada tombol Ubah di detail; ada penanda "Tugas 5.1" di semuanya.
+  - 6.2: penanda penjadwalan ulang pengingat setelah ubah ada di
+    `SubscriptionFormViewModel.save` (US-05 AC4).
 
 ### 2026-11-17 — Tugas 3.3a: Detail + hapus
 - Yang dibuat/diubah: `lib/ui/subscriptions/view_models/subscription_detail_view_model.dart`

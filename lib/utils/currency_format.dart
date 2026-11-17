@@ -8,11 +8,17 @@ final _idrFormat = NumberFormat.currency(
   decimalDigits: 0,
 );
 
+final _idrInputFormat = NumberFormat.decimalPattern('id_ID');
+
 // Angka polos ("54990") atau titik ribuan tiap 3 digit ("54.990").
 final _idrInput = RegExp(r'^(\d+|\d{1,3}(\.\d{3})+)$');
 
 /// Format rupiah tanpa desimal, contoh `Rp54.990` (BR-12).
 String formatIdr(int amountIdr) => _idrFormat.format(amountIdr);
+
+/// Format isi kolom nominal, contoh `54.990` (tanpa `Rp`, karena "Rp" sudah
+/// jadi prefix kolom). Hasilnya bisa dibaca lagi oleh [parseIdr].
+String formatIdrInput(int amountIdr) => _idrInputFormat.format(amountIdr);
 
 /// Membaca input nominal (BR-08): `"54990"` dan `"54.990"` menjadi `54990`.
 ///

@@ -9,8 +9,13 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/app.dart';
 import 'package:subscription_tracker/data/database/app_database.dart';
 import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/repositories/local_subscription_repository.dart';
+import 'package:subscription_tracker/domain/models/billing_period.dart';
+import 'package:subscription_tracker/domain/models/subscription.dart';
+import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
+import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_form_screen.dart';
 
 import '../../fakes/fake_category_repository.dart';
@@ -19,6 +24,15 @@ import '../../fakes/fake_subscription_repository.dart';
 final _today = DateTime.utc(2026, 11, 17);
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label).first;
+
+/// Isi kolom berlabel [label]. `find.text` tidak cukup untuk kolom biaya,
+/// karena hint "54.990" ikut ada di pohon widget walaupun tidak terlihat.
+String _textOf(WidgetTester tester, String label) => tester
+    .widget<EditableText>(
+      find.descendant(of: _field(label), matching: find.byType(EditableText)),
+    )
+    .controller
+    .text;
 
 /// Memilih [item] dari dropdown berlabel [label].
 Future<void> _choose(WidgetTester tester, String label, String item) async {
@@ -46,8 +60,10 @@ void main() {
     setUp(() => repo = FakeSubscriptionRepository());
     tearDown(() => repo.close());
 
+    /// [id] `null` = form tambah, angka = form ubah.
     Future<void> pumpForm(
       WidgetTester tester, {
+      int? id,
       TargetPlatform platform = TargetPlatform.android,
     }) async {
       // Layar tinggi supaya tombol Simpan ikut terlihat tanpa scroll.
@@ -68,7 +84,7 @@ void main() {
             locale: appLocale,
             supportedLocales: const [appLocale],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            home: const SubscriptionFormScreen(),
+            home: SubscriptionFormScreen(id: id),
           ),
         ),
       );
@@ -224,6 +240,87 @@ void main() {
       expect(find.byType(SubscriptionFormScreen), findsOneWidget);
     });
 
+    group('mode ubah (US-05 AC1)', () {
+      testWidgets('judul "Ubah langganan" dan kolom terisi data lama', (
+        tester,
+      ) async {
+        repo.stored.add(
+          testSubscription(billingPeriod: BillingPeriod.yearly)
+              .copyWith(categoryId: () => 2, reminderDaysBefore: () => 7),
+        );
+        await pumpForm(tester, id: 1);
+
+        expect(find.text('Ubah langganan'), findsOneWidget);
+        expect(_textOf(tester, 'Nama langganan'), 'Spotify');
+        // Sudah bertitik walaupun formatter hanya jalan saat mengetik.
+        expect(_textOf(tester, 'Biaya per siklus'), '54.990');
+        expect(find.text('Tahunan'), findsOneWidget);
+        expect(find.text('20 Nov 2026'), findsOneWidget);
+        expect(find.text('Musik'), findsOneWidget);
+        expect(find.text('7 hari sebelum'), findsOneWidget);
+      });
+
+      testWidgets('form tambah tetap berjudul "Tambah langganan"', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+
+        expect(find.text('Tambah langganan'), findsOneWidget);
+        expect(find.text('Ubah langganan'), findsNothing);
+      });
+
+      testWidgets(
+        'teks yang diketik tidak tertimpa saat pilihan lain diganti',
+        (tester) async {
+          repo.stored.add(testSubscription());
+          await pumpForm(tester, id: 1);
+
+          await tester.enterText(_field('Biaya per siklus'), '60000');
+          await _choose(tester, 'Bulanan', 'Mingguan');
+
+          expect(_textOf(tester, 'Biaya per siklus'), '60.000');
+        },
+      );
+
+      testWidgets('id tidak ada: pesan tidak ditemukan tanpa form', (
+        tester,
+      ) async {
+        await pumpForm(tester, id: 99);
+
+        expect(find.text('Langganan tidak ditemukan'), findsOneWidget);
+        expect(find.text('Simpan'), findsNothing);
+      });
+
+      // BR-06: TRIAL belum bisa diubah sampai tugas 5.1 (lewat deep link).
+      testWidgets('TRIAL: pesan belum bisa diubah tanpa form', (tester) async {
+        repo.stored.add(
+          testSubscription(
+            status: SubscriptionStatus.trial,
+            trialStartDate: DateTime.utc(2026, 11, 10),
+            trialEndDate: DateTime.utc(2026, 11, 24),
+            priceAfterTrialIdr: 54990,
+          ),
+        );
+        await pumpForm(tester, id: 1);
+
+        expect(find.text('Langganan trial belum bisa diubah'), findsOneWidget);
+        expect(find.text('Simpan'), findsNothing);
+      });
+
+      testWidgets('pesan gagal bila update gagal', (tester) async {
+        repo
+          ..stored.add(testSubscription())
+          ..updateError = StateError('database rusak');
+        await pumpForm(tester, id: 1);
+
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Gagal menyimpan. Coba lagi.'), findsOneWidget);
+        expect(find.byType(SubscriptionFormScreen), findsOneWidget);
+      });
+    });
+
     testWidgets('iPhone memakai date picker Cupertino', (tester) async {
       await pumpForm(tester, platform: TargetPlatform.iOS);
 
@@ -335,5 +432,78 @@ void main() {
     final rows = await tester.runAsync(() => db.select(db.subscriptions).get());
     // `null` (runAsync gagal) juga membuat test ini gagal.
     expect(rows?.map((row) => row.priceIdr), [400000]);
+  });
+
+  // US-05 AC1 dengan router asli dan database in-memory.
+  testWidgets('alur penuh: detail → Ubah → simpan → detail berubah', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => LocalSubscriptionRepository(db).add(
+        Subscription(
+          name: 'Spotify',
+          priceIdr: 54990,
+          billingPeriod: BillingPeriod.monthly,
+          billingDay: 20,
+          nextPaymentDate: DateTime.utc(2026, 11, 20),
+          status: SubscriptionStatus.active,
+          statusChangedAt: _today,
+          createdAt: DateTime(2026, 11, 17),
+          updatedAt: DateTime(2026, 11, 17),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          todayProvider.overrideWithValue(_today),
+        ],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Langganan'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SubscriptionCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ubah'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionFormScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('Ubah langganan'), findsOneWidget);
+
+    await tester.enterText(_field('Nama langganan'), 'Spotify Family');
+    await tester.enterText(_field('Biaya per siklus'), '86990');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    // Kembali ke detail, yang langsung menampilkan data baru.
+    expect(find.byType(SubscriptionFormScreen), findsNothing);
+    expect(find.byType(SubscriptionDetailScreen), findsOneWidget);
+    expect(find.text('Spotify Family'), findsOneWidget);
+    expect(find.text('Rp86.990 / bulan'), findsOneWidget);
+
+    final rows = await tester.runAsync(() => db.select(db.subscriptions).get());
+    // `null` (runAsync gagal) juga membuat test ini gagal.
+    expect(rows?.map((row) => (row.name, row.priceIdr, row.billingDay)), [
+      ('Spotify Family', 86990, 20),
+    ]);
   });
 }

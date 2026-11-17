@@ -52,6 +52,12 @@ void main() {
               ),
             ],
           ),
+          // Tujuan tombol Ubah (AppRoutes.subscriptionEdit).
+          GoRoute(
+            path: '/subscriptions/:id/edit',
+            builder: (_, state) =>
+                Text('form ubah ${state.pathParameters['id']}'),
+          ),
         ],
       );
       addTearDown(router.dispose);
@@ -132,6 +138,40 @@ void main() {
     });
 
     // US-05 AC3: Batal tidak menghapus apa pun.
+    // US-05 AC1.
+    testWidgets('tombol Ubah membuka form ubah langganan ini', (tester) async {
+      await pumpDetail(tester);
+      repo.emit([testSubscription()]);
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Ubah'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('form ubah 1'), findsOneWidget);
+    });
+
+    // BR-06: TRIAL belum bisa diubah sampai tugas 5.1.
+    testWidgets('tombol Ubah tidak ada untuk TRIAL dan id tidak ditemukan', (
+      tester,
+    ) async {
+      await pumpDetail(tester);
+      repo.emit([
+        testSubscription(
+          status: SubscriptionStatus.trial,
+          trialStartDate: DateTime.utc(2026, 11, 10),
+          trialEndDate: DateTime.utc(2026, 11, 24),
+          priceAfterTrialIdr: 54990,
+        ),
+      ]);
+      await tester.pump();
+      expect(find.byTooltip('Ubah'), findsNothing);
+      expect(find.byTooltip('Hapus'), findsOneWidget);
+
+      repo.emit([]);
+      await tester.pump();
+      expect(find.byTooltip('Ubah'), findsNothing);
+    });
+
     testWidgets('dialog Hapus lalu Batal tidak menghapus', (tester) async {
       await pumpDetail(tester);
       repo.emit([testSubscription()]);

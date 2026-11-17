@@ -10,10 +10,15 @@ import '../../core/display_labels.dart';
 import '../../core/widgets/adaptive_date_picker.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_form_view_model.dart';
+import 'subscription_not_found_view.dart';
 
-/// Form tambah langganan (US-02), dibuka dari tombol + di daftar.
+/// Form tambah langganan (US-02), dibuka dari tombol + di daftar, atau form
+/// ubah (US-05 AC1) bila [id] diisi, dibuka dari tombol Ubah di detail.
 class SubscriptionFormScreen extends ConsumerStatefulWidget {
-  const SubscriptionFormScreen({super.key});
+  const SubscriptionFormScreen({super.key, this.id});
+
+  /// `null` = tambah langganan baru.
+  final int? id;
 
   @override
   ConsumerState<SubscriptionFormScreen> createState() =>
@@ -26,6 +31,24 @@ class _SubscriptionFormScreenState
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
 
+  /// `true` setelah controller diisi dari data lama (mode ubah).
+  var _filled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Controller diisi sekali saat data pertama tiba. listenManual tidak
+    // membangun ulang widget, jadi teks yang sedang diketik tidak tertimpa
+    // saat state berubah lagi (misalnya ganti siklus atau sedang menyimpan).
+    ref.listenManual(subscriptionFormViewModelProvider(widget.id), (_, next) {
+      final form = next.value;
+      if (_filled || form == null) return;
+      _nameController.text = form.initialName;
+      _priceController.text = form.initialPriceText;
+      _filled = true;
+    }, fireImmediately: true);
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -35,15 +58,29 @@ class _SubscriptionFormScreenState
 
   @override
   Widget build(BuildContext context) {
-    final form = ref.watch(subscriptionFormViewModelProvider);
-    final viewModel = ref.read(subscriptionFormViewModelProvider.notifier);
+    final provider = subscriptionFormViewModelProvider(widget.id);
+    final form = ref.watch(provider);
+    final viewModel = ref.read(provider.notifier);
+    final isEditing = widget.id != null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tambah langganan')),
+      appBar: AppBar(
+        title: Text(isEditing ? 'Ubah langganan' : 'Tambah langganan'),
+      ),
       body: form.when(
-        data: (form) => _buildForm(form, viewModel),
+        data: (form) => switch (form) {
+          null => const SubscriptionNotFoundView(),
+          // Tugas 5.1: hapus cabang ini setelah form punya kolom trial.
+          SubscriptionFormState(isTrialLocked: true) => const EmptyView(
+            icon: Icons.edit_off_outlined,
+            title: 'Langganan trial belum bisa diubah',
+          ),
+          _ => _buildForm(form, viewModel),
+        },
         error: (_, _) => ErrorView(
-          message: 'Gagal memuat kategori',
+          message: isEditing
+              ? 'Gagal memuat langganan'
+              : 'Gagal memuat kategori',
           onRetry: viewModel.retry,
         ),
         loading: () => const LoadingView(),
@@ -132,10 +169,7 @@ class _SubscriptionFormScreenState
             ),
             items: [
               for (final days in form.reminderOptions)
-                DropdownMenuItem(
-                  value: days,
-                  child: Text(days == null ? 'Mati' : '$days hari sebelum'),
-                ),
+                DropdownMenuItem(value: days, child: Text(reminderLabel(days))),
             ],
             onChanged: viewModel.setReminderDays,
           ),
@@ -165,8 +199,8 @@ class _SubscriptionFormScreenState
     );
     if (!mounted) return;
     if (saved) {
-      // Daftar memakai Stream dari repository, jadi langganan baru langsung
-      // tampil tanpa perlu dimuat ulang.
+      // Daftar dan detail memakai Stream dari repository, jadi langganan
+      // baru atau perubahannya langsung tampil tanpa perlu dimuat ulang.
       context.pop();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

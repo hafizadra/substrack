@@ -28,8 +28,8 @@ void main() {
       // Matikan retry otomatis Riverpod agar error tidak memicu timer.
       retry: (_, _) => null,
     );
-    // Menjaga provider autoDispose tetap hidup selama test.
-    container.listen(subscriptionFormViewModelProvider, (_, _) {});
+    // Menjaga provider autoDispose tetap hidup selama test (mode tambah).
+    container.listen(subscriptionFormViewModelProvider(null), (_, _) {});
   });
 
   tearDown(() async {
@@ -37,14 +37,28 @@ void main() {
     await repo.close();
   });
 
-  SubscriptionFormViewModel viewModel() =>
-      container.read(subscriptionFormViewModelProvider.notifier);
+  // Parameter `id`: `null` = mode tambah, angka = mode ubah.
+  SubscriptionFormViewModel viewModel([int? id]) =>
+      container.read(subscriptionFormViewModelProvider(id).notifier);
 
-  SubscriptionFormState form() =>
-      container.read(subscriptionFormViewModelProvider).requireValue;
+  SubscriptionFormState form([int? id]) {
+    final form = container
+        .read(subscriptionFormViewModelProvider(id))
+        .requireValue;
+    if (form == null) fail('form tidak ditemukan');
+    return form;
+  }
 
-  Future<SubscriptionFormState> loaded() =>
-      container.read(subscriptionFormViewModelProvider.future);
+  Future<SubscriptionFormState?> loadedOrNull([int? id]) {
+    container.listen(subscriptionFormViewModelProvider(id), (_, _) {});
+    return container.read(subscriptionFormViewModelProvider(id).future);
+  }
+
+  Future<SubscriptionFormState> loaded([int? id]) async {
+    final form = await loadedOrNull(id);
+    if (form == null) fail('form tidak ditemukan');
+    return form;
+  }
 
   group('build', () {
     test('memuat kategori dan nilai bawaan', () async {
@@ -69,7 +83,7 @@ void main() {
 
     test('error bila kategori gagal dimuat, lalu retry memuat ulang', () async {
       categories.getAllError = StateError('database rusak');
-      container.invalidate(subscriptionFormViewModelProvider);
+      container.invalidate(subscriptionFormViewModelProvider(null));
       await expectLater(loaded(), throwsStateError);
 
       categories.getAllError = null;
@@ -211,6 +225,163 @@ void main() {
         throwsArgumentError,
       );
       expect(repo.added, isEmpty);
+    });
+  });
+
+  group('mode ubah (US-05 AC1)', () {
+    // Langganan yang dulu trial (sudah dikonversi), supaya terlihat bahwa
+    // field trial tidak ikut berubah.
+    final original = testSubscription(
+      id: 5,
+      nextPaymentDate: DateTime.utc(2026, 12, 20),
+      trialStartDate: DateTime.utc(2026, 10, 1),
+      trialEndDate: DateTime.utc(2026, 10, 20),
+      priceAfterTrialIdr: 54990,
+      isConverted: true,
+    ).copyWith(categoryId: () => 2, reminderDaysBefore: () => 7);
+
+    setUp(() => repo.stored.add(original));
+
+    test('memuat data lama ke form', () async {
+      final state = await loaded(5);
+
+      expect(state.isEditing, isTrue);
+      expect(state.original, original);
+      expect(state.categories, testCategories);
+      expect(state.initialName, 'Spotify');
+      // Sudah bertitik karena formatter hanya jalan saat mengetik.
+      expect(state.initialPriceText, '54.990');
+      expect(state.billingPeriod, BillingPeriod.monthly);
+      expect(state.nextPaymentDate, DateTime.utc(2026, 12, 20));
+      expect(state.categoryId, 2);
+      expect(state.reminderDaysBefore, 7);
+      expect(state.isTrialLocked, isFalse);
+    });
+
+    test('mode tambah: isian awal kosong', () async {
+      final state = await loaded();
+
+      expect(state.isEditing, isFalse);
+      expect(state.initialName, '');
+      expect(state.initialPriceText, '');
+    });
+
+    test('id yang tidak ada: null (tidak ditemukan)', () async {
+      expect(await loadedOrNull(99), isNull);
+    });
+
+    test('batas awal date picker = tanggal lama atau hari ini, mana yang '
+        'lebih dulu', () async {
+      // Tanggal lama sudah lewat (roll-forward baru ada di 6.3).
+      repo.stored.add(
+        testSubscription(id: 6, nextPaymentDate: DateTime.utc(2026, 11, 2)),
+      );
+
+      expect((await loaded(6)).firstPaymentDate, DateTime.utc(2026, 11, 2));
+      expect((await loaded(5)).firstPaymentDate, today);
+      expect((await loaded(5)).lastPaymentDate, DateTime.utc(2031, 11, 17));
+    });
+
+    test('simpan memakai update; status, trial, dan waktu tidak berubah '
+        '(BR-08, BR-09)', () async {
+      await loaded(5);
+      viewModel(5)
+        ..setCategory(null)
+        ..setReminderDays(1);
+
+      final saved = await viewModel(5)
+          .save(name: '  Spotify Family  ', priceText: '86.990');
+
+      expect(saved, isTrue);
+      expect(repo.added, isEmpty);
+      expect(
+        repo.updated.single,
+        original.copyWith(
+          name: 'Spotify Family',
+          priceIdr: 86990,
+          categoryId: () => null,
+          reminderDaysBefore: () => 1,
+        ),
+      );
+      final sub = repo.updated.single;
+      expect(sub.id, 5);
+      expect(sub.status, SubscriptionStatus.active);
+      expect(sub.statusChangedAt, original.statusChangedAt);
+      expect(sub.createdAt, original.createdAt);
+      expect(sub.trialEndDate, original.trialEndDate);
+      expect(sub.priceAfterTrialIdr, 54990);
+      expect(sub.isConverted, isTrue);
+      expect(form(5).isSaving, isFalse);
+    });
+
+    // BR-03: billingDay 31 yang sedang jatuh 28 Feb tidak boleh jadi 28.
+    test('anchor tetap bila tanggal dan siklus tidak diganti', () async {
+      repo.stored.add(
+        testSubscription(
+          id: 7,
+          nextPaymentDate: DateTime.utc(2027, 2, 28),
+        ).copyWith(billingDay: 31),
+      );
+      await loaded(7);
+
+      await viewModel(7).save(name: 'Spotify', priceText: '60.000');
+
+      expect(repo.updated.single.billingDay, 31);
+      expect(repo.updated.single.nextPaymentDate, DateTime.utc(2027, 2, 28));
+    });
+
+    // BR-03: tanggal atau siklus baru menjadi anchor baru.
+    test('anchor dihitung ulang bila tanggal atau siklus diganti', () async {
+      repo.stored.add(
+        testSubscription(
+          id: 7,
+          nextPaymentDate: DateTime.utc(2027, 2, 28),
+        ).copyWith(billingDay: 31),
+      );
+      await loaded(7);
+
+      viewModel(7).setNextPaymentDate(DateTime.utc(2027, 3, 15));
+      await viewModel(7).save(name: 'Spotify', priceText: '54990');
+      expect(repo.updated.last.billingDay, 15);
+      expect(repo.updated.last.billingMonth, isNull);
+
+      viewModel(7)
+        ..setNextPaymentDate(DateTime.utc(2027, 2, 28))
+        ..setBillingPeriod(BillingPeriod.yearly);
+      await viewModel(7).save(name: 'Spotify', priceText: '54990');
+      expect(repo.updated.last.billingPeriod, BillingPeriod.yearly);
+      expect(repo.updated.last.billingDay, 28);
+      expect(repo.updated.last.billingMonth, 2);
+    });
+
+    test('mengembalikan false bila update gagal', () async {
+      repo.updateError = StateError('database rusak');
+      await loaded(5);
+
+      final saved = await viewModel(5).save(name: 'Spotify', priceText: '1');
+
+      expect(saved, isFalse);
+      expect(form(5).isSaving, isFalse);
+    });
+
+    // BR-06: TRIAL belum bisa diubah sampai tugas 5.1.
+    test('TRIAL terkunci dan tidak bisa disimpan', () async {
+      repo.stored.add(
+        testSubscription(
+          id: 8,
+          status: SubscriptionStatus.trial,
+          trialStartDate: DateTime.utc(2026, 11, 10),
+          trialEndDate: DateTime.utc(2026, 11, 24),
+          priceAfterTrialIdr: 54990,
+        ),
+      );
+
+      expect((await loaded(8)).isTrialLocked, isTrue);
+      await expectLater(
+        viewModel(8).save(name: 'Spotify', priceText: '1'),
+        throwsStateError,
+      );
+      expect(repo.updated, isEmpty);
     });
   });
 

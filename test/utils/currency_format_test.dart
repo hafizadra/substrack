@@ -19,6 +19,19 @@ void main() {
     });
   });
 
+  group('formatIdrInput', () {
+    test('titik ribuan tanpa Rp, bisa dibaca lagi oleh parseIdr', () {
+      // BR-08, BR-12: isi awal kolom biaya di form ubah.
+      expect(formatIdrInput(1), '1');
+      expect(formatIdrInput(999), '999');
+      expect(formatIdrInput(54990), '54.990');
+      expect(formatIdrInput(100000000), '100.000.000');
+      for (final value in [1, 999, 1000, 54990, 100000000]) {
+        expect(parseIdr(formatIdrInput(value)), value);
+      }
+    });
+  });
+
   group('parseIdr', () {
     test('titik ribuan dibuang', () {
       // BR-08: "54.990" disimpan sebagai 54990.

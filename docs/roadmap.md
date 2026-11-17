@@ -35,7 +35,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   kolom tanggal tagihan
 - [x] 3.3a Detail + hapus dengan dialog konfirmasi adaptif; rute `/subscriptions/:id`; kartu bisa
   diketuk; form/detail tanpa NavigationBar; tampilan "tidak ditemukan" (US-05 AC2, AC3)
-- [ ] 3.3b Form ubah: `SubscriptionFormViewModel` family `id`, rute `/subscriptions/:id/edit`,
+- [x] 3.3b Form ubah: `SubscriptionFormViewModel` family `id`, rute `/subscriptions/:id/edit`,
   tombol Ubah di detail (disembunyikan untuk TRIAL), simpan lewat `update` (US-05 AC1)
 - [ ] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak
 
@@ -47,7 +47,8 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 ## Fase 5 — Free trial (US-12)
 
 - [ ] 5.1 Toggle "Free trial" di form: tanggal mulai/berakhir, harga setelah trial, validasi;
-  aktifkan kembali tombol Ubah di detail untuk TRIAL (disembunyikan sejak 3.3b)
+  aktifkan kembali tombol Ubah di detail untuk TRIAL (disembunyikan sejak 3.3b), dan hapus
+  pesan "Langganan trial belum bisa diubah" di form ubah (`isTrialLocked`, untuk deep link)
 - [ ] 5.2 Label "X hari lagi" di daftar dan detail; tombol "Saya sudah membatalkan trial ini"
 - [ ] 5.3 Konversi trial saat aplikasi dibuka (BR-06)
 
