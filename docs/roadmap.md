@@ -48,7 +48,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 ## Fase 4 — Dashboard (US-07)
 
-- [ ] 4.1 `DashboardViewModel` memakai `CostCalculator`; total bulanan dan tahunan; update otomatis lewat Stream
+- [x] 4.1 `DashboardViewModel` memakai `CostCalculator`; total bulanan dan tahunan; update otomatis lewat Stream
 - [ ] 4.2 Ringkasan: jumlah langganan aktif, trial yang akan berakhir terdekat
 
 ## Fase 5 — Free trial (US-12)

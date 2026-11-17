@@ -80,8 +80,10 @@ lib/
 │   │       ├── adaptive_date_picker.dart # showAdaptiveDatePicker: Cupertino di iOS, Material di Android
 │   │       └── ...                   # nanti: banner izin (6.4)
 │   ├── dashboard/
-│   │   ├── view_models/dashboard_view_model.dart
-│   │   └── widgets/dashboard_screen.dart
+│   │   ├── view_models/dashboard_view_model.dart # StreamNotifier + DashboardSummary
+│   │   └── widgets/
+│   │       ├── dashboard_screen.dart
+│   │       └── dashboard_totals_card.dart
 │   ├── subscriptions/
 │   │   ├── view_models/
 │   │   │   ├── subscription_list_view_model.dart   # StreamNotifier + SubscriptionListItem

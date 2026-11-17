@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 3 — Layar langganan
-- Tugas berikutnya: 4.1
+- Fase: 4 — Dashboard
+- Tugas berikutnya: 4.2
 - Blocker: —
 
 ## Log
@@ -16,6 +16,28 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 4.1: DashboardViewModel, total bulanan dan tahunan (US-07)
+- Yang dibuat/diubah: `lib/ui/dashboard/view_models/dashboard_view_model.dart` (+ `.g.dart`:
+  `DashboardSummary`, `DashboardViewModel`), `lib/ui/dashboard/widgets/dashboard_screen.dart`
+  (`ConsumerWidget`, loading/error/data), baru `dashboard_totals_card.dart`;
+  `test/smoke_test.dart` diberi override `appDatabaseProvider` (database in-memory, seperti
+  `app_shell_test.dart`). Test baru: `test/ui/dashboard/dashboard_view_model_test.dart` (7) dan
+  `dashboard_screen_test.dart` (7). `docs/architecture.md` bagian 2 diperbarui.
+- Keputusan penting dan alasannya:
+  - 4.1 dan 4.2 dikerjakan dalam satu sesi dengan dua commit (disetujui), karena memakai
+    ViewModel dan state yang sama.
+  - `DashboardViewModel` = `StreamNotifier` dari `watchAll()` yang di-map ke
+    `DashboardSummary.from`; total dari `CostCalculator.totals` (BR-01, BR-02 tidak ditulis
+    ulang). Total ikut berubah saat data berubah (US-07 AC3).
+  - Keadaan kosong (keputusan A): kartu total tetap tampil `Rp0`, ditambah ajakan "Belum ada
+    langganan" dengan tombol "Tambah langganan" → `/subscriptions/new`. Bila ada langganan tetapi
+    tidak ada ACTIVE, hanya `Rp0` tanpa ajakan (US-07 AC4).
+  - Setelah "Coba lagi", Riverpod 3 tetap menampilkan error lama sampai data baru tiba (bukan
+    spinner), karena `when` memakai `skipLoadingOnRefresh` bawaan; perilaku sama dengan daftar.
+- Catatan untuk sesi berikutnya:
+  - Belum dibuat (rilis 2): grafik per kategori (fl_chart) dan daftar tagihan 30 hari. Banner
+    izin notifikasi di tugas 6.4.
 
 ### 2026-11-17 — Tugas 3.4: Widget test form
 - Yang dibuat/diubah: tidak ada kode atau test baru; hanya `docs/roadmap.md` (3.4 dicentang) dan

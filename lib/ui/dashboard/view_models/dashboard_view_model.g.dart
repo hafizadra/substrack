@@ -1,0 +1,77 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'dashboard_view_model.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+/// ViewModel tab Dashboard (US-07).
+///
+/// Sama seperti daftar langganan, `build` mengembalikan Stream dari
+/// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
+/// diubah, atau dihapus (US-07 AC3).
+
+@ProviderFor(DashboardViewModel)
+final dashboardViewModelProvider = DashboardViewModelProvider._();
+
+/// ViewModel tab Dashboard (US-07).
+///
+/// Sama seperti daftar langganan, `build` mengembalikan Stream dari
+/// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
+/// diubah, atau dihapus (US-07 AC3).
+final class DashboardViewModelProvider
+    extends $StreamNotifierProvider<DashboardViewModel, DashboardSummary> {
+  /// ViewModel tab Dashboard (US-07).
+  ///
+  /// Sama seperti daftar langganan, `build` mengembalikan Stream dari
+  /// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
+  /// diubah, atau dihapus (US-07 AC3).
+  DashboardViewModelProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'dashboardViewModelProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$dashboardViewModelHash();
+
+  @$internal
+  @override
+  DashboardViewModel create() => DashboardViewModel();
+}
+
+String _$dashboardViewModelHash() =>
+    r'68e3cb55e42a4402511172e36c730e0d3ec0d18f';
+
+/// ViewModel tab Dashboard (US-07).
+///
+/// Sama seperti daftar langganan, `build` mengembalikan Stream dari
+/// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
+/// diubah, atau dihapus (US-07 AC3).
+
+abstract class _$DashboardViewModel extends $StreamNotifier<DashboardSummary> {
+  Stream<DashboardSummary> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref as $Ref<AsyncValue<DashboardSummary>, DashboardSummary>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<DashboardSummary>, DashboardSummary>,
+              AsyncValue<DashboardSummary>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
