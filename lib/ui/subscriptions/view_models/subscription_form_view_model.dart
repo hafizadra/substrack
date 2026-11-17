@@ -247,7 +247,10 @@ class SubscriptionFormState {
 class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
   @override
   Future<SubscriptionFormState?> build(int? id) async {
-    final today = ref.watch(todayProvider);
+    // Dibaca sekali saat form dibuka (bukan watch): bila tanggal berganti
+    // saat aplikasi di-resume, form tidak dibangun ulang dan isiannya tidak
+    // hilang (tugas 5.3).
+    final today = ref.read(todayProvider);
     final categories = await ref.watch(categoryRepositoryProvider).getAll();
     if (id == null) {
       return SubscriptionFormState(

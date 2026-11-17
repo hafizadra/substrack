@@ -5,6 +5,7 @@ import 'repositories/category_repository.dart';
 import 'repositories/local_category_repository.dart';
 import 'repositories/local_subscription_repository.dart';
 import 'repositories/subscription_repository.dart';
+import 'services/subscription_maintenance_service.dart';
 
 part 'providers.g.dart';
 
@@ -28,3 +29,7 @@ SubscriptionRepository subscriptionRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 CategoryRepository categoryRepository(Ref ref) =>
     LocalCategoryRepository(ref.watch(appDatabaseProvider));
+
+@Riverpod(keepAlive: true)
+SubscriptionMaintenanceService subscriptionMaintenanceService(Ref ref) =>
+    SubscriptionMaintenanceService(ref.watch(subscriptionRepositoryProvider));

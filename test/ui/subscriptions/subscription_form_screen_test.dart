@@ -56,8 +56,12 @@ void main() {
 
   group('dengan repository palsu', () {
     late FakeSubscriptionRepository repo;
+    late DateTime today;
 
-    setUp(() => repo = FakeSubscriptionRepository());
+    setUp(() {
+      repo = FakeSubscriptionRepository();
+      today = _today;
+    });
     tearDown(() => repo.close());
 
     /// [id] `null` = form tambah, angka = form ubah.
@@ -76,7 +80,9 @@ void main() {
             categoryRepositoryProvider.overrideWithValue(
               FakeCategoryRepository(),
             ),
-            todayProvider.overrideWithValue(_today),
+            // Membaca variabel `today`, supaya test bisa mengganti hari lalu
+            // meng-invalidate provider seperti saat aplikasi di-resume.
+            todayProvider.overrideWith((ref) => today),
           ],
           retry: (_, _) => null,
           child: MaterialApp(
@@ -102,6 +108,26 @@ void main() {
       expect(find.text('Biaya wajib diisi'), findsOneWidget);
       expect(find.text('Tanggal wajib dipilih'), findsOneWidget);
       expect(repo.added, isEmpty);
+    });
+
+    // Tugas 5.3: resume di hari berbeda meng-invalidate todayProvider.
+    testWidgets('isian tidak hilang saat todayProvider berganti', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      await tester.enterText(_field('Nama langganan'), 'Spotify');
+      await tester.enterText(_field('Biaya per siklus'), '54990');
+      await _choose(tester, 'Bulanan', 'Tahunan');
+
+      today = DateTime.utc(2026, 11, 18);
+      ProviderScope.containerOf(
+        tester.element(find.byType(SubscriptionFormScreen)),
+      ).invalidate(todayProvider);
+      await tester.pumpAndSettle();
+
+      expect(_textOf(tester, 'Nama langganan'), 'Spotify');
+      expect(_textOf(tester, 'Biaya per siklus'), '54.990');
+      expect(find.text('Tahunan'), findsOneWidget);
     });
 
     // US-02 AC3, BR-08.

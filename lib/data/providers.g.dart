@@ -152,3 +152,54 @@ final class CategoryRepositoryProvider
 
 String _$categoryRepositoryHash() =>
     r'52606599b38250df2489acc2a92eaee3dfb6d126';
+
+@ProviderFor(subscriptionMaintenanceService)
+final subscriptionMaintenanceServiceProvider =
+    SubscriptionMaintenanceServiceProvider._();
+
+final class SubscriptionMaintenanceServiceProvider
+    extends
+        $FunctionalProvider<
+          SubscriptionMaintenanceService,
+          SubscriptionMaintenanceService,
+          SubscriptionMaintenanceService
+        >
+    with $Provider<SubscriptionMaintenanceService> {
+  SubscriptionMaintenanceServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'subscriptionMaintenanceServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$subscriptionMaintenanceServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<SubscriptionMaintenanceService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SubscriptionMaintenanceService create(Ref ref) {
+    return subscriptionMaintenanceService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SubscriptionMaintenanceService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SubscriptionMaintenanceService>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$subscriptionMaintenanceServiceHash() =>
+    r'29a0556af2e7edda5ac6f78697947604a9425952';

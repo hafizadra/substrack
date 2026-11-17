@@ -67,12 +67,14 @@ lib/
 │   │   ├── category_repository.dart            # interface (baca saja di tahap 1)
 │   │   └── local_category_repository.dart      # implementasi Drift
 │   └── services/
+│       ├── subscription_maintenance_service.dart # rutinitas harian: konversi trial, roll-forward
 │       ├── notification_service.dart # bungkus flutter_local_notifications + izin
 │       └── settings_service.dart     # shared_preferences
 ├── ui/
 │   ├── core/
 │   │   ├── themes/app_theme.dart
 │   │   ├── today_provider.dart       # todayProvider: tanggal hari ini tanpa jam (bisa di-override di test)
+│   │   ├── daily_maintenance_provider.dart # menjalankan rutinitas harian tiap tanggal todayProvider berganti
 │   │   ├── display_labels.dart       # label Indonesia untuk BillingPeriod, SubscriptionStatus, pengingat
 │   │   └── widgets/
 │   │       ├── app_shell.dart        # kerangka 3 tab + NavigationBar
@@ -220,7 +222,8 @@ Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializab
 3. ID notifikasi: `subscriptionId × 10 + slot` (slot 0 = tagihan, 1 = trial H-2, 2 = trial H-0),
    sehingga pembatalan selalu tepat sasaran (BR-05, BR-10).
 4. Saat aplikasi dibuka: konversi trial (BR-06) → roll-forward (BR-03) → jadwalkan ulang semua
-   pengingat aktif, terdekat lebih dulu (BR-11).
+   pengingat aktif, terdekat lebih dulu (BR-11). Dijalankan `dailyMaintenanceProvider` saat
+   aplikasi dimulai dan lagi bila tanggal berganti saat aplikasi di-resume (tugas 5.3).
 
 ## 7. Tahap 2 (ringkas, belum dikerjakan)
 

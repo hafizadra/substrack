@@ -61,13 +61,15 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   dengan tanggal perubahan status untuk langganan tidak aktif — mencicil US-06 AC2
 - [x] 5.2c Langganan tidak aktif hanya bisa dilihat dan dihapus: tombol Ubah disembunyikan,
   pengaman di form ubah untuk alamat langsung
-- [ ] 5.3 Konversi trial saat aplikasi dibuka (BR-06)
+- [x] 5.3 Konversi trial saat aplikasi dibuka (BR-06), sekaligus roll-forward ACTIVE (BR-03)
+  dan pemicu ulang saat aplikasi kembali dari latar belakang di hari berbeda
 
 ## Fase 6 — Pengingat (US-04)
 
 - [ ] 6.1 `NotificationService`: inisialisasi, timezone lokal, izin Android 13+/iOS, exact/inexact (BR-07)
 - [ ] 6.2 Jadwalkan/batalkan saat simpan, ubah, hapus, ganti status (BR-05, BR-10)
-- [ ] 6.3 Saat aplikasi dibuka: konversi trial → roll-forward → jadwal ulang semua (BR-03, BR-11)
+- [ ] 6.3 Saat aplikasi dibuka: jadwal ulang semua pengingat (BR-11). Konversi trial dan
+  roll-forward sudah ada sejak 5.3; tambahkan langkah ini ke `SubscriptionMaintenanceService`
 - [ ] 6.4 Banner izin ditolak di dashboard; pengaturan jarak pengingat bawaan
 - [ ] 6.5 Uji manual di perangkat/emulator Android dan simulator iOS (notifikasi uji dengan waktu dekat)
 

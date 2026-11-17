@@ -77,7 +77,7 @@ final class SubscriptionFormViewModelProvider
 }
 
 String _$subscriptionFormViewModelHash() =>
-    r'23397fc67fc8a2b172b89434168752107d754673';
+    r'd83b70f78c0d3f67706b7977b05197c89c95b3b2';
 
 /// ViewModel form tambah (US-02) dan ubah (US-05 AC1) langganan.
 ///

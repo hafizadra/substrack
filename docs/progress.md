@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 5 — Free trial
-- Tugas berikutnya: 5.3
+- Fase: 6 — Pengingat
+- Tugas berikutnya: 6.1
 - Blocker: —
 
 ## Log
@@ -16,6 +16,44 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 5.3: Konversi trial saat aplikasi dibuka
+- Yang dibuat/diubah:
+  - `lib/data/services/subscription_maintenance_service.dart`: `run(today:)` membaca semua
+    langganan sekali (`watchAll().first`), menjalankan `convertIfEnded` lalu `rollForward`, dan
+    hanya memanggil `update` bila hasilnya `!=` aslinya. Mengembalikan `({updated, skipped})`.
+    Provider `subscriptionMaintenanceServiceProvider` di `lib/data/providers.dart`.
+  - `lib/ui/core/daily_maintenance_provider.dart`: `dailyMaintenanceProvider` (keepAlive)
+    me-`watch` `todayProvider` lalu menjalankan rutinitas.
+  - `lib/app.dart`: `SubscriptionTrackerApp` kini `ConsumerStatefulWidget`; menyalakan
+    `dailyMaintenanceProvider` lewat `listenManual` (error seluruh rutinitas dicatat dengan
+    `log`), dan `AppLifecycleListener(onResume:)` meng-invalidate `todayProvider`.
+  - `subscription_form_view_model.dart`: `build` memakai `ref.read(todayProvider)`, bukan
+    `watch`.
+  - Test baru: `test/data/services/subscription_maintenance_service_test.dart`,
+    `test/ui/core/daily_maintenance_provider_test.dart`; test "isian tidak hilang saat
+    todayProvider berganti" di test ViewModel dan widget form. Override `todayProvider` di
+    kedua test form menjadi `overrideWith((ref) => today)` agar harinya bisa diganti.
+- Keputusan penting dan alasannya:
+  - **Roll-forward ACTIVE (BR-03) ikut dikerjakan** (disetujui), karena satu loop dengan
+    konversi; 6.3 cukup menambah jadwal ulang pengingat ke service yang sama.
+  - **Pemicu saat resume dikerjakan sekarang** (disetujui). Invalidate `todayProvider` di hari
+    yang sama tidak memicu apa pun karena Riverpod hanya memberi tahu pendengar bila nilai baru
+    `!=` nilai lama (diuji). Ini menyelesaikan keterbatasan tengah malam dari tugas 3.1 untuk
+    kasus aplikasi masuk latar belakang. Sisa batasan: aplikasi yang terus tampil di layar
+    melewati tengah malam baru diperbarui pada resume berikutnya.
+  - **Form membaca `todayProvider` sekali saat dibuka** (permintaan pengguna): dengan `watch`,
+    resume di hari berbeda membangun ulang form dan isiannya hilang. Kedua test baru terbukti
+    gagal dengan `watch`. `statusChangedAt` saat menyimpan tetap `ref.read` terbaru.
+  - Data rusak: hanya `ArgumentError` yang ditangkap, per langganan, lalu dicatat dengan `log`
+    dan dilewati (catatan 1.3). Kegagalan membaca database tidak ditangkap; masuk ke
+    `AsyncError` provider, jadi aplikasi tidak crash.
+  - Rutinitas tidak menahan tampilan pertama; hasilnya muncul lewat stream `watchAll`.
+- Catatan untuk sesi berikutnya:
+  - 6.3: di `SubscriptionMaintenanceService.run`, setelah loop, jadwalkan ulang semua pengingat
+    lewat `ReminderPlanner.planAll` + `NotificationService`.
+  - Test ViewModel `AsyncNotifier`: saat dibangun ulang, `requireValue` masih mengembalikan
+    nilai lama; tunggu `.future` sebelum membandingkan.
 
 ### 2026-11-17 — Tugas 5.2c: Langganan tidak aktif hanya bisa dilihat dan dihapus
 - Yang dibuat/diubah:

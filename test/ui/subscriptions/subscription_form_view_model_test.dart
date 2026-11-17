@@ -22,7 +22,9 @@ void main() {
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
         categoryRepositoryProvider.overrideWithValue(categories),
-        todayProvider.overrideWithValue(today),
+        // Membaca variabel `today`, supaya test bisa mengganti hari lalu
+        // meng-invalidate provider seperti saat aplikasi di-resume.
+        todayProvider.overrideWith((ref) => today),
       ],
       // Matikan retry otomatis Riverpod agar error tidak memicu timer.
       retry: (_, _) => null,
@@ -107,6 +109,25 @@ void main() {
 
       expect((await loaded()).categories, testCategories);
     });
+  });
+
+  // Tugas 5.3: resume di hari berbeda meng-invalidate todayProvider.
+  test('isian tidak hilang saat todayProvider berganti', () async {
+    await loaded();
+    viewModel().setBillingPeriod(BillingPeriod.yearly);
+    viewModel().setReminderDays(7);
+
+    today = DateTime.utc(2026, 11, 18);
+    container.invalidate(todayProvider);
+    await container.pump();
+    // Bila form dibangun ulang, state loading masih membawa nilai lama;
+    // tunggu sampai selesai supaya isian yang dibandingkan adalah hasil akhir.
+    await loaded();
+
+    expect(form().billingPeriod, BillingPeriod.yearly);
+    expect(form().reminderDaysBefore, 7);
+    // Hari ini form tetap tanggal saat form dibuka.
+    expect(form().today, DateTime.utc(2026, 11, 17));
   });
 
   group('pengingat (BR-04)', () {

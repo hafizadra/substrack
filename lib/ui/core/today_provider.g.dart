@@ -13,8 +13,9 @@ part of 'today_provider.dart';
 /// ViewModel membaca provider ini, bukan `DateTime.now()`, supaya test bisa
 /// memakai tanggal tetap lewat `todayProvider.overrideWithValue(...)`.
 ///
-/// Nilainya dihitung sekali selama provider hidup, jadi tidak berganti sendiri
-/// saat lewat tengah malam (lihat docs/progress.md, tugas 3.1).
+/// Nilainya dihitung sekali selama provider hidup. `SubscriptionTrackerApp`
+/// meng-invalidate provider ini saat aplikasi kembali dari latar belakang,
+/// jadi tanggal baru terbaca setelah resume (tugas 5.3).
 
 @ProviderFor(today)
 final todayProvider = TodayProvider._();
@@ -24,8 +25,9 @@ final todayProvider = TodayProvider._();
 /// ViewModel membaca provider ini, bukan `DateTime.now()`, supaya test bisa
 /// memakai tanggal tetap lewat `todayProvider.overrideWithValue(...)`.
 ///
-/// Nilainya dihitung sekali selama provider hidup, jadi tidak berganti sendiri
-/// saat lewat tengah malam (lihat docs/progress.md, tugas 3.1).
+/// Nilainya dihitung sekali selama provider hidup. `SubscriptionTrackerApp`
+/// meng-invalidate provider ini saat aplikasi kembali dari latar belakang,
+/// jadi tanggal baru terbaca setelah resume (tugas 5.3).
 
 final class TodayProvider
     extends $FunctionalProvider<DateTime, DateTime, DateTime>
@@ -35,8 +37,9 @@ final class TodayProvider
   /// ViewModel membaca provider ini, bukan `DateTime.now()`, supaya test bisa
   /// memakai tanggal tetap lewat `todayProvider.overrideWithValue(...)`.
   ///
-  /// Nilainya dihitung sekali selama provider hidup, jadi tidak berganti sendiri
-  /// saat lewat tengah malam (lihat docs/progress.md, tugas 3.1).
+  /// Nilainya dihitung sekali selama provider hidup. `SubscriptionTrackerApp`
+  /// meng-invalidate provider ini saat aplikasi kembali dari latar belakang,
+  /// jadi tanggal baru terbaca setelah resume (tugas 5.3).
   TodayProvider._()
     : super(
         from: null,
