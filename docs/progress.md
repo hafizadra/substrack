@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 1 — Logika domain
-- Tugas berikutnya: 1.3
+- Tugas berikutnya: 1.4
 - Blocker: —
 
 ## Log
@@ -16,6 +16,29 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 1.3: BillingDateCalculator
+- Yang dibuat/diubah: `lib/domain/logic/billing_date_calculator.dart` (`abstract final class
+  BillingDateCalculator` dengan `anchorOf`, `nextCycle`, `rollForward`);
+  `test/domain/logic/billing_date_calculator_test.dart`.
+- Keputusan penting dan alasannya:
+  - `anchorOf(date, period)` mengembalikan record `({int billingDay, int? billingMonth})`;
+    `billingMonth` hanya untuk YEARLY (keputusan pengguna: dipakai ulang di form tambah 3.2,
+    form ubah 3.3, dan konversi trial 1.5).
+  - `nextCycle` selalu memakai `billingDay` (bukan hari dari tanggal sekarang), jadi tanggal
+    yang terpotong (28 Feb) kembali ke 31 Mar. `billingMonth` diabaikan untuk siklus non-tahunan.
+  - `rollForward(sub, today:)` hanya memajukan ACTIVE dengan `nextPaymentDate` < hari ini;
+    tagihan tepat hari ini tidak dimajukan. **`updatedAt` tidak diubah** (disetujui);
+    repository yang mengisinya saat menyimpan.
+  - Input yang melanggar invariant melempar **`ArgumentError`** (disetujui): billingDay di luar
+    1–31, YEARLY tanpa/di luar billingMonth 1–12, atau tanggal yang bukan `dateOnly`.
+- Catatan untuk sesi berikutnya:
+  - **Tugas 6.3:** pemanggil `rollForward` (dan konversi trial 1.5) harus menangkap
+    `ArgumentError` **per langganan**, melewati data yang rusak (sebaiknya dicatat/log), dan
+    tetap memproses langganan lain supaya aplikasi tidak crash saat dibuka. Tangkap
+    `ArgumentError` saja, bukan `catch` umum.
+  - Konversi trial (1.5): set `nextPaymentDate = trialEndDate`, ambil anchor lewat
+    `anchorOf(trialEndDate, period)`, lalu panggil `rollForward`.
 
 ### 2026-11-17 — Tugas 1.2: CostCalculator
 - Yang dibuat/diubah: `lib/domain/logic/cost_calculator.dart` (`abstract final class

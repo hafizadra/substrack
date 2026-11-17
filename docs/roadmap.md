@@ -15,7 +15,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 - [x] 1.1 Enum `BillingPeriod`, `SubscriptionStatus`; model `Subscription`, `Category` (immutable, copyWith)
 - [x] 1.2 `CostCalculator` + test — BR-01, BR-02 (termasuk contoh TC-08 dan mingguan)
-- [ ] 1.3 `BillingDateCalculator` + test — BR-03 (31 Jan → 28 Feb → 31 Mar; kabisat; mingguan; tahunan 29 Feb)
+- [x] 1.3 `BillingDateCalculator` + test — BR-03 (31 Jan → 28 Feb → 31 Mar; kabisat; mingguan; tahunan 29 Feb)
 - [ ] 1.4 `ReminderPlanner` + test — BR-04, BR-05, BR-11 (batas hari per siklus, waktu sudah lewat, urutan terdekat)
 - [ ] 1.5 `TrialResolver` + test — BR-06 (konversi, pembatalan, validasi tanggal)
 - [ ] 1.6 `currency_format` dan `date_format` + test — BR-08, BR-12
