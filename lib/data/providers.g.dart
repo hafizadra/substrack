@@ -203,3 +203,59 @@ final class SubscriptionMaintenanceServiceProvider
 
 String _$subscriptionMaintenanceServiceHash() =>
     r'29a0556af2e7edda5ac6f78697947604a9425952';
+
+/// Penjadwal notifikasi pengingat. `keepAlive` agar inisialisasi plugin dan
+/// zona waktu hanya sekali; test mengganti provider ini dengan versi palsu.
+
+@ProviderFor(notificationService)
+final notificationServiceProvider = NotificationServiceProvider._();
+
+/// Penjadwal notifikasi pengingat. `keepAlive` agar inisialisasi plugin dan
+/// zona waktu hanya sekali; test mengganti provider ini dengan versi palsu.
+
+final class NotificationServiceProvider
+    extends
+        $FunctionalProvider<
+          NotificationService,
+          NotificationService,
+          NotificationService
+        >
+    with $Provider<NotificationService> {
+  /// Penjadwal notifikasi pengingat. `keepAlive` agar inisialisasi plugin dan
+  /// zona waktu hanya sekali; test mengganti provider ini dengan versi palsu.
+  NotificationServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<NotificationService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  NotificationService create(Ref ref) {
+    return notificationService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NotificationService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NotificationService>(value),
+    );
+  }
+}
+
+String _$notificationServiceHash() =>
+    r'350de3cc64c1de4c369b00dcfb8e9021204909a1';

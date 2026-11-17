@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 6 — Pengingat
-- Tugas berikutnya: 6.1
+- Tugas berikutnya: 6.2
 - Blocker: —
 
 ## Log
@@ -16,6 +16,42 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 6.1: NotificationService
+- Yang dibuat/diubah:
+  - `pubspec.yaml`: flutter_local_notifications ^23.0.2, timezone ^0.11.2, flutter_timezone ^5.1.1.
+  - `lib/data/services/notification_service.dart`: interface `NotificationService`
+    (`requestPermission`, `areNotificationsEnabled`, `scheduleReminder`, `scheduleTest`,
+    `cancel`, `cancelAll`); ID cadangan uji = 1 (ID pengingat selalu ≥ 10).
+  - `lib/data/services/local_notification_service.dart`: implementasi plugin dengan init malas
+    sekali jalan (zona waktu + plugin, tanpa minta izin); fungsi murni `reminderDateTime`,
+    `scheduleModeFor`, `resolveLocation`. Provider `notificationServiceProvider` di `providers.dart`.
+  - `lib/ui/settings/view_models/settings_view_model.dart` + `settings_screen.dart`: tombol
+    "Kirim notifikasi uji" (1 menit lagi), hanya tampil bila `kDebugMode`.
+  - Android: `build.gradle.kts` (compileSdk 37, core library desugaring), manifest
+    (`RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`, dua receiver plugin),
+    `res/drawable/ic_notification.xml`, `res/raw/keep.xml`. iOS: `AppDelegate.swift`
+    (delegate `UNUserNotificationCenter`).
+  - Test: `test/data/services/local_notification_service_test.dart`,
+    `test/ui/settings/settings_view_model_test.dart`, `settings_screen_test.dart`;
+    `test/fakes/fake_notification_service.dart` untuk 6.2/6.3.
+- Keputusan penting dan alasannya (semua disetujui):
+  - Plugin v23 mewajibkan compileSdk 37 (bawaan Flutter 36); SDK 37 diunduh otomatis oleh
+    Gradle. AGP 9.1.0 tetap; build berhasil tanpa naik ke 9.1.1.
+  - Exact alarm: hanya dicek (`canScheduleExactNotifications`), tidak diminta. Fallback
+    `inexactAllowWhileIdle`. `USE_EXACT_ALARM` tidak dipakai (dibatasi Play Store).
+    Tombol minta izin exact dicatat sebagai pilihan di roadmap 6.4.
+  - Zona tidak dikenal → zona offset tetap dari perangkat (bukan UTC), hanya
+    `LocationNotFoundException` yang ditangkap.
+  - `scheduleReminder` selalu membatalkan ID lama dulu (BR-05) dan mengembalikan `false` bila
+    waktunya sudah lewat (plugin melempar error untuk waktu lampau).
+- Catatan untuk sesi berikutnya:
+  - 6.2: teks notifikasi (nama + nominal) dirakit di luar service; `PlannedReminder` belum
+    membawa nama. Putuskan apakah perlu penanda "izin sudah pernah diminta" (Android 13+ bisa
+    menampilkan dialog lagi setelah penolakan pertama, iOS hanya sekali).
+  - `FakeNotificationService.scheduleReminder` tidak mengecek waktu lampau.
+  - Saat jam/zona perangkat diganti saat aplikasi berjalan, `tz.local` tidak diperbarui
+    sampai aplikasi dibuka ulang.
 
 ### 2026-11-17 — Tugas 5.3: Konversi trial saat aplikasi dibuka
 - Yang dibuat/diubah:

@@ -66,11 +66,14 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 ## Fase 6 — Pengingat (US-04)
 
-- [ ] 6.1 `NotificationService`: inisialisasi, timezone lokal, izin Android 13+/iOS, exact/inexact (BR-07)
+- [x] 6.1 `NotificationService`: inisialisasi, timezone lokal, izin Android 13+/iOS, exact/inexact (BR-07)
 - [ ] 6.2 Jadwalkan/batalkan saat simpan, ubah, hapus, ganti status (BR-05, BR-10)
 - [ ] 6.3 Saat aplikasi dibuka: jadwal ulang semua pengingat (BR-11). Konversi trial dan
   roll-forward sudah ada sejak 5.3; tambahkan langkah ini ke `SubscriptionMaintenanceService`
 - [ ] 6.4 Banner izin ditolak di dashboard; pengaturan jarak pengingat bawaan
+  - Pilihan: tombol "Aktifkan pengingat tepat waktu" di Pengaturan (Android 14+), memanggil
+    `requestExactAlarmsPermission()` yang membuka halaman sistem "Alarm & pengingat".
+    Tanpa itu pengingat memakai jadwal tidak tepat (keputusan 6.1)
 - [ ] 6.5 Uji manual di perangkat/emulator Android dan simulator iOS (notifikasi uji dengan waktu dekat)
 
 ## Fase 7 — Penyelesaian MVP

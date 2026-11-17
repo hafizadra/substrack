@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pengingat (tugas 6.1). POST_NOTIFICATIONS dan VIBRATE sudah
+         dideklarasikan oleh flutter_local_notifications. -->
+    <!-- Memasang ulang jadwal setelah HP dinyalakan ulang. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Jadwal tepat 09.00 bila pengguna mengizinkan; tanpa izin ini dipakai
+         jadwal tidak tepat (BR-07). USE_EXACT_ALARM sengaja tidak dipakai:
+         Play Store membatasinya untuk aplikasi jam alarm dan kalender. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application
         android:label="subscription_tracker"
         android:name="${applicationName}"
@@ -25,6 +33,21 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Receiver flutter_local_notifications: menampilkan notifikasi
+             terjadwal, dan memasang ulang jadwal setelah reboot atau update. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon notifikasi hanya dirujuk lewat nama dari Dart, jadi R8 tidak melihat
+     pemakaiannya. Tanpa file ini, build release bisa membuangnya dan
+     notifikasi gagal tampil. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />
