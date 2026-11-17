@@ -6,8 +6,10 @@ import '../../../routing/app_router.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/dashboard_view_model.dart';
 import 'dashboard_totals_card.dart';
+import 'nearest_trial_card.dart';
 
-/// Tab Dashboard: total pengeluaran bulanan dan tahunan (US-07).
+/// Tab Dashboard: total pengeluaran bulanan dan tahunan (US-07), jumlah
+/// langganan aktif, dan trial yang paling dekat berakhir.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -25,8 +27,11 @@ class DashboardScreen extends ConsumerWidget {
               monthlyLabel: summary.monthlyLabel,
               annualLabel: summary.annualLabel,
             ),
-            if (!summary.hasSubscriptions) ...[
-              const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            if (summary.hasSubscriptions)
+              _SummarySection(summary: summary)
+            else ...[
+              const SizedBox(height: 8),
               const _AddFirstSubscription(),
             ],
           ],
@@ -37,6 +42,54 @@ class DashboardScreen extends ConsumerWidget {
         ),
         loading: () => const LoadingView(),
       ),
+    );
+  }
+}
+
+/// Jumlah langganan aktif dan trial terdekat.
+class _SummarySection extends StatelessWidget {
+  const _SummarySection({required this.summary});
+
+  final DashboardSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final trial = summary.nearestTrial;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.check_circle_outline),
+            title: const Text('Langganan aktif'),
+            trailing: Text(
+              '${summary.activeCount}',
+              style: theme.textTheme.titleLarge,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Trial terdekat', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (trial == null)
+          Text(
+            'Tidak ada free trial yang berjalan.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          )
+        else
+          NearestTrialCard(
+            trial: trial,
+            onTap: switch (trial.subscription.id) {
+              final id? => () => context.push(AppRoutes.subscriptionDetail(id)),
+              // Langganan dari repository selalu punya id.
+              null => null,
+            },
+          ),
+      ],
     );
   }
 }

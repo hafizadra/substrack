@@ -83,7 +83,8 @@ lib/
 │   │   ├── view_models/dashboard_view_model.dart # StreamNotifier + DashboardSummary
 │   │   └── widgets/
 │   │       ├── dashboard_screen.dart
-│   │       └── dashboard_totals_card.dart
+│   │       ├── dashboard_totals_card.dart
+│   │       └── nearest_trial_card.dart
 │   ├── subscriptions/
 │   │   ├── view_models/
 │   │   │   ├── subscription_list_view_model.dart   # StreamNotifier + SubscriptionListItem

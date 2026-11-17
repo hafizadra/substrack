@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 4 — Dashboard
-- Tugas berikutnya: 4.2
+- Fase: 4 — Dashboard (selesai)
+- Tugas berikutnya: 5.1
 - Blocker: —
 
 ## Log
@@ -16,6 +16,28 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 4.2: Ringkasan dashboard (jumlah aktif, trial terdekat)
+- Yang dibuat/diubah: `dashboard_view_model.dart` (`NearestTrial` baru; `DashboardSummary`
+  diberi `activeCount`, `nearestTrial`, dan parameter `today`; ViewModel membaca
+  `todayProvider`), `dashboard_screen.dart` (`_SummarySection`: kartu "Langganan aktif" dan
+  "Trial terdekat"), baru `nearest_trial_card.dart` (ketuk → detail). Test: 10 unit test
+  ringkasan + 1 test ViewModel `todayProvider`, 4 widget test baru; test 4.1 disesuaikan ke
+  parameter `today` (isi pengecekan tetap).
+- Keputusan penting dan alasannya:
+  - `activeCount` hanya ACTIVE (BR-02). Trial dikenali dari status TRIAL, bukan field trial
+    (ACTIVE hasil konversi tetap menyimpan field trial, BR-06).
+  - Trial terdekat = `trialEndDate` paling awal; tanggal sama → id terkecil (keputusan C).
+    Trial yang tanggalnya sudah lewat tetapi masih TRIAL tetap dipilih, dengan label
+    "Lewat X hari" (keputusan B), supaya tidak hilang diam-diam sebelum konversi 5.3.
+  - **Berbeda dengan daftar (3.1):** TRIAL tanpa `trialEndDate` *dilewati*, tidak membuat
+    dashboard error; total dan ringkasan lain tetap tampil (disetujui). TRIAL tanpa
+    `priceAfterTrialIdr` tetap tampil tanpa baris "Lalu …" (tambahan kecil, alasan sama).
+  - Pemilihan trial memakai record `(Subscription, DateTime)` supaya tidak perlu `!`.
+- Catatan untuk sesi berikutnya:
+  - Keterbatasan tengah malam dari 3.1 juga berlaku di dashboard (label "X hari lagi").
+  - Setelah 5.3, trial yang lewat sudah dikonversi saat aplikasi dibuka, jadi label "Lewat"
+    di dashboard praktis hanya muncul bila konversi gagal.
 
 ### 2026-11-17 — Tugas 4.1: DashboardViewModel, total bulanan dan tahunan (US-07)
 - Yang dibuat/diubah: `lib/ui/dashboard/view_models/dashboard_view_model.dart` (+ `.g.dart`:

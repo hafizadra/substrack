@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/routing/app_router.dart';
+import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_screen.dart';
 
@@ -13,6 +15,8 @@ import '../../fakes/fake_subscription_repository.dart';
 
 void main() {
   late FakeSubscriptionRepository repo;
+
+  setUpAll(() => initializeDateFormatting('id_ID'));
 
   setUp(() => repo = FakeSubscriptionRepository());
   tearDown(() => repo.close());
@@ -22,7 +26,10 @@ void main() {
     Widget? app,
   }) => tester.pumpWidget(
     ProviderScope(
-      overrides: [subscriptionRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        subscriptionRepositoryProvider.overrideWithValue(repo),
+        todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
+      ],
       // Matikan retry otomatis Riverpod agar error tidak meninggalkan timer.
       retry: (_, _) => null,
       child: app ?? const MaterialApp(home: DashboardScreen()),
@@ -119,6 +126,85 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Form tambah'), findsOneWidget);
+  });
+
+  testWidgets('ringkasan: jumlah aktif dan trial terdekat', (tester) async {
+    await pumpScreen(tester);
+    repo.emit([
+      testSubscription(id: 1),
+      testSubscription(id: 2),
+      testSubscription(
+        id: 3,
+        name: 'Netflix',
+        status: SubscriptionStatus.trial,
+        trialEndDate: DateTime.utc(2026, 11, 20),
+        priceAfterTrialIdr: 54990,
+      ),
+    ]);
+    await tester.pump();
+
+    expect(find.widgetWithText(ListTile, 'Langganan aktif'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Netflix'), findsOneWidget);
+    expect(
+      find.text('3 hari lagi · berakhir 20 Nov 2026\nLalu Rp54.990 / bulan'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('tanpa trial: pesan tidak ada free trial', (tester) async {
+    await pumpScreen(tester);
+    repo.emit([testSubscription()]);
+    await tester.pump();
+
+    expect(find.text('Tidak ada free trial yang berjalan.'), findsOneWidget);
+  });
+
+  testWidgets('TRIAL tanpa trialEndDate tidak membuat dashboard error', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    repo.emit([
+      testSubscription(id: 1, priceIdr: 100000),
+      testSubscription(id: 2, name: 'Rusak', status: SubscriptionStatus.trial),
+    ]);
+    await tester.pump();
+
+    expect(find.byType(ErrorView), findsNothing);
+    expect(find.text('Rp100.000'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Tidak ada free trial yang berjalan.'), findsOneWidget);
+    expect(find.text('Rusak'), findsNothing);
+  });
+
+  testWidgets('ketuk trial terdekat membuka detail', (tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
+        GoRoute(
+          path: '/subscriptions/:id',
+          builder: (_, state) => Text('Detail ${state.pathParameters['id']}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await pumpScreen(tester, app: MaterialApp.router(routerConfig: router));
+    repo.emit([
+      testSubscription(
+        id: 9,
+        name: 'Netflix',
+        status: SubscriptionStatus.trial,
+        trialEndDate: DateTime.utc(2026, 11, 20),
+        priceAfterTrialIdr: 54990,
+      ),
+    ]);
+    await tester.pump();
+
+    await tester.tap(find.text('Netflix'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail 9'), findsOneWidget);
   });
 
   testWidgets('error tampil, lalu "Coba lagi" memuat ulang', (tester) async {

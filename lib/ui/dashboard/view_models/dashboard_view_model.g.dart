@@ -49,7 +49,7 @@ final class DashboardViewModelProvider
 }
 
 String _$dashboardViewModelHash() =>
-    r'68e3cb55e42a4402511172e36c730e0d3ec0d18f';
+    r'13c22b765acbcd4450075f37da3f24b76477fbbd';
 
 /// ViewModel tab Dashboard (US-07).
 ///
