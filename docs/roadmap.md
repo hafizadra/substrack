@@ -81,9 +81,10 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 ## Rilis 2 — Should
 
-- [ ] R2.1 US-03 pemilih layanan dari katalog
-- [ ] R2.2 US-06 jeda/batalkan + filter Tidak Aktif
-- [ ] R2.3 US-08 tagihan 30 hari ke depan
+- [ ] R2.1 US-08 tagihan 30 hari ke depan — dikerjakan pertama setelah MVP karena biayanya
+  rendah (kalkulator tanggal sudah ada) dan kartunya ditempatkan paling atas di dashboard
+- [ ] R2.2 US-03 pemilih layanan dari katalog
+- [ ] R2.3 US-06 jeda/batalkan + filter Tidak Aktif
 - [ ] R2.4 US-09 kategori, filter, grafik fl_chart
 - [ ] R2.5 US-14, US-15 admin katalog dan kategori (butuh tahap 2)
 

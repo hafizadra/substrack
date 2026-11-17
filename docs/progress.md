@@ -17,6 +17,13 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-17 — Roadmap: US-08 diprioritaskan di rilis 2
+- Yang dibuat/diubah: `docs/roadmap.md` bagian Rilis 2 — US-08 (tagihan 30 hari ke depan)
+  dipindah ke urutan pertama; nomor jadi R2.1 US-08, R2.2 US-03, R2.3 US-06, R2.4 US-09,
+  R2.5 US-14/US-15.
+- Keputusan penting dan alasannya: US-08 dikerjakan pertama setelah MVP karena biayanya rendah
+  (`BillingDateCalculator` sudah ada) dan kartunya akan ditempatkan paling atas di dashboard.
+
 ### 2026-11-17 — Perbaikan: susun ulang kartu total dashboard
 - Yang dibuat/diubah: `dashboard_totals_card.dart` — angka utama "Rata-rata per bulan" (besar),
   di bawahnya "setara <total tahunan> per tahun" dan "Dari langganan yang aktif saat ini";
