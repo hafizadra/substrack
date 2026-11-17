@@ -75,7 +75,6 @@ lib/
 │   │   ├── themes/app_theme.dart
 │   │   ├── today_provider.dart       # todayProvider: tanggal hari ini tanpa jam (bisa di-override di test)
 │   │   ├── daily_maintenance_provider.dart # menjalankan rutinitas harian tiap tanggal todayProvider berganti
-│   │   ├── display_labels.dart       # label Indonesia untuk BillingPeriod, SubscriptionStatus, pengingat
 │   │   └── widgets/
 │   │       ├── app_shell.dart        # kerangka 3 tab + NavigationBar
 │   │       ├── state_views.dart      # LoadingView (adaptif), ErrorView, EmptyView
@@ -103,6 +102,7 @@ lib/
 │       └── widgets/settings_screen.dart
 └── utils/
     ├── currency_format.dart          # BR-08 parsing, BR-12 format
+    ├── display_labels.dart           # label Indonesia untuk BillingPeriod, SubscriptionStatus, pengingat
     └── date_format.dart              # BR-12
 
 test/                                 # mencerminkan lib/

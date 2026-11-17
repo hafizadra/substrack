@@ -6,7 +6,7 @@ import '../../../domain/models/billing_period.dart';
 import '../../../utils/currency_format.dart';
 import '../../../utils/date_format.dart';
 import '../../../utils/thousands_separator_input_formatter.dart';
-import '../../core/display_labels.dart';
+import '../../../utils/display_labels.dart';
 import '../../core/widgets/adaptive_date_picker.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_form_view_model.dart';

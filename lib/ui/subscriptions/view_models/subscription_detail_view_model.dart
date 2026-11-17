@@ -6,7 +6,7 @@ import '../../../domain/models/category.dart';
 import '../../../domain/models/subscription.dart';
 import '../../../domain/models/subscription_status.dart';
 import '../../../utils/date_format.dart';
-import '../../core/display_labels.dart';
+import '../../../utils/display_labels.dart';
 import '../../core/today_provider.dart';
 import 'subscription_list_view_model.dart';
 

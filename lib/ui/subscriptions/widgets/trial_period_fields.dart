@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../utils/date_format.dart';
-import '../../core/display_labels.dart';
+import '../../../utils/display_labels.dart';
 import '../../core/widgets/adaptive_date_picker.dart';
 import '../view_models/subscription_form_view_model.dart';
 

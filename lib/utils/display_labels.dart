@@ -1,5 +1,5 @@
-import '../../domain/models/billing_period.dart';
-import '../../domain/models/subscription_status.dart';
+import '../domain/models/billing_period.dart';
+import '../domain/models/subscription_status.dart';
 
 // Teks UI untuk enum domain. Disimpan di lapisan UI supaya domain tidak
 // bergantung pada bahasa tampilan.
