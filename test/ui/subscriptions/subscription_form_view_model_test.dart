@@ -479,8 +479,9 @@ void main() {
       expect(form(5).isSaving, isFalse);
     });
 
-    // BR-06: TRIAL belum bisa diubah sampai tugas 5.1.
-    test('TRIAL terkunci dan tidak bisa disimpan', () async {
+    // BR-06: layar masih menutup form ubah TRIAL sampai 5.1b; perilaku
+    // simpannya diuji di grup free trial.
+    test('TRIAL masih ditandai isTrialLocked untuk layar', () async {
       repo.stored.add(
         testSubscription(
           id: 8,
@@ -492,11 +493,274 @@ void main() {
       );
 
       expect((await loaded(8)).isTrialLocked, isTrue);
+    });
+  });
+
+  group('free trial (US-12, BR-06)', () {
+    test('mode tambah: toggle mati, mulai trial bawaan hari ini', () async {
+      final state = await loaded();
+
+      expect(state.isTrial, isFalse);
+      expect(state.trialStartDate, today);
+      expect(state.trialEndDate, isNull);
+    });
+
+    // BR-06: mulai hari ini − 1 tahun s.d. hari ini; berakhir hari ini s.d.
+    // hari ini + 1 tahun.
+    test('rentang tanggal mulai dan berakhir trial', () async {
+      final state = await loaded();
+
+      expect(state.firstTrialStartDate, DateTime.utc(2025, 11, 17));
+      expect(state.lastTrialStartDate, today);
+      expect(state.firstTrialEndDate, today);
+      expect(state.lastTrialEndDate, DateTime.utc(2027, 11, 17));
+    });
+
+    // BR-06 dengan pemotongan akhir bulan seperti BR-03.
+    test('rentang dari 29 Feb dipotong ke 28 Feb', () async {
+      useToday(DateTime.utc(2028, 2, 29));
+      final state = await loaded();
+
+      expect(state.firstTrialStartDate, DateTime.utc(2027, 2, 28));
+      expect(state.lastTrialEndDate, DateTime.utc(2029, 2, 28));
+    });
+
+    test('tanggal di luar rentang ditolak; kedua ujung boleh', () async {
+      await loaded();
+
+      viewModel()
+        ..setTrialStartDate(DateTime.utc(2025, 11, 17))
+        ..setTrialStartDate(today)
+        ..setTrialEndDate(today)
+        ..setTrialEndDate(DateTime.utc(2027, 11, 17));
+      expect(form().trialStartDate, today);
+      expect(form().trialEndDate, DateTime.utc(2027, 11, 17));
+
+      expect(
+        () => viewModel().setTrialStartDate(DateTime.utc(2025, 11, 16)),
+        throwsArgumentError,
+      );
+      expect(
+        () => viewModel().setTrialStartDate(DateTime.utc(2026, 11, 18)),
+        throwsArgumentError,
+      );
+      expect(
+        () => viewModel().setTrialEndDate(DateTime.utc(2026, 11, 16)),
+        throwsArgumentError,
+      );
+      expect(
+        () => viewModel().setTrialEndDate(DateTime.utc(2027, 11, 18)),
+        throwsArgumentError,
+      );
+    });
+
+    // US-12 AC1, BR-06: status TRIAL, priceIdr = harga setelah trial
+    // (keputusan 2.2), nextPaymentDate dan anchor dari trialEndDate.
+    test('menyimpan TRIAL dengan harga setelah trial dan anchor dari '
+        'tanggal berakhir', () async {
+      await loaded();
+      viewModel()
+        ..setTrial(true)
+        ..setTrialStartDate(DateTime.utc(2026, 11, 10))
+        ..setTrialEndDate(DateTime.utc(2026, 12, 10))
+        ..setCategory(2);
+
+      final saved = await viewModel().save(
+        name: '  Netflix  ',
+        priceText: '54.990',
+      );
+
+      expect(saved, isTrue);
+      final sub = repo.added.single;
+      expect(sub.name, 'Netflix');
+      expect(sub.status, SubscriptionStatus.trial);
+      expect(sub.statusChangedAt, today);
+      expect(sub.priceAfterTrialIdr, 54990);
+      expect(sub.priceIdr, 54990);
+      expect(sub.trialStartDate, DateTime.utc(2026, 11, 10));
+      expect(sub.trialEndDate, DateTime.utc(2026, 12, 10));
+      expect(sub.nextPaymentDate, DateTime.utc(2026, 12, 10));
+      expect(sub.billingDay, 10);
+      expect(sub.billingMonth, isNull);
+      expect(sub.categoryId, 2);
+      expect(sub.isConverted, isFalse);
+      // BR-06: pengingat trial tidak memakai ini; disimpan untuk setelah
+      // konversi (bawaan 3, BR-04).
+      expect(sub.reminderDaysBefore, 3);
+    });
+
+    // BR-03: anchor tahunan dari trialEndDate.
+    test(
+      'TRIAL tahunan menyimpan billingMonth dari tanggal berakhir',
+      () async {
+        await loaded();
+        viewModel()
+          ..setTrial(true)
+          ..setBillingPeriod(BillingPeriod.yearly)
+          ..setTrialEndDate(DateTime.utc(2027, 1, 31));
+
+        await viewModel().save(name: 'Duolingo', priceText: '300000');
+
+        expect(repo.added.single.billingDay, 31);
+        expect(repo.added.single.billingMonth, 1);
+      },
+    );
+
+    test('mode trial tidak butuh tanggal tagihan berikutnya', () async {
+      await loaded();
+      viewModel()
+        ..setTrial(true)
+        ..setTrialEndDate(DateTime.utc(2026, 11, 24));
+
+      expect(form().nextPaymentDate, isNull);
+      expect(await viewModel().save(name: 'Netflix', priceText: '1'), isTrue);
+    });
+
+    test('tanggal berakhir belum dipilih ditolak', () async {
+      await loaded();
+      viewModel().setTrial(true);
+
       await expectLater(
-        viewModel(8).save(name: 'Spotify', priceText: '1'),
-        throwsStateError,
+        viewModel().save(name: 'Netflix', priceText: '54990'),
+        throwsArgumentError,
+      );
+      expect(repo.added, isEmpty);
+    });
+
+    // US-12 AC5: tanggal berakhir lebih awal dari tanggal mulai ditolak.
+    // Di mode tambah date picker mencegahnya; kasus ini muncul di mode ubah
+    // yang rentangnya diperlebar oleh tanggal lama.
+    test('tanggal berakhir sebelum tanggal mulai ditolak', () async {
+      repo.stored.add(
+        testSubscription(
+          id: 9,
+          status: SubscriptionStatus.trial,
+          trialStartDate: DateTime.utc(2026, 11, 1),
+          trialEndDate: DateTime.utc(2026, 11, 5),
+          priceAfterTrialIdr: 54990,
+        ),
+      );
+      await loaded(9);
+      viewModel(9).setTrialStartDate(DateTime.utc(2026, 11, 10));
+
+      expect(form(9).isTrialPeriodValid, isFalse);
+      await expectLater(
+        viewModel(9).save(name: 'Netflix', priceText: '54990'),
+        throwsArgumentError,
       );
       expect(repo.updated, isEmpty);
+
+      viewModel(9).setTrialEndDate(DateTime.utc(2026, 11, 20));
+      expect(form(9).isTrialPeriodValid, isTrue);
+    });
+
+    test(
+      'toggle mati lagi: disimpan sebagai ACTIVE tanpa field trial',
+      () async {
+        await loaded();
+        viewModel()
+          ..setTrial(true)
+          ..setTrialEndDate(DateTime.utc(2026, 11, 24))
+          ..setTrial(false)
+          ..setNextPaymentDate(DateTime.utc(2026, 12, 1));
+
+        await viewModel().save(name: 'Netflix', priceText: '54990');
+
+        final sub = repo.added.single;
+        expect(sub.status, SubscriptionStatus.active);
+        expect(sub.trialStartDate, isNull);
+        expect(sub.trialEndDate, isNull);
+        expect(sub.priceAfterTrialIdr, isNull);
+      },
+    );
+
+    group('mode ubah', () {
+      final trial = testSubscription(
+        id: 8,
+        status: SubscriptionStatus.trial,
+        nextPaymentDate: DateTime.utc(2026, 11, 24),
+        trialStartDate: DateTime.utc(2026, 11, 10),
+        trialEndDate: DateTime.utc(2026, 11, 24),
+        priceAfterTrialIdr: 54990,
+      ).copyWith(categoryId: () => 2, reminderDaysBefore: () => 7);
+
+      setUp(() => repo.stored.add(trial));
+
+      test('memuat data trial ke form', () async {
+        final state = await loaded(8);
+
+        expect(state.isTrial, isTrue);
+        expect(state.trialStartDate, DateTime.utc(2026, 11, 10));
+        expect(state.trialEndDate, DateTime.utc(2026, 11, 24));
+        expect(state.initialPriceText, '54.990');
+        expect(state.categoryId, 2);
+        expect(state.reminderDaysBefore, 7);
+      });
+
+      test('toggle terkunci', () async {
+        await loaded(8);
+        expect(() => viewModel(8).setTrial(false), throwsStateError);
+
+        repo.stored.add(testSubscription(id: 5));
+        await loaded(5);
+        expect(form(5).isTrial, isFalse);
+        expect(() => viewModel(5).setTrial(true), throwsStateError);
+      });
+
+      // Keputusan 3.3c: tanggal lama di luar rentang tetap bisa dipilih.
+      test('rentang diperlebar oleh tanggal lama', () async {
+        repo.stored.add(
+          testSubscription(
+            id: 9,
+            status: SubscriptionStatus.trial,
+            trialStartDate: DateTime.utc(2025, 1, 1),
+            trialEndDate: DateTime.utc(2026, 11, 5),
+            priceAfterTrialIdr: 54990,
+          ),
+        );
+        final state = await loaded(9);
+
+        expect(state.firstTrialStartDate, DateTime.utc(2025, 1, 1));
+        expect(state.firstTrialEndDate, DateTime.utc(2026, 11, 5));
+        // Tanggal lama yang masih di rentang tidak mengubah batasnya.
+        expect(
+          (await loaded(8)).firstTrialStartDate,
+          DateTime.utc(2025, 11, 17),
+        );
+        expect((await loaded(8)).firstTrialEndDate, today);
+      });
+
+      // BR-06, BR-09: harga ganda dan anchor diturunkan ulang; status dan
+      // statusChangedAt tetap.
+      test('simpan memakai update dengan isi trial baru', () async {
+        await loaded(8);
+        viewModel(8)
+          ..setBillingPeriod(BillingPeriod.yearly)
+          ..setTrialEndDate(DateTime.utc(2026, 12, 31))
+          ..setCategory(null);
+
+        final saved = await viewModel(8)
+            .save(name: 'Spotify Family', priceText: '86.990');
+
+        expect(saved, isTrue);
+        expect(repo.added, isEmpty);
+        expect(
+          repo.updated.single,
+          trial.copyWith(
+            name: 'Spotify Family',
+            priceIdr: 86990,
+            priceAfterTrialIdr: () => 86990,
+            billingPeriod: BillingPeriod.yearly,
+            billingDay: 31,
+            billingMonth: () => 12,
+            nextPaymentDate: DateTime.utc(2026, 12, 31),
+            trialEndDate: () => DateTime.utc(2026, 12, 31),
+            categoryId: () => null,
+          ),
+        );
+        expect(repo.updated.single.status, SubscriptionStatus.trial);
+        expect(repo.updated.single.statusChangedAt, trial.statusChangedAt);
+      });
     });
   });
 

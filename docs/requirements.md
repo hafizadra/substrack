@@ -168,7 +168,14 @@ dikonversi (BR-06). PAUSED, CANCELLED, EXPIRED tidak dihitung dan tidak diingatk
   Total tetap benar karena TRIAL tidak dihitung (BR-02). *(keputusan 2026-11-17, tugas 2.2)*
 - Pengingat trial: H-2 dan H-0 (hari terakhir), pukul 09.00. Keduanya tetap dijadwalkan
   walaupun `reminderDaysBefore` mati (null); `reminderDaysBefore` hanya mengatur pengingat
-  tagihan ACTIVE (BR-04).
+  tagihan ACTIVE (BR-04). `reminderDaysBefore` TRIAL tetap disimpan (bawaan 3) supaya pengingat
+  tagihan langsung berjalan setelah konversi; form tidak menampilkannya untuk trial.
+- Rentang tanggal di form: tanggal mulai dari hari ini − 1 tahun sampai hari ini (bawaan hari
+  ini); tanggal berakhir dari hari ini sampai hari ini + 1 tahun (dipotong ke akhir bulan
+  seperti BR-03). Mode ubah: tanggal lama di luar rentang tetap boleh (pola BR-13).
+  `nextPaymentDate` dan `billingDay`/`billingMonth` TRIAL diturunkan dari `trialEndDate`;
+  rentang BR-13 tidak berlaku. Toggle "Free trial" hanya bisa diganti di mode tambah.
+  *(keputusan 2026-11-17, tugas 5.1)*
 - Jika hari ini > `trialEndDate` dan status masih TRIAL, maka saat aplikasi dibuka:
   status → ACTIVE, harga → `priceAfterTrial`, `nextPaymentDate` → `trialEndDate` lalu
   roll-forward (BR-03), `isConverted` → true, `statusChangedAt` → hari ini.
