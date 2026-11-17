@@ -34,7 +34,7 @@ lib/
 ├── main.dart                         # init timezone, notifikasi, ProviderScope, runApp
 ├── app.dart                          # MaterialApp.router, tema, locale id_ID
 ├── config/
-│   └── app_constants.dart            # jam pengingat 09.00, batas nominal, dll.
+│   └── app_constants.dart            # batas nominal, dll. (jam pengingat ada di ReminderPlanner)
 ├── routing/
 │   └── app_router.dart               # go_router + StatefulShellRoute (3 tab)
 ├── domain/

@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 1 — Logika domain
-- Tugas berikutnya: 1.4
+- Tugas berikutnya: 1.5
 - Blocker: —
 
 ## Log
@@ -16,6 +16,30 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 1.4: ReminderPlanner
+- Yang dibuat/diubah: `lib/domain/logic/reminder_planner.dart` (enum `ReminderSlot`, kelas
+  `PlannedReminder` dengan `notificationId`, `abstract final class ReminderPlanner` dengan
+  `isValidReminderDays`, `planFor`, `planAll`); `test/domain/logic/reminder_planner_test.dart`.
+  BR-06 di requirements.md ditambah aturan pengingat trial; architecture.md bagian 2 tidak lagi
+  menyebut jam pengingat di `app_constants.dart`.
+- Keputusan penting dan alasannya:
+  - Pengingat trial H-2 dan H-0 **tetap dijadwalkan walaupun `reminderDaysBefore` null**
+    (keputusan pengguna); `reminderDaysBefore` hanya untuk tagihan ACTIVE.
+  - Konstanta `reminderHour = 9`, `allowedDays = [1, 3, 7]`, `maxScheduled = 64` ada di
+    `ReminderPlanner` (disetujui). Batas 64 berlaku di semua platform (disetujui).
+  - `now` = waktu lokal (`DateTime.now()`); UTC ditolak. Perbandingan memakai angka jam dinding
+    saja, jadi planner tidak butuh package timezone dan test tidak bergantung zona waktu.
+  - Pengingat yang waktunya ≤ `now` dibuang, tidak dipindah ke siklus berikutnya (BR-04, BR-05).
+  - `planAll` urut tanggal lalu `notificationId`, lalu dipotong ke `limit` (BR-11).
+  - Data rusak melempar `ArgumentError`: ACTIVE/TRIAL tanpa `id`, hari pengingat tidak valid,
+    TRIAL tanpa `trialEndDate`/`priceAfterTrialIdr`, `now` UTC, `limit` negatif.
+- Catatan untuk sesi berikutnya:
+  - Form 3.2 memakai `ReminderPlanner.isValidReminderDays` untuk menolak mingguan + 7 hari.
+  - `NotificationService` (6.1) mengubah `PlannedReminder.date` + `reminderHour` menjadi
+    `TZDateTime` lokal dan menyusun teks (nama + `amountIdr` lewat currency_format 1.6).
+  - 6.2/6.3: batalkan ketiga slot (`id × 10 + 0..2`) sebelum menjadwalkan ulang; tangkap
+    `ArgumentError` per langganan seperti catatan 1.3.
 
 ### 2026-11-17 — Tugas 1.3: BillingDateCalculator
 - Yang dibuat/diubah: `lib/domain/logic/billing_date_calculator.dart` (`abstract final class
