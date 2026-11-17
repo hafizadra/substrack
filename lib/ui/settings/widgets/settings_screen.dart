@@ -60,7 +60,7 @@ class _TestNotificationTile extends ConsumerWidget {
       TestNotificationResult.scheduled =>
         'Notifikasi uji dijadwalkan. Keluar dari aplikasi dan tunggu.',
       TestNotificationResult.permissionDenied =>
-        'Izin notifikasi ditolak. Aktifkan di pengaturan HP.',
+        'Izin notifikasi ditolak. Aktifkan di Pengaturan HP.',
       TestNotificationResult.failed => 'Gagal menjadwalkan notifikasi uji.',
     };
     ScaffoldMessenger.of(context)

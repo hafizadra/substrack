@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Izin notifikasi ditolak. Aktifkan di pengaturan HP.'),
+      find.text('Izin notifikasi ditolak. Aktifkan di Pengaturan HP.'),
       findsOneWidget,
     );
   });
