@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:developer';
 
 import '../../domain/logic/reminder_planner.dart';
 import '../../domain/models/subscription.dart';
+import '../../utils/serial_task_queue.dart';
 import '../services/notification_service.dart';
 import '../services/reminder_messages.dart';
 import 'subscription_repository.dart';
@@ -17,16 +19,32 @@ import 'subscription_repository.dart';
 ///
 /// Gagal menjadwalkan tidak menggagalkan penyimpanan: datanya sudah tersimpan,
 /// error dicatat, dan jadwal dipulihkan saat aplikasi dibuka (tugas 6.3).
+///
+/// Bagian penjadwalan berjalan lewat [SerialTaskQueue] yang sama dengan
+/// `SubscriptionMaintenanceService.rescheduleAll`, supaya keduanya tidak
+/// saling menyela. Penulisan ke database tetap di luar antrean.
+///
+/// Pemanggil berhenti menunggu jadwal setelah [scheduleTimeout], supaya
+/// tombol Simpan tidak berputar selamanya bila plugin menggantung. Tugasnya
+/// tetap berjalan di antrean sesuai urutan; datanya sudah tersimpan.
 class SchedulingSubscriptionRepository implements SubscriptionRepository {
+  /// [queue] harus antrean yang sama dengan `SubscriptionMaintenanceService`.
   /// [clock] memberi waktu lokal sekarang; test mengisinya dengan waktu tetap.
+  /// [scheduleTimeout] dipersingkat di test.
   SchedulingSubscriptionRepository(
     this._inner,
     this._notifications, {
+    required this._queue,
     DateTime Function()? clock,
+    this.scheduleTimeout = const Duration(seconds: 5),
   }) : _clock = clock ?? DateTime.now;
+
+  /// Batas waktu pemanggil menunggu penjadwalan satu langganan.
+  final Duration scheduleTimeout;
 
   final SubscriptionRepository _inner;
   final NotificationService _notifications;
+  final SerialTaskQueue _queue;
   final DateTime Function() _clock;
 
   @override
@@ -52,7 +70,7 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<void> delete(int id) async {
     await _inner.delete(id);
-    await _guard(id, () => _cancelAllSlots(id));
+    await _runScheduling(id, () => _cancelAllSlots(id));
   }
 
   Future<void> _reschedule(Subscription subscription) async {
@@ -60,7 +78,7 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
     // Repository selalu mengembalikan langganan dengan id; dicek supaya
     // tidak perlu `!`.
     if (id == null) throw StateError('Langganan tersimpan tanpa id');
-    await _guard(id, () async {
+    await _runScheduling(id, () async {
       // Dibatalkan dulu, supaya data yang ditolak planner tidak
       // meninggalkan jadwal lama.
       await _cancelAllSlots(id);
@@ -75,6 +93,28 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
         );
       }
     });
+  }
+
+  /// Menjalankan [body] lewat antrean dengan [_guard], dan berhenti menunggu
+  /// setelah [scheduleTimeout]. `timeout` tidak membatalkan tugasnya: tugas
+  /// itu tetap selesai di antrean, jadi urutan jadwal tidak berubah.
+  Future<void> _runScheduling(
+    int subscriptionId,
+    Future<void> Function() body,
+  ) async {
+    try {
+      await _queue
+          .run(() => _guard(subscriptionId, body))
+          .timeout(scheduleTimeout);
+    } on TimeoutException catch (error, stackTrace) {
+      log(
+        'Pengingat langganan id $subscriptionId belum selesai dijadwalkan '
+        'setelah ${scheduleTimeout.inMilliseconds} ms; tetap berjalan di antrean',
+        name: 'SchedulingSubscriptionRepository',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   /// Membatalkan ketiga slot (tagihan, trial H-2, trial H-0), karena slot

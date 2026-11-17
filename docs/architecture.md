@@ -68,7 +68,7 @@ lib/
 │   │   ├── category_repository.dart            # interface (baca saja di tahap 1)
 │   │   └── local_category_repository.dart      # implementasi Drift
 │   └── services/
-│       ├── subscription_maintenance_service.dart # rutinitas harian: konversi trial, roll-forward
+│       ├── subscription_maintenance_service.dart # rutinitas harian: konversi trial, roll-forward, jadwal ulang pengingat
 │       ├── notification_service.dart # bungkus flutter_local_notifications + izin
 │       ├── notification_permission_service.dart # requestPermissionOnce: dialog izin sekali (BR-07)
 │       ├── reminder_messages.dart    # judul + isi notifikasi pengingat
@@ -107,11 +107,13 @@ lib/
     ├── currency_format.dart          # BR-08 parsing, BR-12 format
     ├── date_format.dart              # BR-12
     ├── display_labels.dart           # label Indonesia untuk BillingPeriod, SubscriptionStatus, pengingat
+    ├── serial_task_queue.dart        # antrean tugas async satu per satu (penjadwalan pengingat, 6.3)
     └── thousands_separator_input_formatter.dart # titik ribuan saat mengetik biaya (BR-08)
 
 test/                                 # mencerminkan lib/
 ├── fakes/                            # repository palsu + data contoh, dipakai ulang antar-test
-│   └── fake_subscription_repository.dart  # watchAll dari StreamController; testSubscription()
+│   ├── fake_subscription_repository.dart  # watchAll dari StreamController; testSubscription()
+│   └── in_memory_subscription_repository.dart # isi di memori, watchAll mengirim isi saat ini
 ├── domain/logic/                     # unit test semua BR
 ├── data/repositories/                # Drift in-memory
 └── ui/                               # unit test ViewModel + widget test layar penting
@@ -238,6 +240,21 @@ Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializab
 4. Saat aplikasi dibuka: konversi trial (BR-06) → roll-forward (BR-03) → jadwalkan ulang semua
    pengingat aktif, terdekat lebih dulu (BR-11). Dijalankan `dailyMaintenanceProvider` saat
    aplikasi dimulai dan lagi bila tanggal berganti saat aplikasi di-resume (tugas 5.3).
+   `rescheduleAll` membaca ulang data (sudah dikonversi), mengecek tiap langganan dengan
+   `planFor` (data rusak dilewati), lalu `planAll` memilih paling banyak 64. Jadwal lama
+   dibersihkan dengan **selisih**, bukan `cancelAll`: ID ≥ 10 di `pendingNotifications()` yang
+   tidak ada di rencana dibatalkan, lalu rencana dijadwalkan (`scheduleReminder` mengganti ID
+   yang sama). Notifikasi yang sudah tampil dan notifikasi uji tidak tersentuh. Izin tidak dicek
+   dan tidak diminta (BR-07). Gagal per pengingat dicatat, yang lain tetap jalan. *(tugas 6.3)*
+5. Antrean jadwal: `rescheduleAll` dan bagian penjadwalan `SchedulingSubscriptionRepository`
+   berjalan lewat satu `SerialTaskQueue` (`reminderScheduleQueueProvider`), supaya simpan/ubah/
+   hapus yang terjadi bersamaan selalu menjadwalkan sesudahnya dengan data terbaru. Penulisan
+   database dan loop konversi di `run()` tidak masuk antrean (`update` di dalamnya ikut antre,
+   jadi membungkusnya akan deadlock). *(tugas 6.3)*
+   Repository berhenti menunggu tugas jadwalnya setelah 5 detik (`Future.timeout` di sisi
+   pemanggil, `TimeoutException` dicatat), supaya Simpan tidak berputar selamanya bila plugin
+   menggantung. Tugasnya tetap berjalan di antrean, jadi urutan tidak berubah. `rescheduleAll`
+   tidak diberi batas waktu karena tidak ada layar yang menunggunya.
 
 ## 7. Tahap 2 (ringkas, belum dikerjakan)
 

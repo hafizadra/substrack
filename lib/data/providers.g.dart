@@ -111,7 +111,7 @@ final class SubscriptionRepositoryProvider
 }
 
 String _$subscriptionRepositoryHash() =>
-    r'9bb330b75c24122a5c61a082732a86400357ffc4';
+    r'd445a2fd52fab0827ce64385f8fa5ca4b39dc7c8';
 
 @ProviderFor(categoryRepository)
 final categoryRepositoryProvider = CategoryRepositoryProvider._();
@@ -210,7 +210,61 @@ final class SubscriptionMaintenanceServiceProvider
 }
 
 String _$subscriptionMaintenanceServiceHash() =>
-    r'29a0556af2e7edda5ac6f78697947604a9425952';
+    r'66ba7bb69cbdfe35664c84982c23d653050e41be';
+
+/// Antrean bersama penjadwalan pengingat: repository (simpan, ubah, hapus)
+/// dan penjadwalan ulang saat aplikasi dibuka tidak berjalan bersamaan
+/// (tugas 6.3). `keepAlive` agar semua pemakai mendapat antrean yang sama.
+
+@ProviderFor(reminderScheduleQueue)
+final reminderScheduleQueueProvider = ReminderScheduleQueueProvider._();
+
+/// Antrean bersama penjadwalan pengingat: repository (simpan, ubah, hapus)
+/// dan penjadwalan ulang saat aplikasi dibuka tidak berjalan bersamaan
+/// (tugas 6.3). `keepAlive` agar semua pemakai mendapat antrean yang sama.
+
+final class ReminderScheduleQueueProvider
+    extends
+        $FunctionalProvider<SerialTaskQueue, SerialTaskQueue, SerialTaskQueue>
+    with $Provider<SerialTaskQueue> {
+  /// Antrean bersama penjadwalan pengingat: repository (simpan, ubah, hapus)
+  /// dan penjadwalan ulang saat aplikasi dibuka tidak berjalan bersamaan
+  /// (tugas 6.3). `keepAlive` agar semua pemakai mendapat antrean yang sama.
+  ReminderScheduleQueueProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'reminderScheduleQueueProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$reminderScheduleQueueHash();
+
+  @$internal
+  @override
+  $ProviderElement<SerialTaskQueue> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SerialTaskQueue create(Ref ref) {
+    return reminderScheduleQueue(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SerialTaskQueue value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SerialTaskQueue>(value),
+    );
+  }
+}
+
+String _$reminderScheduleQueueHash() =>
+    r'1042ddb6a1a0224090fd2b7d03298db572a4c155';
 
 /// Penjadwal notifikasi pengingat. `keepAlive` agar inisialisasi plugin dan
 /// zona waktu hanya sekali; test mengganti provider ini dengan versi palsu.

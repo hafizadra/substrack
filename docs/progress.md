@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 6 — Pengingat
-- Tugas berikutnya: 6.3
+- Tugas berikutnya: 6.4
 - Blocker: —
 
 ## Log
@@ -16,6 +16,66 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 6.3: Jadwal ulang semua pengingat saat aplikasi dibuka
+- Yang dibuat/diubah:
+  - `subscription_maintenance_service.dart`: `run()` memanggil `rescheduleAll()` setelah
+    konversi (BR-06) dan roll-forward (BR-03). `rescheduleAll` membaca ulang data, melewati
+    langganan yang ditolak `planFor` (`ArgumentError`), memilih 64 terdekat lewat `planAll`
+    (BR-11), membatalkan ID ≥ 10 di `pendingNotifications()` yang tidak ada di rencana, lalu
+    menjadwalkan rencana. Error plugin per pengingat/pembatalan dicatat dan tidak menghentikan
+    yang lain. Hasil `rescheduleAll`: `(scheduled, skipped, failed)`. Tipe hasil `run()` tetap
+    `(updated, skipped)`, supaya `dailyMaintenanceProvider` dan test 5.3 tidak berubah
+    (menyimpang sedikit dari rencana yang menambah `scheduled`/`failed` ke `run()`).
+  - `lib/utils/serial_task_queue.dart` baru + `reminderScheduleQueueProvider` di
+    `providers.dart`. Parameter wajib `queue` di `SchedulingSubscriptionRepository` dan
+    `SubscriptionMaintenanceService`.
+  - Test: `serial_task_queue_test.dart` baru; grup baru di
+    `subscription_maintenance_service_test.dart` (konversi → slot tagihan, roll-forward, 70 → 64,
+    jadwal basi, data rusak, gagal per ID, `pendingNotifications` gagal, izin tidak ada, dan
+    race add/update/delete yang ditahan dengan `pendingGate`); fake
+    `in_memory_subscription_repository.dart` baru (rutinitas kini membaca `watchAll().first` dua
+    kali); `fake_notification_service.dart` ditambah `failingIds` dan `pendingGate`.
+    `daily_maintenance_provider_test.dart` memakai fake baru dan override notifikasi; harapan
+    `watchAllCount` 1/2 diganti 2/4 (kini 2 bacaan per rutinitas: konversi dan jadwal ulang).
+    `scheduling_subscription_repository_test.dart` hanya ditambah `queue:`.
+    `providers_test.dart`: antrean penghitung membuktikan repository dan service memakai
+    provider antrean yang sama.
+  - `subscription_form_screen_test.dart`: 4 test yang memakai aplikasi penuh kini menunggu
+    rutinitas harian selesai (`_finishDailyMaintenance`) sebelum berinteraksi. Tanpa itu
+    "alur trial" timeout: query Drift di `testWidgets` baru selesai saat `runAsync`, jadi
+    `rescheduleAll` tertahan di antrean dan `update` dari form menunggu di belakangnya. Ini
+    artefak lingkungan test (di aplikasi nyata query selesai dalam milidetik), tetapi
+    menunjukkan efek antrean yang disengaja: simpan bisa menunggu rutinitas yang sedang jalan.
+- Keputusan penting dan alasannya:
+  - Selisih, bukan `cancelAll` (disetujui): `cancelAll` juga menghapus notifikasi yang sudah
+    tampil dan notifikasi uji, serta meninggalkan jeda tanpa jadwal bila proses terputus.
+  - Pemicu tetap saat dibuka + saat tanggal berganti (pilihan B, disetujui). Menjalankan di
+    setiap resume ditolak karena dialog izin iOS memicu resume di tengah simpan form.
+  - Race jadwal (dianalisis pengguna, terverifikasi di kode): tanpa antrean, `rescheduleAll`
+    bisa membatalkan pengingat langganan yang baru disimpan, atau menjadwalkan ulang data lama
+    setelah pengingat dimatikan/dihapus. Diselesaikan dengan `SerialTaskQueue`; snapshot dibaca
+    di dalam antrean. Saat diverifikasi, test race gagal bila repository diberi antrean terpisah.
+  - Batas waktu 5 detik di sisi pemanggil `SchedulingSubscriptionRepository` (disetujui):
+    `add`/`update`/`delete` berhenti menunggu jadwal, mencatat `TimeoutException`, dan tetap
+    mengembalikan data tersimpan. Tugasnya tetap di antrean (urutan aman); `SerialTaskQueue`
+    tidak diubah. Batasan: tugas yang menggantung selamanya memacetkan antrean sampai aplikasi
+    ditutup. Setiap simpan selesai setelah 5 detik tanpa jadwal baru, dan jadwal pulih lewat
+    `rescheduleAll` saat aplikasi dibuka ulang. Test memakai `scheduleTimeout` 50 ms dan
+    `scheduleGate` di fake notifikasi.
+  - Langganan yang dikonversi/di-roll-forward dijadwalkan dua kali (repository lalu
+    `rescheduleAll`); hasil akhirnya sama, biayanya kecil.
+- Risiko yang diketahui (tidak ditangani): race **data** di loop konversi. `run()` menyimpan
+  hasil konversi dari snapshot awal; kalau pengguna mengubah langganan yang sama di jeda itu,
+  isiannya bisa tertimpa. Jendelanya hanya beberapa milidetik saat aplikasi dibuka, dan
+  rutinitas aman diulang (hanya menyimpan yang berubah).
+- Catatan untuk sesi berikutnya:
+  - **6.4:** saat resume, jadwalkan ulang hanya bila izin berubah dari ditolak menjadi
+    diizinkan (`areNotificationsEnabled`), lewat `rescheduleAll` (antrean yang sama). Sampai
+    itu ada, izin yang dinyalakan lewat Settings baru berlaku saat aplikasi dibuka ulang atau
+    tanggal berganti.
+  - 6.2a (`add`/`update`) masih menjadwalkan tanpa batas 64; kelebihannya dirapikan saat
+    aplikasi dibuka berikutnya.
 
 ### 2026-11-17 — Tugas 6.2b: Izin notifikasi hanya diminta sekali
 - Yang dibuat/diubah:

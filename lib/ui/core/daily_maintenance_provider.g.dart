@@ -8,8 +8,8 @@ part of 'daily_maintenance_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Menjalankan rutinitas harian (konversi trial BR-06, roll-forward BR-03)
-/// untuk tanggal [todayProvider].
+/// Menjalankan rutinitas harian (konversi trial BR-06, roll-forward BR-03,
+/// lalu jadwal ulang semua pengingat BR-11) untuk tanggal [todayProvider].
 ///
 /// Dinyalakan oleh `SubscriptionTrackerApp` saat aplikasi dimulai. Karena
 /// provider ini me-`watch` [todayProvider], rutinitas berjalan lagi setiap
@@ -20,8 +20,8 @@ part of 'daily_maintenance_provider.dart';
 @ProviderFor(dailyMaintenance)
 final dailyMaintenanceProvider = DailyMaintenanceProvider._();
 
-/// Menjalankan rutinitas harian (konversi trial BR-06, roll-forward BR-03)
-/// untuk tanggal [todayProvider].
+/// Menjalankan rutinitas harian (konversi trial BR-06, roll-forward BR-03,
+/// lalu jadwal ulang semua pengingat BR-11) untuk tanggal [todayProvider].
 ///
 /// Dinyalakan oleh `SubscriptionTrackerApp` saat aplikasi dimulai. Karena
 /// provider ini me-`watch` [todayProvider], rutinitas berjalan lagi setiap
@@ -39,8 +39,8 @@ final class DailyMaintenanceProvider
     with
         $FutureModifier<({int skipped, int updated})>,
         $FutureProvider<({int skipped, int updated})> {
-  /// Menjalankan rutinitas harian (konversi trial BR-06, roll-forward BR-03)
-  /// untuk tanggal [todayProvider].
+  /// Menjalankan rutinitas harian (konversi trial BR-06, roll-forward BR-03,
+  /// lalu jadwal ulang semua pengingat BR-11) untuk tanggal [todayProvider].
   ///
   /// Dinyalakan oleh `SubscriptionTrackerApp` saat aplikasi dimulai. Karena
   /// provider ini me-`watch` [todayProvider], rutinitas berjalan lagi setiap

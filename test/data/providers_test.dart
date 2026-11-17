@@ -6,6 +6,7 @@ import 'package:subscription_tracker/data/database/app_database.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/data/repositories/local_category_repository.dart';
 import 'package:subscription_tracker/data/repositories/scheduling_subscription_repository.dart';
+import 'package:subscription_tracker/utils/serial_task_queue.dart';
 
 import '../fakes/fake_notification_service.dart';
 import '../fakes/fake_subscription_repository.dart';
@@ -75,10 +76,47 @@ void main() {
     expect(notifications.scheduled.keys, [10]);
   });
 
+  test('repository dan rutinitas harian memakai antrean yang sama', () async {
+    // Tugas 6.3: kalau antreannya berbeda, penjadwalan keduanya bisa saling
+    // menyela. Antrean penghitung membuktikan keduanya lewat provider ini.
+    final queue = _CountingQueue();
+    final scoped = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(notifications),
+        reminderScheduleQueueProvider.overrideWithValue(queue),
+      ],
+    );
+    addTearDown(scoped.dispose);
+    final nextYear = DateTime.now().year + 1;
+
+    await scoped
+        .read(subscriptionRepositoryProvider)
+        .add(
+          testSubscription(nextPaymentDate: DateTime.utc(nextYear, 6, 15))
+              .copyWith(id: () => null),
+        );
+    expect(queue.runs, 1);
+
+    await scoped.read(subscriptionMaintenanceServiceProvider).rescheduleAll();
+    expect(queue.runs, 2);
+  });
+
   test('repository yang sama dipakai ulang (keepAlive)', () {
     final first = container.read(categoryRepositoryProvider);
     final second = container.read(categoryRepositoryProvider);
 
     expect(identical(first, second), isTrue);
   });
+}
+
+/// Antrean yang menghitung tugas yang masuk.
+class _CountingQueue extends SerialTaskQueue {
+  var runs = 0;
+
+  @override
+  Future<T> run<T>(Future<T> Function() task) {
+    runs++;
+    return super.run(task);
+  }
 }

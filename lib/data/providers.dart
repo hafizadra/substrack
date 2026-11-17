@@ -1,6 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../utils/serial_task_queue.dart';
 import 'database/app_database.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/local_category_repository.dart';
@@ -34,6 +35,7 @@ SubscriptionRepository subscriptionRepository(Ref ref) =>
     SchedulingSubscriptionRepository(
       LocalSubscriptionRepository(ref.watch(appDatabaseProvider)),
       ref.watch(notificationServiceProvider),
+      queue: ref.watch(reminderScheduleQueueProvider),
     );
 
 @Riverpod(keepAlive: true)
@@ -42,7 +44,17 @@ CategoryRepository categoryRepository(Ref ref) =>
 
 @Riverpod(keepAlive: true)
 SubscriptionMaintenanceService subscriptionMaintenanceService(Ref ref) =>
-    SubscriptionMaintenanceService(ref.watch(subscriptionRepositoryProvider));
+    SubscriptionMaintenanceService(
+      ref.watch(subscriptionRepositoryProvider),
+      ref.watch(notificationServiceProvider),
+      queue: ref.watch(reminderScheduleQueueProvider),
+    );
+
+/// Antrean bersama penjadwalan pengingat: repository (simpan, ubah, hapus)
+/// dan penjadwalan ulang saat aplikasi dibuka tidak berjalan bersamaan
+/// (tugas 6.3). `keepAlive` agar semua pemakai mendapat antrean yang sama.
+@Riverpod(keepAlive: true)
+SerialTaskQueue reminderScheduleQueue(Ref ref) => SerialTaskQueue();
 
 /// Penjadwal notifikasi pengingat. `keepAlive` agar inisialisasi plugin dan
 /// zona waktu hanya sekali; test mengganti provider ini dengan versi palsu.

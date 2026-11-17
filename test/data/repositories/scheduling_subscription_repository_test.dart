@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -5,6 +7,7 @@ import 'package:subscription_tracker/data/repositories/scheduling_subscription_r
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
+import 'package:subscription_tracker/utils/serial_task_queue.dart';
 
 import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
@@ -27,6 +30,7 @@ void main() {
     repo = SchedulingSubscriptionRepository(
       inner,
       notifications,
+      queue: SerialTaskQueue(),
       clock: () => now,
     );
   });
@@ -259,6 +263,78 @@ void main() {
       await expectLater(repo.delete(1), throwsStateError);
       expect(notifications.cancelledIds, isEmpty);
       expect(notifications.scheduled.keys, [10]);
+    });
+  });
+
+  group('batas waktu menunggu jadwal', () {
+    late SchedulingSubscriptionRepository impatient;
+    late Completer<void> gate;
+
+    setUp(() {
+      impatient = SchedulingSubscriptionRepository(
+        inner,
+        notifications,
+        queue: SerialTaskQueue(),
+        clock: () => now,
+        scheduleTimeout: const Duration(milliseconds: 50),
+      );
+      gate = Completer<void>();
+      notifications.scheduleGate = gate;
+    });
+
+    test(
+      'plugin menggantung: add tetap selesai dengan data tersimpan',
+      () async {
+        final saved = await impatient.add(unsaved(testSubscription()));
+
+        expect(saved.id, 1);
+        expect(inner.added, hasLength(1));
+        expect(notifications.scheduled, isEmpty);
+      },
+    );
+
+    test('tugas yang ditinggal tetap selesai di antrean', () async {
+      await impatient.add(unsaved(testSubscription()));
+
+      gate.complete();
+      await pumpEventQueue();
+
+      expect(notifications.scheduled.keys, [10]);
+    });
+
+    test('tugas berikutnya tetap menunggu tugas yang ditinggal', () async {
+      await impatient.add(unsaved(testSubscription()));
+      await impatient.add(unsaved(testSubscription(name: 'Netflix')));
+      // Langganan 2 belum disentuh: tugasnya masih di belakang tugas 1.
+      expect(notifications.cancelledIds, [10, 11, 12]);
+
+      gate.complete();
+      await pumpEventQueue();
+
+      expect(notifications.scheduled.keys, [10, 20]);
+      expect(
+        notifications.cancelledIds.indexOf(20),
+        greaterThan(notifications.cancelledIds.lastIndexOf(10)),
+      );
+    });
+
+    test('delete tetap selesai walau plugin menggantung', () async {
+      await impatient.add(unsaved(testSubscription()));
+      gate.complete();
+      await pumpEventQueue();
+      final hung = Completer<void>();
+      notifications.scheduleGate = hung;
+      // cancel tidak memakai gate, jadi tahan lewat tugas add yang menggantung.
+      await impatient.add(unsaved(testSubscription(name: 'Netflix')));
+
+      await impatient.delete(1);
+
+      expect(inner.deletedIds, [1]);
+      expect(notifications.scheduled.keys, [10]);
+
+      hung.complete();
+      await pumpEventQueue();
+      expect(notifications.scheduled.keys, [20]);
     });
   });
 }

@@ -13,6 +13,7 @@ import 'package:subscription_tracker/data/repositories/local_subscription_reposi
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
+import 'package:subscription_tracker/ui/core/daily_maintenance_provider.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
@@ -527,6 +528,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _finishDailyMaintenance(tester);
 
     await tester.tap(
       find.descendant(
@@ -579,6 +581,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _finishDailyMaintenance(tester);
 
     await tester.tap(
       find.descendant(
@@ -647,6 +650,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _finishDailyMaintenance(tester);
 
     await tester.tap(
       find.descendant(
@@ -707,6 +711,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _finishDailyMaintenance(tester);
 
     await tester.tap(
       find.descendant(
@@ -759,4 +764,24 @@ void main() {
     expect(updated?.priceIdr, 60000);
     expect(updated?.priceAfterTrialIdr, 60000);
   });
+}
+
+/// Menunggu rutinitas harian aplikasi selesai.
+///
+/// Sejak tugas 6.3 rutinitas memakai antrean jadwal yang sama dengan simpan,
+/// jadi simpan menunggu rutinitas. Query Drift di `testWidgets` baru selesai
+/// saat waktu sungguhan berjalan (`runAsync`), sehingga tanpa langkah ini
+/// rutinitas bisa tertahan dan simpan ikut menunggu.
+Future<void> _finishDailyMaintenance(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(SubscriptionTrackerApp)),
+  );
+  for (var i = 0; container.read(dailyMaintenanceProvider).isLoading; i++) {
+    expect(i, lessThan(100), reason: 'rutinitas harian tidak selesai');
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 1)),
+    );
+    await tester.pump();
+  }
+  expect(container.read(dailyMaintenanceProvider).hasValue, isTrue);
 }

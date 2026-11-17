@@ -72,7 +72,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
     menggagalkan simpan
   - [x] 6.2b `requestPermissionOnce()` (penanda shared_preferences, BR-07), dipanggil form
     ViewModel sebelum menyimpan langganan dengan pengingat
-- [ ] 6.3 Saat aplikasi dibuka: jadwal ulang semua pengingat (BR-11). Konversi trial dan
+- [x] 6.3 Saat aplikasi dibuka: jadwal ulang semua pengingat (BR-11). Konversi trial dan
   roll-forward sudah ada sejak 5.3; tambahkan langkah ini ke `SubscriptionMaintenanceService`
 - [ ] 6.4 Banner izin ditolak di dashboard; pengaturan jarak pengingat bawaan
   - Pilihan: tombol "Aktifkan pengingat tepat waktu" di Pengaturan (Android 14+), memanggil
