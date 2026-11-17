@@ -94,6 +94,7 @@ lib/
 │   │       ├── subscription_list_screen.dart
 │   │       ├── subscription_detail_screen.dart
 │   │       ├── subscription_form_screen.dart
+│   │       ├── trial_period_fields.dart        # kolom tanggal trial + catatan pengingat (BR-06)
 │   │       └── subscription_card.dart
 │   └── settings/
 │       ├── view_models/settings_view_model.dart

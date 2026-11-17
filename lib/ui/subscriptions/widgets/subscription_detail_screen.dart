@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../domain/models/subscription_status.dart';
 import '../../../routing/app_router.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_detail_view_model.dart';
@@ -33,10 +32,7 @@ class SubscriptionDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(loaded?.subscription.name ?? ''),
         actions: [
-          // Disembunyikan untuk TRIAL: form belum punya kolom trial.
-          // Tugas 5.1: tampilkan juga untuk TRIAL.
-          if (loaded != null &&
-              loaded.subscription.status != SubscriptionStatus.trial)
+          if (loaded != null)
             IconButton(
               onPressed: loaded.isDeleting
                   ? null

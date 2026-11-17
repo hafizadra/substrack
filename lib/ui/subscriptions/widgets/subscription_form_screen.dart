@@ -11,6 +11,7 @@ import '../../core/widgets/adaptive_date_picker.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_form_view_model.dart';
 import 'subscription_not_found_view.dart';
+import 'trial_period_fields.dart';
 
 /// Form tambah langganan (US-02), dibuka dari tombol + di daftar, atau form
 /// ubah (US-05 AC1) bila [id] diisi, dibuka dari tombol Ubah di detail.
@@ -70,11 +71,6 @@ class _SubscriptionFormScreenState
       body: form.when(
         data: (form) => switch (form) {
           null => const SubscriptionNotFoundView(),
-          // Tugas 5.1: hapus cabang ini setelah form punya kolom trial.
-          SubscriptionFormState(isTrialLocked: true) => const EmptyView(
-            icon: Icons.edit_off_outlined,
-            title: 'Langganan trial belum bisa diubah',
-          ),
           _ => _buildForm(form, viewModel),
         },
         error: (_, _) => ErrorView(
@@ -106,12 +102,27 @@ class _SubscriptionFormScreenState
             textInputAction: TextInputAction.next,
             validator: validateSubscriptionName,
           ),
-          gap,
+          // US-12 AC1. Di mode ubah terkunci mengikuti status asli: ACTIVE ↔
+          // TRIAL tidak diganti lewat form.
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Free trial'),
+            subtitle: Text(
+              form.isEditing
+                  ? 'Tidak bisa diganti saat mengubah'
+                  : 'Catat trial dan harga setelah trial',
+            ),
+            value: form.isTrial,
+            onChanged: form.isEditing ? null : viewModel.setTrial,
+          ),
           TextFormField(
             controller: _priceController,
             // "Rp" tetap di dalam field; parseIdr menolak awalan "Rp".
-            decoration: const InputDecoration(
-              labelText: 'Biaya per siklus',
+            // Untuk trial, harga ini juga disimpan sebagai priceIdr (BR-06).
+            decoration: InputDecoration(
+              labelText: form.isTrial
+                  ? 'Harga setelah trial'
+                  : 'Biaya per siklus',
               prefixText: 'Rp',
               hintText: '54.990',
             ),
@@ -120,7 +131,14 @@ class _SubscriptionFormScreenState
             inputFormatters: const [ThousandsSeparatorInputFormatter()],
             validator: validateIdr,
           ),
-          // Tugas 5.1: toggle "Free trial" dan kolom trial masuk di sini.
+          if (form.isTrial) ...[
+            gap,
+            TrialPeriodFields(
+              form: form,
+              onStartChanged: viewModel.setTrialStartDate,
+              onEndChanged: viewModel.setTrialEndDate,
+            ),
+          ],
           gap,
           DropdownButtonFormField<BillingPeriod>(
             initialValue: form.billingPeriod,
@@ -133,14 +151,17 @@ class _SubscriptionFormScreenState
               if (period != null) viewModel.setBillingPeriod(period);
             },
           ),
-          gap,
-          _PaymentDateField(
-            value: form.nextPaymentDate,
-            firstDate: form.firstPaymentDate,
-            lastDate: form.lastPaymentDate,
-            needsRepick: form.paymentDateNeedsRepick,
-            onChanged: viewModel.setNextPaymentDate,
-          ),
+          // Trial: tanggal tagihan diturunkan dari tanggal berakhir (BR-06).
+          if (!form.isTrial) ...[
+            gap,
+            _PaymentDateField(
+              value: form.nextPaymentDate,
+              firstDate: form.firstPaymentDate,
+              lastDate: form.lastPaymentDate,
+              needsRepick: form.paymentDateNeedsRepick,
+              onChanged: viewModel.setNextPaymentDate,
+            ),
+          ],
           gap,
           DropdownButtonFormField<int?>(
             initialValue: form.categoryId,
@@ -159,21 +180,28 @@ class _SubscriptionFormScreenState
             onChanged: viewModel.setCategory,
           ),
           gap,
-          DropdownButtonFormField<int?>(
-            // Ikut berubah saat siklus diganti (misalnya 7 → 3 untuk mingguan).
-            initialValue: form.reminderDaysBefore,
-            decoration: InputDecoration(
-              labelText: 'Pengingat',
-              helperText: form.billingPeriod == BillingPeriod.weekly
-                  ? 'Siklus mingguan: paling lama 3 hari sebelum'
-                  : null,
+          // BR-06: pengingat trial selalu aktif, jadi dijelaskan, bukan dipilih.
+          if (form.isTrial)
+            TrialReminderNote(reminderDaysBefore: form.reminderDaysBefore)
+          else
+            DropdownButtonFormField<int?>(
+              // Ikut berubah saat siklus diganti (misalnya 7 → 3 untuk mingguan).
+              initialValue: form.reminderDaysBefore,
+              decoration: InputDecoration(
+                labelText: 'Pengingat',
+                helperText: form.billingPeriod == BillingPeriod.weekly
+                    ? 'Siklus mingguan: paling lama 3 hari sebelum'
+                    : null,
+              ),
+              items: [
+                for (final days in form.reminderOptions)
+                  DropdownMenuItem(
+                    value: days,
+                    child: Text(reminderLabel(days)),
+                  ),
+              ],
+              onChanged: viewModel.setReminderDays,
             ),
-            items: [
-              for (final days in form.reminderOptions)
-                DropdownMenuItem(value: days, child: Text(reminderLabel(days))),
-            ],
-            onChanged: viewModel.setReminderDays,
-          ),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: form.isSaving ? null : () => _save(viewModel),

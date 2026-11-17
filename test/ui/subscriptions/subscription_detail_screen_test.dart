@@ -150,10 +150,9 @@ void main() {
       expect(find.text('form ubah 1'), findsOneWidget);
     });
 
-    // BR-06: TRIAL belum bisa diubah sampai tugas 5.1.
-    testWidgets('tombol Ubah tidak ada untuk TRIAL dan id tidak ditemukan', (
-      tester,
-    ) async {
+    // BR-06: TRIAL bisa diubah sejak tugas 5.1.
+    testWidgets('tombol Ubah ada untuk TRIAL, tidak ada bila id tidak '
+        'ditemukan', (tester) async {
       await pumpDetail(tester);
       repo.emit([
         testSubscription(
@@ -164,7 +163,7 @@ void main() {
         ),
       ]);
       await tester.pump();
-      expect(find.byTooltip('Ubah'), findsNothing);
+      expect(find.byTooltip('Ubah'), findsOneWidget);
       expect(find.byTooltip('Hapus'), findsOneWidget);
 
       repo.emit([]);

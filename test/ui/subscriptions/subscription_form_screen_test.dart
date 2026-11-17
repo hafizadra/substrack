@@ -322,11 +322,15 @@ void main() {
         expect(find.text('Simpan'), findsNothing);
       });
 
-      // BR-06: TRIAL belum bisa diubah sampai tugas 5.1 (lewat deep link).
-      testWidgets('TRIAL: pesan belum bisa diubah tanpa form', (tester) async {
+      // BR-06: form ubah TRIAL (juga lewat deep link) berisi kolom trial
+      // dengan toggle terkunci. Simpannya diuji di alur penuh di bawah.
+      testWidgets('TRIAL: kolom trial terisi dan toggle terkunci', (
+        tester,
+      ) async {
         repo.stored.add(
           testSubscription(
             status: SubscriptionStatus.trial,
+            nextPaymentDate: DateTime.utc(2026, 11, 24),
             trialStartDate: DateTime.utc(2026, 11, 10),
             trialEndDate: DateTime.utc(2026, 11, 24),
             priceAfterTrialIdr: 54990,
@@ -334,8 +338,13 @@ void main() {
         );
         await pumpForm(tester, id: 1);
 
-        expect(find.text('Langganan trial belum bisa diubah'), findsOneWidget);
-        expect(find.text('Simpan'), findsNothing);
+        expect(_textOf(tester, 'Harga setelah trial'), '54.990');
+        expect(find.text('10 Nov 2026'), findsOneWidget);
+        expect(find.text('24 Nov 2026'), findsOneWidget);
+        expect(find.text('Ditagih berikutnya pada'), findsNothing);
+        final toggle = tester.widget<Switch>(find.byType(Switch));
+        expect(toggle.value, isTrue);
+        expect(toggle.onChanged, isNull);
       });
 
       testWidgets('pesan gagal bila update gagal', (tester) async {
@@ -349,6 +358,84 @@ void main() {
 
         expect(find.text('Gagal menyimpan. Coba lagi.'), findsOneWidget);
         expect(find.byType(SubscriptionFormScreen), findsOneWidget);
+      });
+    });
+
+    group('free trial (US-12)', () {
+      Future<void> turnOnTrial(WidgetTester tester) async {
+        await tester.tap(find.text('Free trial'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('toggle mengganti kolom biaya, tanggal, dan pengingat', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+        expect(find.text('Ditagih berikutnya pada'), findsOneWidget);
+        expect(find.text('Trial berakhir'), findsNothing);
+
+        await turnOnTrial(tester);
+
+        expect(_field('Harga setelah trial'), findsOneWidget);
+        expect(find.text('Biaya per siklus'), findsNothing);
+        expect(find.text('Trial mulai'), findsOneWidget);
+        // BR-06: tanggal mulai bawaan hari ini.
+        expect(find.text('17 Nov 2026'), findsOneWidget);
+        expect(find.text('Trial berakhir'), findsOneWidget);
+        expect(
+          find.text(
+            'Hari terakhir sebelum tertagih, paling lambat 17 Nov 2027.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Ditagih berikutnya pada'), findsNothing);
+        // BR-06: pengingat trial dijelaskan, tidak dipilih.
+        expect(find.text('3 hari sebelum'), findsNothing);
+        expect(
+          find.textContaining('Otomatis 2 hari sebelum dan pada hari terakhir'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('pengingat tagihan: 3 hari sebelum.'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('tanggal berakhir wajib dipilih', (tester) async {
+        await pumpForm(tester);
+        await turnOnTrial(tester);
+        await tester.enterText(_field('Nama langganan'), 'Netflix');
+        await tester.enterText(_field('Harga setelah trial'), '54990');
+
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Tanggal wajib dipilih'), findsOneWidget);
+        expect(repo.added, isEmpty);
+      });
+
+      // US-12 AC5: dari mode ubah, tanggal lama memperlebar rentang.
+      testWidgets('tanggal berakhir sebelum tanggal mulai ditolak', (
+        tester,
+      ) async {
+        repo.stored.add(
+          testSubscription(
+            status: SubscriptionStatus.trial,
+            trialStartDate: DateTime.utc(2026, 11, 10),
+            trialEndDate: DateTime.utc(2026, 11, 5),
+            priceAfterTrialIdr: 54990,
+          ),
+        );
+        await pumpForm(tester, id: 1);
+
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Tanggal berakhir tidak boleh sebelum tanggal mulai'),
+          findsOneWidget,
+        );
+        expect(repo.updated, isEmpty);
       });
     });
 
@@ -536,5 +623,80 @@ void main() {
     expect(rows?.map((row) => (row.name, row.priceIdr, row.billingDay)), [
       ('Spotify Family', 86990, 20),
     ]);
+  });
+
+  // US-12 AC1, BR-06 dengan router asli dan database in-memory: tambah
+  // TRIAL dari daftar, lalu ubah lewat tombol Ubah di detail.
+  testWidgets('alur trial: tambah → detail → Ubah → simpan', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          todayProvider.overrideWithValue(_today),
+        ],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Langganan'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tambah langganan'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Free trial'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('Nama langganan'), 'Netflix');
+    await tester.enterText(_field('Harga setelah trial'), '54990');
+    // Kolom kedua = tanggal berakhir; date picker terbuka di hari ini.
+    await tester.tap(find.byIcon(Icons.event_outlined).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OKE'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionFormScreen), findsNothing);
+    expect(find.text('Rp54.990 / bulan setelah trial'), findsOneWidget);
+    final added = await tester.runAsync(
+      () => db.select(db.subscriptions).getSingle(),
+    );
+    expect(added?.status, SubscriptionStatus.trial);
+    expect(added?.priceIdr, 54990);
+    expect(added?.priceAfterTrialIdr, 54990);
+    expect(added?.trialStartDate, '2026-11-17');
+    expect(added?.trialEndDate, '2026-11-17');
+    expect(added?.nextPaymentDate, '2026-11-17');
+
+    await tester.tap(find.byType(SubscriptionCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ubah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('Harga setelah trial'), '60000');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionFormScreen), findsNothing);
+    expect(find.text('Rp60.000 / bulan setelah trial'), findsOneWidget);
+    final updated = await tester.runAsync(
+      () => db.select(db.subscriptions).getSingle(),
+    );
+    expect(updated?.status, SubscriptionStatus.trial);
+    expect(updated?.priceIdr, 60000);
+    expect(updated?.priceAfterTrialIdr, 60000);
   });
 }

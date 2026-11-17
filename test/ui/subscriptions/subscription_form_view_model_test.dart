@@ -368,7 +368,7 @@ void main() {
       expect(state.nextPaymentDate, DateTime.utc(2026, 12, 20));
       expect(state.categoryId, 2);
       expect(state.reminderDaysBefore, 7);
-      expect(state.isTrialLocked, isFalse);
+      expect(state.isTrial, isFalse);
     });
 
     test('mode tambah: isian awal kosong', () async {
@@ -477,22 +477,6 @@ void main() {
 
       expect(saved, isFalse);
       expect(form(5).isSaving, isFalse);
-    });
-
-    // BR-06: layar masih menutup form ubah TRIAL sampai 5.1b; perilaku
-    // simpannya diuji di grup free trial.
-    test('TRIAL masih ditandai isTrialLocked untuk layar', () async {
-      repo.stored.add(
-        testSubscription(
-          id: 8,
-          status: SubscriptionStatus.trial,
-          trialStartDate: DateTime.utc(2026, 11, 10),
-          trialEndDate: DateTime.utc(2026, 11, 24),
-          priceAfterTrialIdr: 54990,
-        ),
-      );
-
-      expect((await loaded(8)).isTrialLocked, isTrue);
     });
   });
 

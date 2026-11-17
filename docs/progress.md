@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 4 — Dashboard (selesai)
-- Tugas berikutnya: 5.1
+- Fase: 5 — Free trial
+- Tugas berikutnya: 5.2
 - Blocker: —
 
 ## Log
@@ -16,6 +16,46 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 5.1: Toggle "Free trial" di form (US-12)
+- Yang dibuat/diubah: dua commit di branch `feat/5.1-free-trial-form`.
+  - 5.1a: `subscription_form_view_model.dart` — `SubscriptionFormState` diberi `isTrial`,
+    `trialStartDate`, `trialEndDate`, getter rentang (`first/lastTrialStartDate`,
+    `first/lastTrialEndDate`) dan `isTrialPeriodValid`; method `setTrial`,
+    `setTrialStartDate`, `setTrialEndDate`; `_trialSubscription` untuk tambah dan ubah TRIAL;
+    `docs/requirements.md` BR-06 mencatat rentang tanggal dan keputusan di bawah.
+  - 5.1b: baru `trial_period_fields.dart` (`TrialPeriodFields`, `TrialReminderNote`);
+    `subscription_form_screen.dart` — `SwitchListTile.adaptive` "Free trial", label
+    "Harga setelah trial", kolom tanggal tagihan dan dropdown pengingat disembunyikan untuk
+    trial; tombol Ubah di detail tampil untuk TRIAL; `isTrialLocked` dan pesan "Langganan
+    trial belum bisa diubah" dihapus.
+  - Test: 14 test ViewModel trial, 4 widget test form, 1 test alur penuh (tambah TRIAL →
+    detail → Ubah → simpan, database in-memory).
+- Keputusan penting dan alasannya (semua disetujui):
+  - Simpan TRIAL: `priceIdr` = `priceAfterTrialIdr` (keputusan 2.2); `nextPaymentDate` =
+    `trialEndDate` dan anchor dari `anchorOf(trialEndDate, siklus)`, supaya konversi 5.3 dan
+    roll-forward mulai dari tanggal itu. BR-13 tidak berlaku untuk TRIAL.
+  - Rentang: mulai hari ini − 1 tahun s.d. hari ini (bawaan hari ini); berakhir hari ini s.d.
+    hari ini + 1 tahun (dipotong ke akhir bulan, 29 Feb → 28 Feb). Mode ubah diperlebar oleh
+    tanggal lama (pola 3.3c). Hari ini − 1 tahun dihitung di state form, bukan di
+    `lib/domain/logic/`, karena rencana tidak menyentuh domain.
+  - Toggle terkunci di mode ubah: ACTIVE ↔ TRIAL tidak diganti lewat form (itu 5.2, 5.3, R2.3).
+  - Pengingat trial H-2/H-0 dijelaskan dengan teks (keputusan 1.4); `reminderDaysBefore`
+    tetap disimpan (bawaan 3) untuk pengingat tagihan setelah konversi.
+  - US-12 AC5: di mode tambah date picker sudah mencegah tanggal berakhir < tanggal mulai;
+    pesan "Tanggal berakhir tidak boleh sebelum tanggal mulai" tetap ada dan muncul di mode
+    ubah bila tanggal lama bertentangan. ViewModel juga menolaknya lewat
+    `TrialResolver.isValidTrialPeriod`.
+  - Test lama yang diganti karena perilakunya sengaja dibuka: "TRIAL terkunci dan tidak bisa
+    disimpan" (dihapus; diganti grup free trial), "TRIAL: pesan belum bisa diubah tanpa form"
+    (jadi "kolom trial terisi dan toggle terkunci"), "tombol Ubah tidak ada untuk TRIAL…"
+    (bagian TRIAL dibalik, bagian id tidak ditemukan tetap).
+  - Simpan sukses di widget test memakai alur penuh dengan router asli, karena `pumpForm`
+    tidak punya GoRouter untuk `context.pop()` (sama dengan test simpan lama).
+- Catatan untuk sesi berikutnya:
+  - 5.2: label "X hari lagi" untuk trial sudah ada di kartu (3.1); tinggal detail dan tombol
+    batal trial (`TrialResolver.cancel`).
+  - `subscription_form_screen.dart` kini 303 baris; `_buildForm` bisa dipecah bila bertambah.
 
 ### 2026-11-17 — Roadmap: US-08 diprioritaskan di rilis 2
 - Yang dibuat/diubah: `docs/roadmap.md` bagian Rilis 2 — US-08 (tagihan 30 hari ke depan)

@@ -154,11 +154,6 @@ class SubscriptionFormState {
   bool isPaymentDateAllowed(DateTime date) =>
       !date.isBefore(firstPaymentDate) && !date.isAfter(lastPaymentDate);
 
-  /// Layar belum menampilkan kolom trial, jadi form ubah TRIAL masih
-  /// ditutup di layar (deep link); ViewModel sudah bisa menyimpannya.
-  // Tugas 5.1b: hapus bersama cabangnya di layar setelah kolom trial ada.
-  bool get isTrialLocked => original?.status == SubscriptionStatus.trial;
-
   /// Isi awal kolom nama; kosong di mode tambah.
   String get initialName => original?.name ?? '';
 
