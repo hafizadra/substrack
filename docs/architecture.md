@@ -6,8 +6,8 @@ https://docs.flutter.dev/app-architecture/guide
 ## 1. Gambaran
 
 ```text
-View (widget) ──► ViewModel (Riverpod AsyncNotifier) ──► Repository (interface)
-                                                          │
+View (widget) ──► ViewModel (AsyncNotifier/StreamNotifier) ──► Repository (interface)
+                                                                │
                                        tahap 1: LocalSubscriptionRepository ──► Drift (SQLite)
                                        tahap 2: SyncedSubscriptionRepository ──► Dio → Spring Boot
                                                                                  └► Drift (cache)
@@ -18,6 +18,12 @@ Repository ──► NotificationService ──► flutter_local_notifications
 
 - **View** hanya menampilkan state dan meneruskan aksi pengguna ke ViewModel.
 - **ViewModel** menyimpan state layar (`AsyncValue`: loading, error, data) dan memanggil repository.
+  `AsyncNotifier` untuk data yang dimuat sekali (`build()` mengembalikan `Future`);
+  `StreamNotifier` untuk data yang terus berubah dari `watchAll()` (`build()` mengembalikan
+  `Stream`), sehingga layar diperbarui otomatis saat data berubah. ViewModel menyiapkan teks
+  tampilan (contoh `SubscriptionListItem`), jadi widget hanya menampilkan.
+- **"Hari ini"** dibaca dari `todayProvider`, bukan `DateTime.now()` di widget atau ViewModel,
+  supaya test bisa memakai tanggal tetap lewat override.
 - **Repository** satu-satunya pintu data. Setelah menyimpan/mengubah/menghapus langganan, ia
   memakai `ReminderPlanner` (menghitung waktu) dan `NotificationService` (menjadwalkan)
   untuk memperbarui notifikasi langganan itu.
@@ -66,13 +72,18 @@ lib/
 ├── ui/
 │   ├── core/
 │   │   ├── themes/app_theme.dart
-│   │   └── widgets/                  # tombol, kartu, empty/error/loading view, banner izin
+│   │   ├── today_provider.dart       # todayProvider: tanggal hari ini tanpa jam (bisa di-override di test)
+│   │   ├── display_labels.dart       # label Indonesia untuk BillingPeriod dan SubscriptionStatus
+│   │   └── widgets/
+│   │       ├── app_shell.dart        # kerangka 3 tab + NavigationBar
+│   │       ├── state_views.dart      # LoadingView (adaptif), ErrorView, EmptyView
+│   │       └── ...                   # nanti: date picker adaptif (3.2), banner izin (6.4)
 │   ├── dashboard/
 │   │   ├── view_models/dashboard_view_model.dart
 │   │   └── widgets/dashboard_screen.dart
 │   ├── subscriptions/
 │   │   ├── view_models/
-│   │   │   ├── subscription_list_view_model.dart
+│   │   │   ├── subscription_list_view_model.dart   # StreamNotifier + SubscriptionListItem
 │   │   │   ├── subscription_detail_view_model.dart
 │   │   │   └── subscription_form_view_model.dart
 │   │   └── widgets/
@@ -88,10 +99,23 @@ lib/
     └── date_format.dart              # BR-12
 
 test/                                 # mencerminkan lib/
+├── fakes/                            # repository palsu + data contoh, dipakai ulang antar-test
+│   └── fake_subscription_repository.dart  # watchAll dari StreamController; testSubscription()
 ├── domain/logic/                     # unit test semua BR
 ├── data/repositories/                # Drift in-memory
-└── ui/                               # widget test layar penting
+└── ui/                               # unit test ViewModel + widget test layar penting
 ```
+
+Override provider di test:
+
+- Widget test satu layar: ganti repository dengan versi palsu
+  (`subscriptionRepositoryProvider.overrideWithValue(FakeSubscriptionRepository())`) dan
+  tanggal dengan `todayProvider.overrideWithValue(...)`; matikan retry otomatis Riverpod
+  dengan `ProviderScope(retry: (_, _) => null)`.
+- Test aplikasi penuh yang membuka layar berisi data (contoh `app_shell_test.dart`): ganti
+  `appDatabaseProvider` dengan
+  `AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true))`,
+  karena database asli butuh plugin platform yang tidak ada di `flutter test`.
 
 Kapan menambah lapisan: use case (`domain/use_cases/`) hanya dibuat bila sebuah logika
 menggabungkan beberapa repository atau dipakai banyak ViewModel. Tahap 1 tidak membutuhkannya.
