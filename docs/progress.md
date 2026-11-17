@@ -56,6 +56,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
     belakangan lewat Settings tetap mendapat pengingat.
   - Untuk mengulang uji BR-07 dari awal: hapus aplikasi dari simulator/HP (izin iOS dan
     penanda shared_preferences ikut terhapus).
+- Uji manual (iOS Simulator, oleh pengguna, 2026-11-17): skenario A, B, dan C BR-07 lulus.
+  Setelah dialog izin dijawab, form tertutup normal dan data tersimpan sesuai isian.
 
 ### 2026-11-17 — Tugas 6.2a: Jadwalkan dan batalkan pengingat saat data berubah
 - Yang dibuat/diubah:
