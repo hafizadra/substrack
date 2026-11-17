@@ -17,6 +17,16 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-17 — Perbaikan: susun ulang kartu total dashboard
+- Yang dibuat/diubah: `dashboard_totals_card.dart` — angka utama "Rata-rata per bulan" (besar),
+  di bawahnya "setara <total tahunan> per tahun" dan "Dari langganan yang aktif saat ini";
+  `dashboard_screen_test.dart` disesuaikan dengan teks baru (isi pengecekan TC-08 dan Rp0 tetap).
+- Keputusan penting dan alasannya: total bulanan adalah hasil bagi total tahunan ÷ 12 (BR-01),
+  jadi disebut "rata-rata"; total tahunan menjadi keterangan.
+- Catatan untuk sesi berikutnya:
+  - **US-08 (rilis 2):** kartu "Akan ditagih 30 hari ke depan" ditempatkan **paling atas** di
+    dashboard, di atas kartu total.
+
 ### 2026-11-17 — Tugas 4.2: Ringkasan dashboard (jumlah aktif, trial terdekat)
 - Yang dibuat/diubah: `dashboard_view_model.dart` (`NearestTrial` baru; `DashboardSummary`
   diberi `activeCount`, `nearestTrial`, dan parameter `today`; ViewModel membaca

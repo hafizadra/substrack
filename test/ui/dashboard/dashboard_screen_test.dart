@@ -61,8 +61,10 @@ void main() {
     ]);
     await tester.pump();
 
+    expect(find.text('Rata-rata per bulan'), findsOneWidget);
     expect(find.text('Rp200.000'), findsOneWidget);
-    expect(find.text('Rp2.400.000'), findsOneWidget);
+    expect(find.text('setara Rp2.400.000 per tahun'), findsOneWidget);
+    expect(find.text('Dari langganan yang aktif saat ini'), findsOneWidget);
     expect(find.text('Belum ada langganan'), findsNothing);
   });
 
@@ -88,7 +90,8 @@ void main() {
     repo.emit([testSubscription(status: SubscriptionStatus.paused)]);
     await tester.pump();
 
-    expect(find.text('Rp0'), findsNWidgets(2));
+    expect(find.text('Rp0'), findsOneWidget);
+    expect(find.text('setara Rp0 per tahun'), findsOneWidget);
     expect(find.text('Belum ada langganan'), findsNothing);
   });
 
@@ -98,7 +101,8 @@ void main() {
     repo.emit([]);
     await tester.pump();
 
-    expect(find.text('Rp0'), findsNWidgets(2));
+    expect(find.text('Rp0'), findsOneWidget);
+    expect(find.text('setara Rp0 per tahun'), findsOneWidget);
     expect(find.text('Belum ada langganan'), findsOneWidget);
     expect(
       find.widgetWithText(FilledButton, 'Tambah langganan'),

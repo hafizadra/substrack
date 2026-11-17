@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Kartu total pengeluaran bulanan dan tahunan (US-07).
+/// Kartu total pengeluaran (US-07): rata-rata per bulan sebagai angka
+/// utama, total tahunan sebagai keterangan.
 class DashboardTotalsCard extends StatelessWidget {
   const DashboardTotalsCard({
     super.key,
@@ -27,7 +28,7 @@ class DashboardTotalsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Total per bulan',
+              'Rata-rata per bulan',
               style: theme.textTheme.titleSmall?.copyWith(
                 color: colors.onPrimaryContainer,
               ),
@@ -40,17 +41,17 @@ class DashboardTotalsCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 4),
             Text(
-              'Total per tahun',
-              style: theme.textTheme.titleSmall?.copyWith(
+              'setara $annualLabel per tahun',
+              style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onPrimaryContainer,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Text(
-              annualLabel,
-              style: theme.textTheme.titleLarge?.copyWith(
+              'Dari langganan yang aktif saat ini',
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onPrimaryContainer,
               ),
             ),
