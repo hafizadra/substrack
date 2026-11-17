@@ -13,7 +13,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 ## Fase 1 — Logika domain (Dart murni + unit test)
 
-- [ ] 1.1 Enum `BillingPeriod`, `SubscriptionStatus`; model `Subscription`, `Category` (immutable, copyWith)
+- [x] 1.1 Enum `BillingPeriod`, `SubscriptionStatus`; model `Subscription`, `Category` (immutable, copyWith)
 - [ ] 1.2 `CostCalculator` + test — BR-01, BR-02 (termasuk contoh TC-08 dan mingguan)
 - [ ] 1.3 `BillingDateCalculator` + test — BR-03 (31 Jan → 28 Feb → 31 Mar; kabisat; mingguan; tahunan 29 Feb)
 - [ ] 1.4 `ReminderPlanner` + test — BR-04, BR-05, BR-11 (batas hari per siklus, waktu sudah lewat, urutan terdekat)

@@ -226,6 +226,5 @@ Detail acceptance criteria ada di AFL 1 dan disalin ke sini saat rilisnya dikerj
 
 ## 7. Pertanyaan terbuka
 
-1. Siklus QUARTERLY ditambahkan (ada di versi web, tidak di AFL 1). Pertahankan atau hapus?
-2. Rumus total tahunan BR-01 sedikit berbeda dari AC2 US-07 di AFL 1 (yang memakai bulanan × 12). Revisi AFL 1 atau ikuti AFL 1?
-3. Apakah demo akhir mata kuliah mewajibkan login/backend? Menentukan apakah tahap 2 masuk sebelum pengumpulan.
+1. Rumus total tahunan BR-01 sedikit berbeda dari AC2 US-07 di AFL 1 (yang memakai bulanan × 12). Revisi AFL 1 atau ikuti AFL 1?
+2. Apakah demo akhir mata kuliah mewajibkan login/backend? Menentukan apakah tahap 2 masuk sebelum pengumpulan.

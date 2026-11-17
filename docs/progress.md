@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 1 — Logika domain
-- Tugas berikutnya: 1.1
+- Tugas berikutnya: 1.2
 - Blocker: —
 
 ## Log
@@ -16,6 +16,27 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 1.1: enum dan model domain
+- Yang dibuat/diubah: `lib/domain/models/billing_period.dart`, `subscription_status.dart`
+  (enum), `category.dart`, `subscription.dart` (immutable, `copyWith`, `==`, `hashCode`,
+  `toString`); `lib/domain/date_only.dart` (`dateOnly`, `isDateOnly`); test di
+  `test/domain/date_only_test.dart` dan `test/domain/models/`. `.gitkeep` di
+  `lib/domain/models/` dihapus. Pertanyaan terbuka no. 1 di requirements.md dihapus.
+- Keputusan penting dan alasannya:
+  - **QUARTERLY dipertahankan** (disetujui) sesuai BR-01 dan architecture.md.
+  - Tanggal tanpa jam di domain = `DateTime.utc(y, m, d)` (disetujui), bebas DST. Buat dengan
+    `dateOnly(...)`; constructor `Subscription` meng-assert `nextPaymentDate`,
+    `statusChangedAt`, `trialStartDate`, `trialEndDate` lolos `isDateOnly`. `createdAt` dan
+    `updatedAt` tetap waktu biasa. Karena assert memanggil fungsi, constructor `Subscription`
+    tidak bisa `const` (`Category` tetap `const`).
+  - `copyWith` untuk field nullable memakai parameter fungsi `T? Function()?` (disetujui):
+    `copyWith(reminderDaysBefore: () => null)` mengosongkan; salah tipe ditangkap analyzer.
+  - Belum dimasukkan: `remoteId` (tahap 2), model `CatalogService` (rilis 2), validasi nilai
+    (BR-08, tugas 3.2), konversi enum ↔ teks DB (tugas 2.1/2.2).
+- Catatan untuk sesi berikutnya: "hari ini" di kalkulator 1.3–1.5 sebaiknya diterima sebagai
+  parameter (`dateOnly(DateTime.now())` dipanggil pemanggil) agar test deterministik.
+  Repository (2.2) mengubah `DateTime.utc` ↔ teks `YYYY-MM-DD`.
 
 ### 2026-11-16 — Keputusan: aturan UI adaptif
 - Yang dibuat/diubah: `AGENTS.md` bagian "Aturan arsitektur" ditambah aturan UI adaptif.
