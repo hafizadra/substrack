@@ -76,6 +76,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
     tanggal berganti.
   - 6.2a (`add`/`update`) masih menjadwalkan tanpa batas 64; kelebihannya dirapikan saat
     aplikasi dibuka berikutnya.
+- Uji manual (iOS Simulator, oleh pengguna, 2026-11-17): lulus. Form langsung tertutup tanpa
+  jeda setelah simpan, dan jadwalnya muncul di "Lihat notifikasi terjadwal".
 
 ### 2026-11-17 — Tugas 6.2b: Izin notifikasi hanya diminta sekali
 - Yang dibuat/diubah:
