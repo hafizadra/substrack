@@ -1,13 +1,33 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/app.dart';
+import 'package:subscription_tracker/data/database/app_database.dart';
+import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_screen.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_list_screen.dart';
 
 Future<void> _pumpApp(WidgetTester tester) async {
-  await tester.pumpWidget(const ProviderScope(child: SubscriptionTrackerApp()));
+  // Tab Langganan membaca database. Database asli butuh plugin platform yang
+  // tidak ada di `flutter test`, jadi dipakai database in-memory.
+  // closeStreamsSynchronously: stream Drift ditutup tanpa timer tertunda.
+  final db = AppDatabase(
+    DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ),
+  );
+  addTearDown(db.close);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      child: const SubscriptionTrackerApp(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

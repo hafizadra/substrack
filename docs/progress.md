@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 3 — Layar langganan
-- Tugas berikutnya: 3.1
+- Tugas berikutnya: 3.2
 - Blocker: —
 
 ## Log
@@ -16,6 +16,47 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 3.1: Daftar langganan
+- Yang dibuat/diubah: `lib/ui/subscriptions/view_models/subscription_list_view_model.dart`
+  (+ `.g.dart`: `SubscriptionListItem`, `SubscriptionListViewModel`),
+  `lib/ui/subscriptions/widgets/subscription_list_screen.dart`, `subscription_card.dart`,
+  `lib/ui/core/today_provider.dart` (+ `.g.dart`), `lib/ui/core/display_labels.dart`
+  (label siklus/status), `lib/ui/core/widgets/state_views.dart` (`LoadingView`, `ErrorView`,
+  `EmptyView`). Test: `test/fakes/fake_subscription_repository.dart` (repository palsu +
+  `testSubscription`), `test/ui/subscriptions/subscription_list_view_model_test.dart`,
+  `subscription_list_screen_test.dart`, `test/ui/core/today_provider_test.dart`;
+  `test/ui/app_shell_test.dart` diberi override database. AGENTS.md: ViewModel boleh
+  `StreamNotifier`. `.gitkeep` di `view_models/` dihapus.
+- Keputusan penting dan alasannya:
+  - (A) ViewModel = `StreamNotifier` (`build()` mengembalikan `watchAll()` yang di-map), jadi
+    daftar berubah otomatis saat data berubah (disetujui; AGENTS.md diperbarui).
+  - (B) TRIAL: chip "Trial" dari `status == trial`; sisa hari dihitung ke `trialEndDate`;
+    harga = `priceAfterTrialIdr` + "setelah trial". TRIAL tanpa `trialEndDate`/`priceAfterTrialIdr`
+    melempar `ArgumentError`, sehingga seluruh daftar tampil error (data rusak tidak disembunyikan).
+  - PAUSED "Dijeda", CANCELLED "Dibatalkan", EXPIRED "Berakhir": chip tanpa hitungan hari, teks
+    diredupkan lewat warna (bukan Opacity, NFR-04). ACTIVE tanpa chip: "3 hari lagi · 20 Nov 2026".
+  - (C) FAB "Tambah langganan" sementara menampilkan SnackBar "Form tambah belum tersedia".
+  - `todayProvider` di `lib/ui/core/` (dipakai juga oleh dashboard, detail, form trial).
+    Label dihitung di ViewModel (`SubscriptionListItem.from`), kartu hanya menampilkan.
+  - Urutan daftar = urutan repository (`nextPaymentDate`, `id`); belum ada filter (US-06).
+- Catatan untuk sesi berikutnya:
+  - **Keterbatasan tengah malam:** `todayProvider` dihitung sekali selama provider hidup. Bila
+    aplikasi terbuka melewati tengah malam, label sisa hari tidak berganti sampai ViewModel
+    dibangun ulang. Rencana: `ref.invalidate(todayProvider)` saat aplikasi kembali ke depan
+    (lifecycle resume), bersama 6.3 atau 7.1.
+  - 3.2: ganti isi `_openAddForm` di `subscription_list_screen.dart` dengan
+    `context.push('/subscriptions/new')`; pakai `display_labels.dart` untuk pilihan siklus.
+  - Widget test yang membuka tab Langganan lewat aplikasi penuh wajib meng-override
+    `appDatabaseProvider` (lihat `app_shell_test.dart`, pakai
+    `DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true)`). Tanpa itu
+    database asli tidak pernah terbuka dan `pumpAndSettle` time out. `smoke_test` belum perlu
+    karena hanya membuka Dashboard (branch go_router dibangun saat dibuka); **4.1 akan butuh**.
+  - Widget test dengan repository palsu: pakai `ProviderScope(retry: (_, _) => null)` supaya
+    retry otomatis Riverpod 3 tidak meninggalkan timer, dan `pump()` (bukan `pumpAndSettle()`)
+    selama spinner loading tampil.
+  - `docs/architecture.md` bagian 2 belum mencantumkan `today_provider.dart`,
+    `display_labels.dart`, `state_views.dart`, dan masih menyebut ViewModel "AsyncNotifier".
 
 ### 2026-11-17 — Tugas 2.3: CategoryRepository + provider Riverpod
 - Yang dibuat/diubah: `lib/data/repositories/category_repository.dart` (interface: `getAll`,

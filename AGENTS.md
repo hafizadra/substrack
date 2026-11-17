@@ -23,6 +23,7 @@ Dio, atau flutter_secure_storage. Jangan menambahkannya sebelum roadmap sampai k
 
 - Flutter stable, Dart 3, Material 3, teks UI bahasa Indonesia, locale `id_ID`
 - State: Riverpod dengan code generation (`riverpod_annotation`); ViewModel = `AsyncNotifier`
+  atau `StreamNotifier` (StreamNotifier untuk data yang terus berubah dari `watchAll`)
 - Database lokal: Drift (SQLite)
 - Navigasi: go_router · Grafik: fl_chart
 - Notifikasi: flutter_local_notifications + timezone + flutter_timezone
