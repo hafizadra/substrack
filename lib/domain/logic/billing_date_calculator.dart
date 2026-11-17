@@ -57,6 +57,29 @@ abstract final class BillingDateCalculator {
     }
   }
 
+  /// Rentang tanggal tagihan berikutnya yang konsisten dengan siklus bila
+  /// dihitung dari [from] (BR-13): [from] sampai [from] + 1 siklus, kedua
+  /// ujungnya termasuk.
+  ///
+  /// Tanggal akhir memakai [nextCycle] dengan anchor dari [from], jadi bulan
+  /// yang lebih pendek dipotong seperti BR-03: 31 Jan + 1 bulan = 28 Feb,
+  /// 29 Feb 2028 + 1 tahun = 28 Feb 2029.
+  static ({DateTime first, DateTime last}) nextPaymentDateRange(
+    DateTime from,
+    BillingPeriod period,
+  ) {
+    _checkDateOnly(from, 'from');
+    return (
+      first: from,
+      last: nextCycle(
+        from,
+        period,
+        billingDay: from.day,
+        billingMonth: from.month,
+      ),
+    );
+  }
+
   /// Memajukan `nextPaymentDate` langganan ACTIVE satu siklus berulang kali
   /// sampai ≥ [today] (BR-03). Status lain, atau tanggal yang sudah ≥ [today],
   /// dikembalikan apa adanya. `updatedAt` tidak diubah; repository yang

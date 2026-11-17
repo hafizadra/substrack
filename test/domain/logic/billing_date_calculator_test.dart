@@ -292,6 +292,74 @@ void main() {
     });
   });
 
+  group('nextPaymentDateRange', () {
+    ({DateTime first, DateTime last}) range(
+      DateTime from,
+      BillingPeriod period,
+    ) => BillingDateCalculator.nextPaymentDateRange(from, period);
+
+    // BR-13: hari ini sampai hari ini + 1 siklus.
+    test('batas akhir = dari + 1 siklus untuk tiap siklus', () {
+      final from = DateTime.utc(2026, 11, 17);
+
+      expect(range(from, BillingPeriod.weekly), (
+        first: from,
+        last: DateTime.utc(2026, 11, 24),
+      ));
+      expect(range(from, BillingPeriod.monthly), (
+        first: from,
+        last: DateTime.utc(2026, 12, 17),
+      ));
+      expect(range(from, BillingPeriod.quarterly), (
+        first: from,
+        last: DateTime.utc(2027, 2, 17),
+      ));
+      expect(range(from, BillingPeriod.yearly), (
+        first: from,
+        last: DateTime.utc(2027, 11, 17),
+      ));
+    });
+
+    // BR-13 + BR-03: bulan yang lebih pendek dipotong ke hari terakhirnya.
+    test('akhir bulan dipotong seperti BR-03', () {
+      expect(
+        range(DateTime.utc(2027, 1, 31), BillingPeriod.monthly).last,
+        DateTime.utc(2027, 2, 28),
+      );
+      expect(
+        range(DateTime.utc(2028, 1, 31), BillingPeriod.monthly).last,
+        DateTime.utc(2028, 2, 29),
+      );
+      expect(
+        range(DateTime.utc(2026, 11, 30), BillingPeriod.quarterly).last,
+        DateTime.utc(2027, 2, 28),
+      );
+      expect(
+        range(DateTime.utc(2028, 2, 29), BillingPeriod.yearly).last,
+        DateTime.utc(2029, 2, 28),
+      );
+    });
+
+    // BR-13: mingguan melewati akhir tahun.
+    test('mingguan melewati akhir tahun', () {
+      expect(
+        range(DateTime.utc(2026, 12, 28), BillingPeriod.weekly).last,
+        DateTime.utc(2027, 1, 4),
+      );
+    });
+
+    test('dari yang bukan tanggal tanpa jam ditolak', () {
+      expect(
+        () => range(DateTime(2026, 11, 17), BillingPeriod.monthly),
+        throwsArgumentError,
+      );
+      expect(
+        () => range(DateTime.utc(2026, 11, 17, 9), BillingPeriod.weekly),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('rollForward', () {
     test('tertinggal beberapa siklus dimajukan sampai ≥ hari ini', () {
       // BR-03 (TC-21): dari 31 Jan 2027, dibuka 15 Apr 2027 → 30 Apr 2027.

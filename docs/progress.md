@@ -17,6 +17,29 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-17 — Tugas 3.3c: Tanggal tagihan konsisten dengan siklus (BR-13)
+- Yang dibuat/diubah: `docs/requirements.md` (BR-13 baru; tabel tahap 1 jadi BR-01 s.d.
+  BR-13); `BillingDateCalculator.nextPaymentDateRange(from, period)` (memakai `nextCycle`, jadi
+  pemotongan akhir bulan sama dengan BR-03); `SubscriptionFormState` diberi `today`,
+  `paymentDateNeedsRepick`, `isPaymentDateAllowed`, dan `lastPaymentDate` kini getter per
+  siklus (batas 5 tahun dari 3.3b dihapus); `setBillingPeriod` mengosongkan tanggal yang keluar
+  rentang; `setNextPaymentDate` melempar `ArgumentError` di luar rentang; `_PaymentDateField`
+  menampilkan pesan pilih ulang dan teks bantuan "Paling lambat <tanggal>. Bisa dilihat …".
+  Test: 4 unit test BR-13, 6 test ViewModel, 1 widget test alur ganti siklus.
+- Keputusan penting dan alasannya:
+  - Mode ubah (keputusan A): tanggal lama yang lebih jauh dari hari ini + 1 siklus tetap boleh
+    selama siklus sama dengan aslinya, supaya mengubah nama saja tidak memaksa memilih ulang.
+    Begitu siklus diganti, BR-13 berlaku normal.
+  - Teks bantuan digabung dengan teks lama (disetujui). Selama pesan error tampil, teks bantuan
+    tertutup (perilaku bawaan `InputDecorator`), jadi batasnya digabung ke pesan: "Siklus
+    diganti. Pilih ulang tanggal, paling lambat <tanggal>." (disetujui).
+  - Test lama yang disesuaikan, isi pengecekannya tetap: harapan `lastPaymentDate` 2031 diganti
+    ke batas baru; dua test mode tambah (31 Jan 2027, 29 Feb 2028) memakai `useToday` agar
+    tanggal contohnya masuk rentang; test anchor id 7 memilih 15 Des 2026, bukan 15 Mar 2027;
+    teks bantuan yang diharapkan mengikuti teks baru.
+- Catatan untuk sesi berikutnya:
+  - 5.1: pakai `BillingDateCalculator.nextPaymentDateRange` untuk batas tanggal di form trial.
+
 ### 2026-11-17 — Tugas 3.3b: Form ubah
 - Yang dibuat/diubah: `SubscriptionFormViewModel` jadi family `build(int? id)` (`null` = tambah,
   angka = ubah; hasil `null` = tidak ditemukan), `SubscriptionFormState` diberi `original`,

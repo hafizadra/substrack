@@ -14,7 +14,7 @@ Aplikasi tidak terhubung ke bank, email, atau penyedia layanan; semua data diisi
 
 | Tahap | Isi | Catatan |
 | --- | --- | --- |
-| Tahap 1 — MVP offline | US-02, US-04, US-05, US-07, US-12 + BR-01 s.d. BR-12 | Drift lokal, tanpa login, satu pengguna per perangkat |
+| Tahap 1 — MVP offline | US-02, US-04, US-05, US-07, US-12 + BR-01 s.d. BR-13 | Drift lokal, tanpa login, satu pengguna per perangkat |
 | Tahap 2 — Backend | US-01 (login), sinkronisasi ke Spring Boot + MySQL | Repository server + cache Drift |
 | Rilis 2 — Should | US-03, US-06, US-08, US-09, US-14, US-15 | Katalog, filter, admin |
 | Rilis 3 — Could | US-10, US-11, US-13, US-16 | Metode bayar, ekspor, tautan batal, log |
@@ -206,6 +206,22 @@ yang paling dekat waktunya lebih dulu; sisanya dijadwalkan saat aplikasi dibuka 
 - Format uang: `Rp54.990` (locale id_ID, tanpa desimal).
 - Format tanggal: `12 Des 2026`.
 - Sisa hari: "Hari ini", "Besok", "X hari lagi".
+
+### BR-13 — Tanggal tagihan berikutnya konsisten dengan siklus
+
+- Tanggal tagihan berikutnya harus di rentang hari ini sampai hari ini + 1 siklus, kedua
+  ujungnya termasuk: WEEKLY + 7 hari, MONTHLY + 1 bulan, QUARTERLY + 3 bulan, YEARLY + 1 tahun.
+- Penambahan bulan/tahun dipotong ke hari terakhir bulan seperti BR-03: 31 Jan + 1 bulan =
+  28 Feb, 29 Feb 2028 + 1 tahun = 28 Feb 2029.
+- Mode ubah: batas awal = tanggal lama atau hari ini, mana yang lebih dulu (roll-forward BR-03
+  belum tentu sudah berjalan). Tanggal lama yang lebih jauh dari batas akhir (tersimpan sebelum
+  aturan ini) tetap boleh selama siklusnya tidak diganti. *(keputusan 2026-11-17, tugas 3.3c)*
+- Jika siklus diganti dan tanggal yang sudah dipilih jadi di luar rentang, tanggal dikosongkan
+  dan form menampilkan "Siklus diganti. Pilih ulang tanggal, paling lambat 24 Nov 2026."
+- Teks bantuan kolom tanggal menyebut batas akhirnya: "Paling lambat 17 Des 2026. …".
+  Pesan error menutup teks bantuan, jadi batasnya juga disebut di pesan itu.
+- Contoh uji: hari ini 17 Nov 2026 → mingguan 24 Nov 2026, bulanan 17 Des 2026, triwulanan
+  17 Feb 2027, tahunan 17 Nov 2027.
 
 ## 5. Kebutuhan non-fungsional
 

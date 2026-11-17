@@ -10,16 +10,15 @@ import '../../fakes/fake_category_repository.dart';
 import '../../fakes/fake_subscription_repository.dart';
 
 void main() {
-  final today = DateTime.utc(2026, 11, 17);
+  // Hari ini bawaan; beberapa test menggesernya lewat useToday.
+  late DateTime today;
 
   late FakeSubscriptionRepository repo;
   late FakeCategoryRepository categories;
   late ProviderContainer container;
 
-  setUp(() {
-    repo = FakeSubscriptionRepository();
-    categories = FakeCategoryRepository();
-    container = ProviderContainer(
+  ProviderContainer createContainer() {
+    final container = ProviderContainer(
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
         categoryRepositoryProvider.overrideWithValue(categories),
@@ -30,7 +29,23 @@ void main() {
     );
     // Menjaga provider autoDispose tetap hidup selama test (mode tambah).
     container.listen(subscriptionFormViewModelProvider(null), (_, _) {});
+    return container;
+  }
+
+  setUp(() {
+    today = DateTime.utc(2026, 11, 17);
+    repo = FakeSubscriptionRepository();
+    categories = FakeCategoryRepository();
+    container = createContainer();
   });
+
+  /// Mengganti hari ini; dipanggil sebelum form dimuat. Dipakai supaya
+  /// tanggal contoh BR-03 (31 Jan, 29 Feb) tetap masuk rentang BR-13.
+  void useToday(DateTime date) {
+    container.dispose();
+    today = date;
+    container = createContainer();
+  }
 
   tearDown(() async {
     container.dispose();
@@ -74,11 +89,12 @@ void main() {
       expect(state.isSaving, isFalse);
     });
 
-    test('rentang tanggal: hari ini sampai 5 tahun ke depan', () async {
+    // BR-13: bawaan bulanan → hari ini sampai hari ini + 1 bulan.
+    test('rentang tanggal: hari ini sampai hari ini + 1 bulan', () async {
       final state = await loaded();
 
       expect(state.firstPaymentDate, today);
-      expect(state.lastPaymentDate, DateTime.utc(2031, 11, 17));
+      expect(state.lastPaymentDate, DateTime.utc(2026, 12, 17));
     });
 
     test('error bila kategori gagal dimuat, lalu retry memuat ulang', () async {
@@ -135,9 +151,104 @@ void main() {
     });
   });
 
+  group('rentang tanggal tagihan (BR-13)', () {
+    test('batas akhir mengikuti siklus', () async {
+      await loaded();
+
+      viewModel().setBillingPeriod(BillingPeriod.weekly);
+      expect(form().lastPaymentDate, DateTime.utc(2026, 11, 24));
+      viewModel().setBillingPeriod(BillingPeriod.quarterly);
+      expect(form().lastPaymentDate, DateTime.utc(2027, 2, 17));
+      viewModel().setBillingPeriod(BillingPeriod.yearly);
+      expect(form().lastPaymentDate, DateTime.utc(2027, 11, 17));
+      expect(form().firstPaymentDate, today);
+    });
+
+    test('tanggal di luar rentang ditolak; kedua ujung boleh', () async {
+      await loaded();
+
+      expect(
+        () => viewModel().setNextPaymentDate(DateTime.utc(2026, 12, 18)),
+        throwsArgumentError,
+      );
+      expect(
+        () => viewModel().setNextPaymentDate(DateTime.utc(2026, 11, 16)),
+        throwsArgumentError,
+      );
+      expect(form().nextPaymentDate, isNull);
+
+      viewModel().setNextPaymentDate(DateTime.utc(2026, 12, 17));
+      expect(form().nextPaymentDate, DateTime.utc(2026, 12, 17));
+      viewModel().setNextPaymentDate(today);
+      expect(form().nextPaymentDate, today);
+    });
+
+    test('siklus diganti: tanggal di luar rentang dikosongkan dan diminta '
+        'pilih ulang', () async {
+      await loaded();
+      viewModel().setNextPaymentDate(DateTime.utc(2026, 11, 30));
+
+      viewModel().setBillingPeriod(BillingPeriod.weekly);
+
+      expect(form().nextPaymentDate, isNull);
+      expect(form().paymentDateNeedsRepick, isTrue);
+
+      viewModel().setNextPaymentDate(DateTime.utc(2026, 11, 20));
+      expect(form().nextPaymentDate, DateTime.utc(2026, 11, 20));
+      expect(form().paymentDateNeedsRepick, isFalse);
+    });
+
+    test('siklus diganti: tanggal yang masih di rentang tetap', () async {
+      await loaded();
+      viewModel().setNextPaymentDate(DateTime.utc(2026, 11, 24));
+
+      viewModel().setBillingPeriod(BillingPeriod.weekly);
+      viewModel().setBillingPeriod(BillingPeriod.yearly);
+
+      expect(form().nextPaymentDate, DateTime.utc(2026, 11, 24));
+      expect(form().paymentDateNeedsRepick, isFalse);
+    });
+
+    // Keputusan 3.3c (A): tanggal lama di luar rentang tetap boleh sampai
+    // siklusnya diganti.
+    test('mode ubah: tanggal lama yang lebih jauh tetap boleh selama siklus '
+        'sama', () async {
+      repo.stored.add(
+        testSubscription(id: 9, nextPaymentDate: DateTime.utc(2027, 3, 1)),
+      );
+      final state = await loaded(9);
+
+      expect(state.nextPaymentDate, DateTime.utc(2027, 3, 1));
+      expect(state.lastPaymentDate, DateTime.utc(2027, 3, 1));
+      expect(state.paymentDateNeedsRepick, isFalse);
+      await viewModel(9).save(name: 'Spotify', priceText: '54990');
+      expect(repo.updated.single.nextPaymentDate, DateTime.utc(2027, 3, 1));
+
+      viewModel(9).setBillingPeriod(BillingPeriod.weekly);
+      expect(form(9).nextPaymentDate, isNull);
+      expect(form(9).paymentDateNeedsRepick, isTrue);
+      expect(form(9).lastPaymentDate, DateTime.utc(2026, 11, 24));
+    });
+
+    test('mode ubah: tanggal lama yang lewat tetap jadi batas awal', () async {
+      repo.stored.add(
+        testSubscription(id: 10, nextPaymentDate: DateTime.utc(2026, 11, 2)),
+      );
+      await loaded(10);
+
+      viewModel(10).setBillingPeriod(BillingPeriod.weekly);
+
+      expect(form(10).nextPaymentDate, DateTime.utc(2026, 11, 2));
+      expect(form(10).firstPaymentDate, DateTime.utc(2026, 11, 2));
+      expect(form(10).lastPaymentDate, DateTime.utc(2026, 11, 24));
+    });
+  });
+
   group('save', () {
     test('menyimpan ACTIVE dengan biaya, anchor, dan statusChangedAt '
         '(US-02 AC2, BR-03, BR-08)', () async {
+      // 31 Jan 2027 masuk rentang bulanan (BR-13) bila hari ini 15 Jan 2027.
+      useToday(DateTime.utc(2027, 1, 15));
       await loaded();
       viewModel()
         ..setNextPaymentDate(DateTime.utc(2027, 1, 31))
@@ -167,6 +278,8 @@ void main() {
 
     // BR-03: billingMonth hanya untuk tahunan.
     test('tahunan menyimpan billingMonth', () async {
+      // 29 Feb 2028 masuk rentang tahunan (BR-13) bila hari ini 1 Mar 2027.
+      useToday(DateTime.utc(2027, 3, 1));
       await loaded();
       viewModel()
         ..setBillingPeriod(BillingPeriod.yearly)
@@ -279,7 +392,8 @@ void main() {
 
       expect((await loaded(6)).firstPaymentDate, DateTime.utc(2026, 11, 2));
       expect((await loaded(5)).firstPaymentDate, today);
-      expect((await loaded(5)).lastPaymentDate, DateTime.utc(2031, 11, 17));
+      // Tanggal lama id 5 (20 Des 2026) lebih jauh dari hari ini + 1 bulan.
+      expect((await loaded(5)).lastPaymentDate, DateTime.utc(2026, 12, 20));
     });
 
     test('simpan memakai update; status, trial, dan waktu tidak berubah '
@@ -340,7 +454,8 @@ void main() {
       );
       await loaded(7);
 
-      viewModel(7).setNextPaymentDate(DateTime.utc(2027, 3, 15));
+      // BR-13: tanggal baru harus di rentang hari ini + 1 bulan.
+      viewModel(7).setNextPaymentDate(DateTime.utc(2026, 12, 15));
       await viewModel(7).save(name: 'Spotify', priceText: '54990');
       expect(repo.updated.last.billingDay, 15);
       expect(repo.updated.last.billingMonth, isNull);

@@ -164,17 +164,48 @@ void main() {
       expect(find.text('Masukkan angka bulat, contoh 54.990'), findsNothing);
     });
 
+    // BR-13: teks bantuan menyebut batas akhir sesuai siklus (bulanan).
     testWidgets('kolom tanggal memakai label dan teks bantuan', (tester) async {
       await pumpForm(tester);
 
       expect(find.text('Ditagih berikutnya pada'), findsOneWidget);
       expect(
         find.text(
-          'Tanggal tagihan berikutnya. Bisa dilihat di email tagihan '
+          'Paling lambat 17 Des 2026. Bisa dilihat di email tagihan '
           'atau menu langganan di aplikasi layanannya.',
         ),
         findsOneWidget,
       );
+    });
+
+    // BR-13: ganti siklus → tanggal di luar rentang dikosongkan.
+    testWidgets('siklus diganti: tanggal di luar rentang diminta pilih ulang', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('30'));
+      await tester.tap(find.text('OKE'));
+      await tester.pumpAndSettle();
+      expect(find.text('30 Nov 2026'), findsOneWidget);
+
+      await _choose(tester, 'Bulanan', 'Mingguan');
+
+      expect(find.text('30 Nov 2026'), findsNothing);
+      expect(
+        find.text(
+          'Siklus diganti. Pilih ulang tanggal, paling lambat 24 Nov 2026.',
+        ),
+        findsOneWidget,
+      );
+
+      await _pickToday(tester);
+
+      expect(find.text('17 Nov 2026'), findsOneWidget);
+      expect(find.textContaining('Siklus diganti.'), findsNothing);
+      // Teks bantuan tertutup pesan error, jadi baru terlihat sekarang.
+      expect(find.textContaining('Paling lambat 24 Nov 2026.'), findsOneWidget);
     });
 
     testWidgets('tanggal terpilih tampil dan pesan wajib hilang', (

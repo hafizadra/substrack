@@ -37,6 +37,9 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   diketuk; form/detail tanpa NavigationBar; tampilan "tidak ditemukan" (US-05 AC2, AC3)
 - [x] 3.3b Form ubah: `SubscriptionFormViewModel` family `id`, rute `/subscriptions/:id/edit`,
   tombol Ubah di detail (disembunyikan untuk TRIAL), simpan lewat `update` (US-05 AC1)
+- [x] 3.3c Tanggal tagihan konsisten dengan siklus (BR-13): `nextPaymentDateRange` di
+  `BillingDateCalculator` (dipakai ulang di 5.1), batas akhir date picker per siklus, tanggal
+  dikosongkan dengan pesan bila siklus diganti, teks bantuan "Paling lambat …"
 - [ ] 3.4 Widget test form: field kosong ditandai, nominal tidak valid ditolak
 
 ## Fase 4 — Dashboard (US-07)

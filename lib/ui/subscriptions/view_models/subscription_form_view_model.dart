@@ -33,11 +33,12 @@ String? validateSubscriptionName(String? input) {
 class SubscriptionFormState {
   const SubscriptionFormState({
     required this.categories,
+    required this.today,
     required this.firstPaymentDate,
-    required this.lastPaymentDate,
     this.original,
     this.billingPeriod = BillingPeriod.monthly,
     this.nextPaymentDate,
+    this.paymentDateNeedsRepick = false,
     this.categoryId,
     this.reminderDaysBefore = 3,
     this.isSaving = false,
@@ -49,17 +50,22 @@ class SubscriptionFormState {
   /// Langganan sebelum diubah; `null` = mode tambah.
   final Subscription? original;
 
-  /// Rentang tanggal tagihan berikutnya yang boleh dipilih: hari ini sampai
-  /// 5 tahun ke depan. Di mode ubah, batas awal bisa tanggal lama yang sudah
-  /// lewat (belum ada roll-forward sampai tugas 6.3), supaya date picker
-  /// tetap bisa dibuka di tanggal lama itu.
+  /// Hari ini saat form dibuka; dasar rentang tanggal tagihan (BR-13).
+  final DateTime today;
+
+  /// Batas awal tanggal tagihan berikutnya: hari ini. Di mode ubah, batas
+  /// awal bisa tanggal lama yang sudah lewat (belum ada roll-forward sampai
+  /// tugas 6.3), supaya date picker tetap bisa dibuka di tanggal lama itu.
   final DateTime firstPaymentDate;
-  final DateTime lastPaymentDate;
 
   final BillingPeriod billingPeriod;
 
   /// `null` = belum dipilih; ditandai saat Simpan (US-02 AC1).
   final DateTime? nextPaymentDate;
+
+  /// `true` bila tanggal dikosongkan karena siklus diganti dan tanggal lama
+  /// keluar dari rentang (BR-13); layar meminta pengguna memilih ulang.
+  final bool paymentDateNeedsRepick;
   final int? categoryId;
 
   /// `null` = pengingat mati (BR-04).
@@ -71,6 +77,30 @@ class SubscriptionFormState {
   // Tugas 5.1: tambah isTrial, trialStartDate, trialEndDate di sini.
 
   bool get isEditing => original != null;
+
+  /// Batas akhir tanggal tagihan berikutnya: hari ini + 1 siklus (BR-13).
+  ///
+  /// Di mode ubah, tanggal lama yang lebih jauh (tersimpan sebelum BR-13)
+  /// tetap boleh selama siklusnya belum diganti (keputusan 3.3c), supaya
+  /// mengubah nama saja tidak memaksa memilih tanggal ulang.
+  DateTime get lastPaymentDate {
+    final last = BillingDateCalculator.nextPaymentDateRange(
+      today,
+      billingPeriod,
+    ).last;
+    final original = this.original;
+    if (original != null &&
+        original.billingPeriod == billingPeriod &&
+        original.nextPaymentDate.isAfter(last)) {
+      return original.nextPaymentDate;
+    }
+    return last;
+  }
+
+  /// `true` bila [date] ada di antara [firstPaymentDate] dan
+  /// [lastPaymentDate], kedua ujungnya termasuk (BR-13).
+  bool isPaymentDateAllowed(DateTime date) =>
+      !date.isBefore(firstPaymentDate) && !date.isAfter(lastPaymentDate);
 
   /// Langganan TRIAL belum bisa diubah sampai tugas 5.1, karena form belum
   /// punya kolom trial dan biaya TRIAL harus sama dengan harga setelah trial
@@ -100,6 +130,7 @@ class SubscriptionFormState {
     List<Category>? categories,
     BillingPeriod? billingPeriod,
     DateTime? Function()? nextPaymentDate,
+    bool? paymentDateNeedsRepick,
     int? Function()? categoryId,
     int? Function()? reminderDaysBefore,
     bool? isSaving,
@@ -107,12 +138,14 @@ class SubscriptionFormState {
     return SubscriptionFormState(
       categories: categories ?? this.categories,
       original: original,
+      today: today,
       firstPaymentDate: firstPaymentDate,
-      lastPaymentDate: lastPaymentDate,
       billingPeriod: billingPeriod ?? this.billingPeriod,
       nextPaymentDate: nextPaymentDate != null
           ? nextPaymentDate()
           : this.nextPaymentDate,
+      paymentDateNeedsRepick:
+          paymentDateNeedsRepick ?? this.paymentDateNeedsRepick,
       categoryId: categoryId != null ? categoryId() : this.categoryId,
       reminderDaysBefore: reminderDaysBefore != null
           ? reminderDaysBefore()
@@ -134,17 +167,12 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
   @override
   Future<SubscriptionFormState?> build(int? id) async {
     final today = ref.watch(todayProvider);
-    final lastPaymentDate = DateTime.utc(
-      today.year + 5,
-      today.month,
-      today.day,
-    );
     final categories = await ref.watch(categoryRepositoryProvider).getAll();
     if (id == null) {
       return SubscriptionFormState(
         categories: categories,
+        today: today,
         firstPaymentDate: today,
-        lastPaymentDate: lastPaymentDate,
       );
     }
 
@@ -156,9 +184,10 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
     return SubscriptionFormState(
       categories: categories,
       original: original,
-      // Date picker gagal bila tanggal awalnya di luar rentang.
+      today: today,
+      // Date picker gagal bila tanggal awalnya di luar rentang. Batas akhir
+      // untuk tanggal lama diatur getter lastPaymentDate.
       firstPaymentDate: date.isBefore(today) ? date : today,
-      lastPaymentDate: date.isAfter(lastPaymentDate) ? date : lastPaymentDate,
       billingPeriod: original.billingPeriod,
       nextPaymentDate: date,
       categoryId: original.categoryId,
@@ -177,6 +206,8 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
   /// Mengganti siklus. Bila pengingat yang dipilih tidak valid lagi untuk
   /// siklus baru (BR-04, misalnya 7 hari untuk mingguan), pengingat diganti
   /// ke pilihan valid terbesar yang lebih kecil, atau mati bila tidak ada.
+  /// Bila tanggal tagihan keluar dari rentang siklus baru (BR-13), tanggal
+  /// dikosongkan dan [SubscriptionFormState.paymentDateNeedsRepick] diisi.
   void setBillingPeriod(BillingPeriod period) {
     final form = _form;
     var days = form.reminderDaysBefore;
@@ -188,13 +219,31 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
           .where((d) => ReminderPlanner.isValidReminderDays(d, period))
           .firstOrNull;
     }
+    final next = form.copyWith(
+      billingPeriod: period,
+      reminderDaysBefore: () => days,
+    );
+    final date = next.nextPaymentDate;
     state = AsyncData(
-      form.copyWith(billingPeriod: period, reminderDaysBefore: () => days),
+      date != null && !next.isPaymentDateAllowed(date)
+          ? next.copyWith(
+              nextPaymentDate: () => null,
+              paymentDateNeedsRepick: true,
+            )
+          : next,
     );
   }
 
+  /// Melempar [ArgumentError] bila [date] di luar rentang siklus yang
+  /// dipilih (BR-13); date picker sudah membatasinya.
   void setNextPaymentDate(DateTime date) {
-    state = AsyncData(_form.copyWith(nextPaymentDate: () => date));
+    final form = _form;
+    if (!form.isPaymentDateAllowed(date)) {
+      throw ArgumentError.value(date, 'date', 'di luar rentang siklus ini');
+    }
+    state = AsyncData(
+      form.copyWith(nextPaymentDate: () => date, paymentDateNeedsRepick: false),
+    );
   }
 
   /// `null` = Tanpa Kategori (US-02 AC5).

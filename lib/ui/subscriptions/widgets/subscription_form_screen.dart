@@ -138,6 +138,7 @@ class _SubscriptionFormScreenState
             value: form.nextPaymentDate,
             firstDate: form.firstPaymentDate,
             lastDate: form.lastPaymentDate,
+            needsRepick: form.paymentDateNeedsRepick,
             onChanged: viewModel.setNextPaymentDate,
           ),
           gap,
@@ -216,12 +217,16 @@ class _PaymentDateField extends StatelessWidget {
     required this.value,
     required this.firstDate,
     required this.lastDate,
+    required this.needsRepick,
     required this.onChanged,
   });
 
   final DateTime? value;
   final DateTime firstDate;
   final DateTime lastDate;
+
+  /// `true` bila tanggal dikosongkan karena siklus diganti (BR-13).
+  final bool needsRepick;
   final ValueChanged<DateTime> onChanged;
 
   @override
@@ -245,13 +250,21 @@ class _PaymentDateField extends StatelessWidget {
         child: InputDecorator(
           decoration: InputDecoration(
             labelText: 'Ditagih berikutnya pada',
+            // Batas akhir mengikuti siklus (BR-13).
             helperText:
-                'Tanggal tagihan berikutnya. Bisa dilihat di email tagihan '
-                'atau menu langganan di aplikasi layanannya.',
+                'Paling lambat ${formatDate(lastDate)}. Bisa dilihat di email '
+                'tagihan atau menu langganan di aplikasi layanannya.',
             helperMaxLines: 3,
             suffixIcon: const Icon(Icons.calendar_today_outlined),
             // Pesan lama disembunyikan begitu tanggal sudah dipilih.
-            errorText: value == null ? field.errorText : null,
+            errorText: switch (value) {
+              // Teks bantuan tertutup error, jadi batasnya disebut di sini.
+              null when needsRepick =>
+                'Siklus diganti. Pilih ulang tanggal, paling lambat '
+                    '${formatDate(lastDate)}.',
+              null => field.errorText,
+              _ => null,
+            },
           ),
           isEmpty: value == null,
           child: Text(value == null ? '' : formatDate(value)),

@@ -52,7 +52,7 @@ lib/
 │   │   └── catalog_service.dart      # dipakai rilis 2 (US-03)
 │   └── logic/
 │       ├── cost_calculator.dart      # BR-01, BR-02
-│       ├── billing_date_calculator.dart  # BR-03
+│       ├── billing_date_calculator.dart  # BR-03, BR-13
 │       ├── reminder_planner.dart     # BR-04, BR-05, BR-06 (jadwal pengingat), BR-11
 │       └── trial_resolver.dart       # BR-06 (konversi trial)
 ├── data/
