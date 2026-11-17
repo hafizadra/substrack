@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -17,6 +16,7 @@ import 'package:subscription_tracker/ui/dashboard/widgets/reminder_permission_ba
 import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 void main() {
   late FakeSubscriptionRepository repo;
@@ -39,12 +39,12 @@ void main() {
     WidgetTester tester, {
     Widget? app,
   }) => tester.pumpWidget(
-    ProviderScope(
+    testProviderScope(
+      notifications: notifications,
+      permission: permission,
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
         todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
-        notificationServiceProvider.overrideWithValue(notifications),
-        notificationPermissionServiceProvider.overrideWithValue(permission),
       ],
       // Matikan retry otomatis Riverpod agar error tidak meninggalkan timer.
       retry: (_, _) => null,

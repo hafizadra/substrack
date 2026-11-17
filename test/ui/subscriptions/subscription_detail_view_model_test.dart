@@ -10,6 +10,7 @@ import 'package:subscription_tracker/ui/subscriptions/view_models/subscription_d
 
 import '../../fakes/fake_category_repository.dart';
 import '../../fakes/fake_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 void main() {
   final today = DateTime.utc(2026, 11, 17);
@@ -141,7 +142,7 @@ void main() {
 
     setUp(() {
       repo = FakeSubscriptionRepository();
-      container = ProviderContainer(
+      container = createTestContainer(
         overrides: [
           subscriptionRepositoryProvider.overrideWithValue(repo),
           categoryRepositoryProvider.overrideWithValue(

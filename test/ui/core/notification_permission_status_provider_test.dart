@@ -12,6 +12,7 @@ import 'package:subscription_tracker/ui/core/notification_permission_status_prov
 import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 import '../../fakes/in_memory_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 /// Repository yang gagal dibaca (simulasi database rusak).
 class _FailingRepository extends InMemorySubscriptionRepository {
@@ -33,10 +34,10 @@ void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
   void createContainer() {
-    container = ProviderContainer(
+    container = createTestContainer(
+      notifications: notifications,
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
-        notificationServiceProvider.overrideWithValue(notifications),
         subscriptionMaintenanceServiceProvider.overrideWith(
           (ref) => SubscriptionMaintenanceService(
             repo,

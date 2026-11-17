@@ -18,11 +18,12 @@ import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_form_screen.dart';
+import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 
 import '../../fakes/fake_category_repository.dart';
-import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 final _today = DateTime.utc(2026, 11, 17);
 
@@ -77,15 +78,11 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(400, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
-        ProviderScope(
+        testProviderScope(
           overrides: [
             subscriptionRepositoryProvider.overrideWithValue(repo),
             categoryRepositoryProvider.overrideWithValue(
               FakeCategoryRepository(),
-            ),
-            // BR-07: tanpa ini, simpan meminta izin lewat plugin asli.
-            notificationPermissionServiceProvider.overrideWithValue(
-              FakeNotificationPermissionService(),
             ),
             // Membaca variabel `today`, supaya test bisa mengganti hari lalu
             // meng-invalidate provider seperti saat aplikasi di-resume.
@@ -515,15 +512,14 @@ void main() {
       ),
     );
     addTearDown(db.close);
+    final notifications = FakeNotificationService();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          notificationServiceProvider.overrideWithValue(
-            FakeNotificationService(),
-          ),
-          todayProvider.overrideWithValue(_today),
-        ],
+      testProviderScope(
+        notifications: notifications,
+        // Izin lewat NotificationPermissionService asli (BR-07).
+        permission: NotificationPermissionService(notifications),
+        database: db,
+        overrides: [todayProvider.overrideWithValue(_today)],
         child: const SubscriptionTrackerApp(),
       ),
     );
@@ -568,15 +564,14 @@ void main() {
       ),
     );
     addTearDown(db.close);
+    final notifications = FakeNotificationService();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          notificationServiceProvider.overrideWithValue(
-            FakeNotificationService(),
-          ),
-          todayProvider.overrideWithValue(_today),
-        ],
+      testProviderScope(
+        notifications: notifications,
+        // Izin lewat NotificationPermissionService asli (BR-07).
+        permission: NotificationPermissionService(notifications),
+        database: db,
+        overrides: [todayProvider.overrideWithValue(_today)],
         child: const SubscriptionTrackerApp(),
       ),
     );
@@ -637,15 +632,14 @@ void main() {
         ),
       ),
     );
+    final notifications = FakeNotificationService();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          notificationServiceProvider.overrideWithValue(
-            FakeNotificationService(),
-          ),
-          todayProvider.overrideWithValue(_today),
-        ],
+      testProviderScope(
+        notifications: notifications,
+        // Izin lewat NotificationPermissionService asli (BR-07).
+        permission: NotificationPermissionService(notifications),
+        database: db,
+        overrides: [todayProvider.overrideWithValue(_today)],
         child: const SubscriptionTrackerApp(),
       ),
     );
@@ -698,15 +692,14 @@ void main() {
       ),
     );
     addTearDown(db.close);
+    final notifications = FakeNotificationService();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          notificationServiceProvider.overrideWithValue(
-            FakeNotificationService(),
-          ),
-          todayProvider.overrideWithValue(_today),
-        ],
+      testProviderScope(
+        notifications: notifications,
+        // Izin lewat NotificationPermissionService asli (BR-07).
+        permission: NotificationPermissionService(notifications),
+        database: db,
+        overrides: [todayProvider.overrideWithValue(_today)],
         child: const SubscriptionTrackerApp(),
       ),
     );

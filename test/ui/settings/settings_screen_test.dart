@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
+import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 
 import '../../fakes/fake_notification_service.dart';
+import '../../helpers/test_providers.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -13,18 +12,17 @@ Future<void> _pump(
   required bool showDebugTools,
 }) async {
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [notificationServiceProvider.overrideWithValue(notifications)],
+    testProviderScope(
+      notifications: notifications,
+      // Izin lewat NotificationPermissionService asli (BR-07), yang membaca
+      // penandanya dari shared_preferences (bawaan helper: kosong).
+      permission: NotificationPermissionService(notifications),
       child: MaterialApp(home: SettingsScreen(showDebugTools: showDebugTools)),
     ),
   );
 }
 
 void main() {
-  // Izin lewat NotificationPermissionService asli (BR-07), yang membaca
-  // penandanya dari shared_preferences.
-  setUp(() => SharedPreferences.setMockInitialValues({}));
-
   testWidgets('tombol uji tidak tampil di luar mode debug', (tester) async {
     await _pump(tester, FakeNotificationService(), showDebugTools: false);
 

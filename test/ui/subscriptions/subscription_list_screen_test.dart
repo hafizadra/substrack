@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -14,6 +13,7 @@ import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_list_screen.dart';
 
 import '../../fakes/fake_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 void main() {
   late FakeSubscriptionRepository repo;
@@ -27,7 +27,7 @@ void main() {
     WidgetTester tester, {
     TargetPlatform platform = TargetPlatform.android,
   }) => tester.pumpWidget(
-    ProviderScope(
+    testProviderScope(
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
         todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
@@ -279,7 +279,7 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      ProviderScope(
+      testProviderScope(
         overrides: [
           subscriptionRepositoryProvider.overrideWithValue(repo),
           todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
@@ -319,7 +319,7 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      ProviderScope(
+      testProviderScope(
         overrides: [
           subscriptionRepositoryProvider.overrideWithValue(repo),
           todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),

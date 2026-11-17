@@ -10,6 +10,7 @@ import 'package:subscription_tracker/ui/subscriptions/view_models/subscription_f
 import '../../fakes/fake_category_repository.dart';
 import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 void main() {
   // Hari ini bawaan; beberapa test menggesernya lewat useToday.
@@ -21,11 +22,11 @@ void main() {
   late ProviderContainer container;
 
   ProviderContainer createContainer() {
-    final container = ProviderContainer(
+    final container = createTestContainer(
+      permission: permission,
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
         categoryRepositoryProvider.overrideWithValue(categories),
-        notificationPermissionServiceProvider.overrideWithValue(permission),
         // Membaca variabel `today`, supaya test bisa mengganti hari lalu
         // meng-invalidate provider seperti saat aplikasi di-resume.
         todayProvider.overrideWith((ref) => today),

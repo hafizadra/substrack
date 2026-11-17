@@ -10,6 +10,7 @@ import 'package:subscription_tracker/utils/serial_task_queue.dart';
 
 import '../fakes/fake_notification_service.dart';
 import '../fakes/fake_subscription_repository.dart';
+import '../helpers/test_providers.dart';
 
 void main() {
   late AppDatabase db;
@@ -23,12 +24,7 @@ void main() {
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
     notifications = FakeNotificationService();
-    container = ProviderContainer(
-      overrides: [
-        appDatabaseProvider.overrideWithValue(db),
-        notificationServiceProvider.overrideWithValue(notifications),
-      ],
-    );
+    container = createTestContainer(notifications: notifications, database: db);
   });
 
   tearDown(() async {
@@ -80,12 +76,10 @@ void main() {
     // Tugas 6.3: kalau antreannya berbeda, penjadwalan keduanya bisa saling
     // menyela. Antrean penghitung membuktikan keduanya lewat provider ini.
     final queue = _CountingQueue();
-    final scoped = ProviderContainer(
-      overrides: [
-        appDatabaseProvider.overrideWithValue(db),
-        notificationServiceProvider.overrideWithValue(notifications),
-        reminderScheduleQueueProvider.overrideWithValue(queue),
-      ],
+    final scoped = createTestContainer(
+      notifications: notifications,
+      database: db,
+      overrides: [reminderScheduleQueueProvider.overrideWithValue(queue)],
     );
     addTearDown(scoped.dispose);
     final nextYear = DateTime.now().year + 1;

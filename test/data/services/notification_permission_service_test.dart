@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 
 import '../../fakes/fake_notification_service.dart';
+import '../../helpers/test_providers.dart';
 
 /// [FakeNotificationService] yang belum diizinkan sampai dialog dijawab, dan
 /// bisa melempar error plugin saat dialog diminta.
@@ -28,7 +29,7 @@ class _DialogNotificationService extends FakeNotificationService {
 void main() {
   const key = NotificationPermissionService.requestedKey;
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => setTestSharedPreferences({}));
 
   Future<bool?> storedFlag() async =>
       (await SharedPreferences.getInstance()).getBool(key);
@@ -92,7 +93,7 @@ void main() {
     test(
       'penanda dari sesi lalu → previouslyDenied, dialog tidak tampil',
       () async {
-        SharedPreferences.setMockInitialValues({key: true});
+        setTestSharedPreferences({key: true});
         final notifications = _DialogNotificationService(answer: true);
         final service = NotificationPermissionService(notifications);
 
@@ -105,7 +106,7 @@ void main() {
     );
 
     test('ditolak lalu diizinkan lewat pengaturan HP → granted', () async {
-      SharedPreferences.setMockInitialValues({key: true});
+      setTestSharedPreferences({key: true});
       final notifications = FakeNotificationService();
       final service = NotificationPermissionService(notifications);
 

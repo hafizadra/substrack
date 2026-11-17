@@ -13,6 +13,7 @@ import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 import '../../fakes/in_memory_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 void main() {
   late FakeSubscriptionRepository repo;
@@ -38,11 +39,11 @@ void main() {
     permission = FakeNotificationPermissionService(
       result: PermissionRequestResult.previouslyDenied,
     );
-    container = ProviderContainer(
+    container = createTestContainer(
+      notifications: notifications,
+      permission: permission,
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
-        notificationServiceProvider.overrideWithValue(notifications),
-        notificationPermissionServiceProvider.overrideWithValue(permission),
         // Jadwal ulang saat izin diberikan membaca `watchAll().first`;
         // repository palsu di atas baru mengirim data saat test memanggil
         // `emit`, jadi rutinitas memakai repository memori yang kosong.

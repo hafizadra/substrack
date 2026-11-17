@@ -6,9 +6,9 @@ import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/daily_maintenance_provider.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 
-import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 import '../../fakes/in_memory_subscription_repository.dart';
+import '../../helpers/test_providers.dart';
 
 void main() {
   late InMemorySubscriptionRepository repo;
@@ -30,13 +30,11 @@ void main() {
   setUp(() {
     repo = InMemorySubscriptionRepository([trial]);
     today = DateTime.utc(2026, 11, 17);
-    container = ProviderContainer(
+    // Rutinitas ikut menjadwalkan ulang pengingat (tugas 6.3) lewat
+    // notifikasi palsu bawaan helper.
+    container = createTestContainer(
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
-        // Rutinitas ikut menjadwalkan ulang pengingat (tugas 6.3).
-        notificationServiceProvider.overrideWithValue(
-          FakeNotificationService(),
-        ),
         // Membaca variabel `today`, supaya test bisa mengganti hari lalu
         // meng-invalidate provider seperti saat aplikasi di-resume.
         todayProvider.overrideWith((ref) => today),

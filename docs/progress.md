@@ -17,6 +17,27 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-17 — Sela sebelum 6.4b: "Pengaturan HP" dan helper override test
+- Yang dibuat/diubah:
+  - `settings_screen.dart`: snackbar notifikasi uji kini "Aktifkan di Pengaturan HP." (huruf
+    besar, sama dengan banner); test-nya disesuaikan.
+  - `test/helpers/test_providers.dart` baru: `createTestContainer()` dan `testProviderScope()`
+    dengan bawaan `FakeNotificationService`, `FakeNotificationPermissionService`, Drift
+    in-memory (dibuat saat dibaca, `closeStreamsSynchronously`, ditutup lewat `ref.onDispose`)
+    dan shared_preferences kosong. Diganti lewat parameter `notifications:`, `permission:`,
+    `database:`, `sharedPreferences:`; override lain lewat `overrides:`, plus `retry:`.
+    `setTestSharedPreferences()` satu-satunya pemanggil `SharedPreferences.setMockInitialValues`.
+  - 17 file test yang memakai ProviderContainer/ProviderScope dipindah ke helper, ditambah
+    `notification_permission_service_test.dart` yang kini memakai `setTestSharedPreferences`.
+- Keputusan penting dan alasannya: layanan platform diganti lewat parameter bernama, bukan
+  `overrides`, karena Riverpod menolak provider yang di-override dua kali. Test yang dulu
+  memakai `NotificationPermissionService` asli (smoke, app_shell, settings_screen, test
+  aplikasi penuh di form/detail screen) kini menyatakannya eksplisit, jadi yang diuji tetap
+  sama. Assertion tidak diubah selain teks snackbar; jumlah test tetap 493.
+- Catatan untuk sesi berikutnya: test baru yang butuh provider wajib memakai helper ini.
+  `Override` diimpor dari `package:flutter_riverpod/misc.dart`; typedef `Retry` tidak publik,
+  jadi parameter `retry` ditulis sebagai tipe fungsi.
+
 ### 2026-11-17 — Tugas 6.4a: Banner izin ditolak di dashboard
 - Yang dibuat/diubah:
   - `notification_permission_service.dart`: `requestPermissionOnce()` kini mengembalikan

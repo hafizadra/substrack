@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/ui/settings/view_models/settings_view_model.dart';
 
 import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_notification_service.dart';
+import '../../helpers/test_providers.dart';
 
 void main() {
   late FakeNotificationService notifications;
@@ -15,11 +15,9 @@ void main() {
   setUp(() {
     notifications = FakeNotificationService();
     permission = FakeNotificationPermissionService();
-    container = ProviderContainer(
-      overrides: [
-        notificationServiceProvider.overrideWithValue(notifications),
-        notificationPermissionServiceProvider.overrideWithValue(permission),
-      ],
+    container = createTestContainer(
+      notifications: notifications,
+      permission: permission,
     );
   });
 
