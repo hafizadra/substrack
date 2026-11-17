@@ -20,12 +20,16 @@ class SettingsViewModel extends _$SettingsViewModel {
 
   /// Meminta izin notifikasi, lalu menjadwalkan notifikasi uji [testDelay]
   /// dari sekarang. Hanya untuk uji manual di mode debug (tugas 6.1, 6.5).
+  ///
+  /// Izin lewat `requestPermissionOnce` yang sama dengan form (BR-07), supaya
+  /// tombol ini tidak menjawab dialog tanpa menulis penandanya.
   Future<TestNotificationResult> sendTestNotification() async {
     if (state) return TestNotificationResult.failed;
     state = true;
+    final permission = ref.read(notificationPermissionServiceProvider);
     final service = ref.read(notificationServiceProvider);
     final result = await AsyncValue.guard(() async {
-      if (!await service.requestPermission()) {
+      if (!await permission.requestPermissionOnce()) {
         return TestNotificationResult.permissionDenied;
       }
       await service.scheduleTest(testDelay);

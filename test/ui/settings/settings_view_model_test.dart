@@ -3,16 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/view_models/settings_view_model.dart';
 
+import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_notification_service.dart';
 
 void main() {
   late FakeNotificationService notifications;
+  late FakeNotificationPermissionService permission;
   late ProviderContainer container;
 
   setUp(() {
     notifications = FakeNotificationService();
+    permission = FakeNotificationPermissionService();
     container = ProviderContainer(
-      overrides: [notificationServiceProvider.overrideWithValue(notifications)],
+      overrides: [
+        notificationServiceProvider.overrideWithValue(notifications),
+        notificationPermissionServiceProvider.overrideWithValue(permission),
+      ],
     );
   });
 
@@ -25,13 +31,15 @@ void main() {
     final result = await viewModel().sendTestNotification();
 
     expect(result, TestNotificationResult.scheduled);
-    expect(notifications.permissionRequests, 1);
+    // BR-07: lewat requestPermissionOnce yang sama dengan form (tugas 6.2b).
+    expect(permission.requests, 1);
+    expect(notifications.permissionRequests, 0);
     expect(notifications.testDelays, [const Duration(minutes: 1)]);
     expect(container.read(settingsViewModelProvider), isFalse);
   });
 
   test('BR-07: izin ditolak → tidak dijadwalkan', () async {
-    notifications.permissionGranted = false;
+    permission.granted = false;
 
     final result = await viewModel().sendTestNotification();
 
@@ -74,6 +82,7 @@ void main() {
         (id: 10, title: 'Judul 10', body: 'Isi 10'),
         (id: 20, title: 'Judul 20', body: 'Isi 20'),
       ]);
+      expect(permission.requests, 0);
       expect(notifications.permissionRequests, 0);
     });
 

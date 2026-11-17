@@ -70,6 +70,7 @@ lib/
 │   └── services/
 │       ├── subscription_maintenance_service.dart # rutinitas harian: konversi trial, roll-forward
 │       ├── notification_service.dart # bungkus flutter_local_notifications + izin
+│       ├── notification_permission_service.dart # requestPermissionOnce: dialog izin sekali (BR-07)
 │       ├── reminder_messages.dart    # judul + isi notifikasi pengingat
 │       └── settings_service.dart     # shared_preferences
 ├── ui/
@@ -104,8 +105,9 @@ lib/
 │       └── widgets/settings_screen.dart
 └── utils/
     ├── currency_format.dart          # BR-08 parsing, BR-12 format
+    ├── date_format.dart              # BR-12
     ├── display_labels.dart           # label Indonesia untuk BillingPeriod, SubscriptionStatus, pengingat
-    └── date_format.dart              # BR-12
+    └── thousands_separator_input_formatter.dart # titik ribuan saat mengetik biaya (BR-08)
 
 test/                                 # mencerminkan lib/
 ├── fakes/                            # repository palsu + data contoh, dipakai ulang antar-test
@@ -224,6 +226,11 @@ Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializab
    status (batal trial, konversi, tidak aktif) tertangani dengan aturan yang sama. Gagal
    menjadwalkan (`Exception` plugin atau `ArgumentError` data) dicatat dengan `log` dan tidak
    menggagalkan penyimpanan; langkah 4 memulihkannya. *(tugas 6.2a)*
+   Sebelum `add`/`update`, form ViewModel memanggil `requestPermissionOnce()` bila langganan
+   punya pengingat (TRIAL, atau pengingat tagihan tidak mati). Dialog izin tampil paling banyak
+   sekali; penolakan tidak menghentikan penyimpanan (BR-07). Di iOS, jadwal yang dibuat saat
+   izin belum ada **tidak tercatat** sama sekali, jadi langkah 4 wajib menjadwalkan ulang.
+   *(tugas 6.2b)*
 2. `NotificationService` membatalkan notifikasi lama milik langganan itu, lalu menjadwalkan
    yang baru dengan `zonedSchedule` pada pukul 09.00 waktu lokal.
 3. ID notifikasi: `subscriptionId × 10 + slot` (slot 0 = tagihan, 1 = trial H-2, 2 = trial H-0),

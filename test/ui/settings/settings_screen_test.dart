@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 
@@ -20,6 +21,10 @@ Future<void> _pump(
 }
 
 void main() {
+  // Izin lewat NotificationPermissionService asli (BR-07), yang membaca
+  // penandanya dari shared_preferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('tombol uji tidak tampil di luar mode debug', (tester) async {
     await _pump(tester, FakeNotificationService(), showDebugTools: false);
 

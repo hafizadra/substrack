@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 6 — Pengingat
-- Tugas berikutnya: 6.2b
+- Tugas berikutnya: 6.3
 - Blocker: —
 
 ## Log
@@ -16,6 +16,46 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 6.2b: Izin notifikasi hanya diminta sekali
+- Yang dibuat/diubah:
+  - `lib/data/services/notification_permission_service.dart`: `NotificationPermissionService`
+    dengan `requestPermissionOnce()` (BR-07). Kalau sudah diizinkan, langsung `true` tanpa
+    dialog. Kalau penanda `notification_permission_requested` di shared_preferences sudah ada,
+    `false` tanpa dialog. Selain itu dialog tampil dan penanda ditulis setelah dijawab. Error
+    plugin (`Exception`) dicatat dengan `log`, hasilnya `false`, penanda tidak ditulis.
+    Provider `notificationPermissionServiceProvider` di `providers.dart`.
+  - `subscription_form_view_model.dart`: `save` memanggil `requestPermissionOnce()` setelah
+    validasi dan `isSaving = true`, sebelum `add`/`update`, bila langganan punya pengingat
+    (`status == trial || reminderDaysBefore != null`). Penolakan tidak menghentikan simpan.
+    Berlaku juga di mode ubah.
+  - `settings_view_model.dart`: tombol debug "Kirim notifikasi uji" ikut memakai
+    `requestPermissionOnce()` (disetujui), supaya tombol itu tidak menjawab dialog tanpa
+    menulis penanda.
+  - Test: `notification_permission_service_test.dart` baru (memakai
+    `SharedPreferences.setMockInitialValues`); `fake_notification_permission_service.dart` baru;
+    grup "izin notifikasi (BR-07)" di `subscription_form_view_model_test.dart`;
+    `settings_view_model_test.dart` memeriksa panggilan lewat fake baru (harapan
+    `notifications.permissionRequests` diganti; perubahan perilaku yang disengaja);
+    `settings_screen_test.dart` memakai `setMockInitialValues`;
+    `subscription_form_screen_test.dart` grup repository palsu meng-override provider izin
+    (tanpa itu plugin asli dibuat dan `pumpAndSettle` timeout).
+  - `docs/architecture.md`: bagian 2 (file baru, `utils/` urut abjad, tambah
+    `thousands_separator_input_formatter.dart`) dan bagian 6 langkah 1.
+- Temuan terverifikasi (uji 6.2a di iOS Simulator oleh pengguna): **sebelum izin diberikan,
+  tidak ada entri** di "Lihat notifikasi terjadwal". Setelah Allow dan langganan disimpan
+  ulang, entrinya muncul. Jadi di iOS, jadwal yang dibuat saat izin belum ada hilang, tidak
+  ditunda. Karena itu izin diminta *sebelum* `add`/`update`.
+- Keputusan penting dan alasannya: penanda tidak ditulis kalau izin sudah diberikan (dialog
+  tidak pernah tampil); `ReminderPlanner.planFor` tidak dipakai untuk mengecek "punya
+  pengingat" karena langganan baru belum punya `id`.
+- Catatan untuk sesi berikutnya:
+  - **Wajib di 6.3:** langganan yang disimpan saat izin belum ada (ditolak, atau dialog belum
+    pernah tampil) tidak punya jadwal di iOS. Saat aplikasi dibuka, semua pengingat harus
+    dijadwalkan ulang (`planAll`, batas 64, BR-11), supaya pengguna yang menyalakan izin
+    belakangan lewat Settings tetap mendapat pengingat.
+  - Untuk mengulang uji BR-07 dari awal: hapus aplikasi dari simulator/HP (izin iOS dan
+    penanda shared_preferences ikut terhapus).
 
 ### 2026-11-17 — Tugas 6.2a: Jadwalkan dan batalkan pengingat saat data berubah
 - Yang dibuat/diubah:

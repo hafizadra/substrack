@@ -8,6 +8,7 @@ import 'repositories/local_subscription_repository.dart';
 import 'repositories/scheduling_subscription_repository.dart';
 import 'repositories/subscription_repository.dart';
 import 'services/local_notification_service.dart';
+import 'services/notification_permission_service.dart';
 import 'services/notification_service.dart';
 import 'services/subscription_maintenance_service.dart';
 
@@ -48,3 +49,9 @@ SubscriptionMaintenanceService subscriptionMaintenanceService(Ref ref) =>
 @Riverpod(keepAlive: true)
 NotificationService notificationService(Ref ref) =>
     LocalNotificationService(FlutterLocalNotificationsPlugin());
+
+/// Penjaga dialog izin notifikasi agar hanya tampil sekali (BR-07, tugas
+/// 6.2b).
+@Riverpod(keepAlive: true)
+NotificationPermissionService notificationPermissionService(Ref ref) =>
+    NotificationPermissionService(ref.watch(notificationServiceProvider));

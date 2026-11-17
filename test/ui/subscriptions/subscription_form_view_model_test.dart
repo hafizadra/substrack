@@ -7,6 +7,7 @@ import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/subscriptions/view_models/subscription_form_view_model.dart';
 
 import '../../fakes/fake_category_repository.dart';
+import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 
 void main() {
@@ -15,6 +16,7 @@ void main() {
 
   late FakeSubscriptionRepository repo;
   late FakeCategoryRepository categories;
+  late FakeNotificationPermissionService permission;
   late ProviderContainer container;
 
   ProviderContainer createContainer() {
@@ -22,6 +24,7 @@ void main() {
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
         categoryRepositoryProvider.overrideWithValue(categories),
+        notificationPermissionServiceProvider.overrideWithValue(permission),
         // Membaca variabel `today`, supaya test bisa mengganti hari lalu
         // meng-invalidate provider seperti saat aplikasi di-resume.
         todayProvider.overrideWith((ref) => today),
@@ -38,6 +41,7 @@ void main() {
     today = DateTime.utc(2026, 11, 17);
     repo = FakeSubscriptionRepository();
     categories = FakeCategoryRepository();
+    permission = FakeNotificationPermissionService();
     container = createContainer();
   });
 
@@ -816,6 +820,81 @@ void main() {
         expect(repo.updated.single.status, SubscriptionStatus.trial);
         expect(repo.updated.single.statusChangedAt, trial.statusChangedAt);
       });
+    });
+  });
+
+  group('izin notifikasi (BR-07)', () {
+    test('pengingat aktif → izin diminta sebelum disimpan', () async {
+      await loaded();
+      viewModel()
+        ..setNextPaymentDate(today)
+        ..setReminderDays(3);
+      int? addedWhenRequested;
+      permission.onRequest = () => addedWhenRequested = repo.added.length;
+
+      await viewModel().save(name: 'Spotify', priceText: '54990');
+
+      expect(permission.requests, 1);
+      expect(addedWhenRequested, 0);
+      expect(repo.added, hasLength(1));
+    });
+
+    test('pengingat mati → izin tidak diminta', () async {
+      await loaded();
+      viewModel()
+        ..setNextPaymentDate(today)
+        ..setReminderDays(null);
+
+      await viewModel().save(name: 'Netflix', priceText: '54990');
+
+      expect(permission.requests, 0);
+      expect(repo.added, hasLength(1));
+    });
+
+    // BR-06: TRIAL selalu punya pengingat H-2 dan H-0.
+    test('TRIAL dengan pengingat tagihan mati → izin tetap diminta', () async {
+      await loaded();
+      viewModel()
+        ..setReminderDays(null)
+        ..setTrial(true)
+        ..setTrialEndDate(DateTime.utc(2026, 12, 10));
+
+      await viewModel().save(name: 'Netflix', priceText: '54990');
+
+      expect(permission.requests, 1);
+    });
+
+    test('izin ditolak → tetap disimpan', () async {
+      permission.granted = false;
+      await loaded();
+      viewModel().setNextPaymentDate(today);
+
+      final saved = await viewModel().save(name: 'Spotify', priceText: '54990');
+
+      expect(saved, isTrue);
+      expect(repo.added, hasLength(1));
+    });
+
+    test('mode ubah dengan pengingat aktif → izin diminta', () async {
+      repo.stored.add(
+        testSubscription(id: 5).copyWith(reminderDaysBefore: () => 3),
+      );
+      await loaded(5);
+
+      await viewModel(5).save(name: 'Spotify', priceText: '54990');
+
+      expect(permission.requests, 1);
+      expect(repo.updated, hasLength(1));
+    });
+
+    test('isian tidak valid → izin tidak diminta', () async {
+      await loaded();
+
+      await expectLater(
+        viewModel().save(name: '', priceText: '54990'),
+        throwsArgumentError,
+      );
+      expect(permission.requests, 0);
     });
   });
 

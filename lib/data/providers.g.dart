@@ -267,3 +267,62 @@ final class NotificationServiceProvider
 
 String _$notificationServiceHash() =>
     r'350de3cc64c1de4c369b00dcfb8e9021204909a1';
+
+/// Penjaga dialog izin notifikasi agar hanya tampil sekali (BR-07, tugas
+/// 6.2b).
+
+@ProviderFor(notificationPermissionService)
+final notificationPermissionServiceProvider =
+    NotificationPermissionServiceProvider._();
+
+/// Penjaga dialog izin notifikasi agar hanya tampil sekali (BR-07, tugas
+/// 6.2b).
+
+final class NotificationPermissionServiceProvider
+    extends
+        $FunctionalProvider<
+          NotificationPermissionService,
+          NotificationPermissionService,
+          NotificationPermissionService
+        >
+    with $Provider<NotificationPermissionService> {
+  /// Penjaga dialog izin notifikasi agar hanya tampil sekali (BR-07, tugas
+  /// 6.2b).
+  NotificationPermissionServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationPermissionServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationPermissionServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<NotificationPermissionService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  NotificationPermissionService create(Ref ref) {
+    return notificationPermissionService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NotificationPermissionService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NotificationPermissionService>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$notificationPermissionServiceHash() =>
+    r'a49537b6b137398e5ce91e2f5f81a9374949e2a1';
