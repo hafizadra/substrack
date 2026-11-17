@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 5 — Free trial
-- Tugas berikutnya: 5.2
+- Tugas berikutnya: 5.3
 - Blocker: —
 
 ## Log
@@ -16,6 +16,36 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 5.2: Label "X hari lagi" dan tombol batal trial (US-12)
+- Yang dibuat/diubah:
+  - Label "X hari lagi" untuk trial **sudah ada** di kartu daftar (3.1), baris "Trial berakhir"
+    di detail (3.3), dan kartu "Trial terdekat" di dashboard (4.2), semuanya lewat
+    `formatRemainingDays` (BR-12). Yang ditambah hanya widget test label di layar detail.
+  - `subscription_detail_view_model.dart`: `SubscriptionDetail.canCancelTrial` (hanya TRIAL),
+    `isCancellingTrial`, dan method `cancelTrial()` yang memakai `TrialResolver.cancel` dengan
+    `statusChangedAt` dari `todayProvider` (BR-06, BR-09).
+  - Baru `cancel_trial_dialog.dart` (`AlertDialog.adaptive`); baru
+    `lib/ui/core/widgets/adaptive_dialog_action.dart` (`AdaptiveDialogAction`, dipindah dari
+    `_DialogAction` di layar detail, kini dipakai dialog hapus dan dialog trial).
+  - `subscription_detail_screen.dart`: `OutlinedButton` "Saya sudah membatalkan trial ini" di
+    bagian bawah (`bottomNavigationBar` + `SafeArea`), konfirmasi lalu SnackBar.
+  - Test: 8 test ViewModel, 6 widget test, 1 test alur penuh (dashboard → detail trial →
+    batalkan → status Dibatalkan, trial hilang dari dashboard, database in-memory).
+- Keputusan penting dan alasannya (semua disetujui):
+  - Tombol di bawah layar supaya selalu terlihat; setelah berhasil tetap di detail supaya
+    perubahan status langsung terlihat.
+  - Idempoten: bila langganan sudah CANCELLED, `TrialResolver.cancel` mengembalikan objek yang
+    sama dan ViewModel tidak memanggil `update` (`statusChangedAt` tidak bergeser). Ketukan
+    kedua selama menyimpan ditolak oleh flag `_isCancellingTrial`.
+  - Status selain TRIAL/CANCELLED dicek di ViewModel sebelum memanggil `TrialResolver.cancel`,
+    supaya `ArgumentError`-nya tidak perlu ditangkap.
+- Catatan untuk sesi berikutnya:
+  - 6.2: batalkan pengingat trial di `cancelTrial` (komentar `Tugas 6.2` sudah ada).
+  - Test alur penuh tidak bisa memakai `tester.pageBack()`: tooltip tombol kembali berbahasa
+    Indonesia ("Kembali"), jadi pakai `find.byType(BackButton)`.
+  - Tombol Hapus tidak dinonaktifkan selama pembatalan trial disimpan (penyimpanan lokal
+    sangat singkat); bisa ditambahkan bila perlu.
 
 ### 2026-11-17 — Tugas 5.1: Toggle "Free trial" di form (US-12)
 - Yang dibuat/diubah: dua commit di branch `feat/5.1-free-trial-form`.

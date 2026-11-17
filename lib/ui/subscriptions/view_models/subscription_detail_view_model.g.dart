@@ -72,7 +72,7 @@ final class SubscriptionDetailViewModelProvider
 }
 
 String _$subscriptionDetailViewModelHash() =>
-    r'e82de0129762539a5dd91afeaeb2b0f23cd3953e';
+    r'e357914558b0232ba8adda7e2eddd45bc5ebf70e';
 
 /// ViewModel layar detail langganan [id] (US-05).
 ///

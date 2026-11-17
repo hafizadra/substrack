@@ -15,6 +15,7 @@ import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
+import 'package:subscription_tracker/ui/dashboard/widgets/nearest_trial_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 
@@ -81,6 +82,24 @@ void main() {
       // memuat kategori dan mendengarkan stream.
       await tester.pump();
       await tester.pump();
+    }
+
+    Subscription trial({String name = 'Spotify'}) => testSubscription(
+      name: name,
+      status: SubscriptionStatus.trial,
+      trialStartDate: DateTime.utc(2026, 11, 10),
+      trialEndDate: DateTime.utc(2026, 11, 19),
+      priceAfterTrialIdr: 54990,
+    );
+
+    final cancelTrialButton = find.widgetWithText(
+      OutlinedButton,
+      'Saya sudah membatalkan trial ini',
+    );
+
+    Future<void> openCancelTrialDialog(WidgetTester tester) async {
+      await tester.tap(cancelTrialButton);
+      await tester.pumpAndSettle();
     }
 
     Future<void> openDeleteDialog(WidgetTester tester) async {
@@ -223,6 +242,109 @@ void main() {
       expect(find.text('Spotify'), findsOneWidget);
     });
 
+    // US-12 AC1, BR-12: sisa hari trial di detail.
+    testWidgets('TRIAL: label sisa hari dan tanggal berakhir', (tester) async {
+      await pumpDetail(tester);
+      repo.emit([trial()]);
+      await tester.pump();
+
+      expect(find.text('Trial berakhir'), findsOneWidget);
+      expect(find.text('2 hari lagi · 19 Nov 2026'), findsOneWidget);
+    });
+
+    // BR-06: tombol pembatalan hanya untuk TRIAL.
+    testWidgets('tombol batal trial hanya ada untuk TRIAL', (tester) async {
+      await pumpDetail(tester);
+      repo.emit([trial()]);
+      await tester.pump();
+      expect(cancelTrialButton, findsOneWidget);
+
+      for (final status in [
+        SubscriptionStatus.active,
+        SubscriptionStatus.paused,
+        SubscriptionStatus.cancelled,
+        SubscriptionStatus.expired,
+      ]) {
+        repo.emit([testSubscription(status: status)]);
+        await tester.pump();
+        expect(cancelTrialButton, findsNothing, reason: status.name);
+      }
+    });
+
+    testWidgets('dialog batal trial lalu Batal tidak mengubah apa pun', (
+      tester,
+    ) async {
+      await pumpDetail(tester);
+      repo.emit([trial()]);
+      await tester.pump();
+
+      await openCancelTrialDialog(tester);
+      expect(find.text('Tandai trial sudah dibatalkan?'), findsOneWidget);
+      expect(
+        find.text(
+          'Status Spotify akan menjadi Dibatalkan dan pengingat trial-nya '
+          'tidak dikirim lagi.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tandai trial sudah dibatalkan?'), findsNothing);
+      expect(repo.updated, isEmpty);
+    });
+
+    // BR-06, US-12 AC4; BR-09: statusChangedAt dari todayProvider.
+    testWidgets('konfirmasi batal trial: CANCELLED, SnackBar, tetap di '
+        'detail', (tester) async {
+      await pumpDetail(tester);
+      repo.emit([trial()]);
+      await tester.pump();
+
+      await openCancelTrialDialog(tester);
+      await tester.tap(find.text('Ya, sudah dibatalkan'));
+      await tester.pumpAndSettle();
+
+      expect(repo.updated.single.status, SubscriptionStatus.cancelled);
+      expect(repo.updated.single.statusChangedAt, _today);
+      expect(find.text('Trial ditandai sudah dibatalkan'), findsOneWidget);
+      expect(find.byType(SubscriptionDetailScreen), findsOneWidget);
+    });
+
+    testWidgets('batal trial gagal: SnackBar dan tombol tetap ada', (
+      tester,
+    ) async {
+      repo.updateError = StateError('database rusak');
+      await pumpDetail(tester);
+      repo.emit([trial()]);
+      await tester.pump();
+
+      await openCancelTrialDialog(tester);
+      await tester.tap(find.text('Ya, sudah dibatalkan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal menyimpan. Coba lagi.'), findsOneWidget);
+      expect(
+        tester.widget<OutlinedButton>(cancelTrialButton).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('dialog batal trial bergaya iOS di iPhone', (tester) async {
+      await pumpDetail(tester, platform: TargetPlatform.iOS);
+      repo.emit([trial()]);
+      await tester.pump();
+
+      await openCancelTrialDialog(tester);
+
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(
+        find.widgetWithText(CupertinoDialogAction, 'Ya, sudah dibatalkan'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('dialog bergaya iOS di iPhone', (tester) async {
       await pumpDetail(tester, platform: TargetPlatform.iOS);
       repo.emit([testSubscription()]);
@@ -302,5 +424,70 @@ void main() {
     expect(find.text('Belum ada langganan'), findsOneWidget);
     final rows = await tester.runAsync(() => db.select(db.subscriptions).get());
     expect(rows, isEmpty);
+  });
+
+  // BR-06, US-12 AC4 dengan router asli dan database in-memory.
+  testWidgets('alur penuh: dashboard → detail trial → batalkan → status '
+      'Dibatalkan dan trial hilang dari dashboard', (tester) async {
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    final repository = LocalSubscriptionRepository(db);
+    final saved = await tester.runAsync(
+      () => repository.add(
+        Subscription(
+          name: 'Netflix',
+          priceIdr: 54000,
+          billingPeriod: BillingPeriod.monthly,
+          billingDay: 24,
+          nextPaymentDate: DateTime.utc(2026, 11, 24),
+          status: SubscriptionStatus.trial,
+          statusChangedAt: DateTime.utc(2026, 11, 10),
+          trialStartDate: DateTime.utc(2026, 11, 10),
+          trialEndDate: DateTime.utc(2026, 11, 24),
+          priceAfterTrialIdr: 54000,
+          createdAt: DateTime(2026, 11, 10),
+          updatedAt: DateTime(2026, 11, 10),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          todayProvider.overrideWithValue(_today),
+        ],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(NearestTrialCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saya sudah membatalkan trial ini'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, sudah dibatalkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionDetailScreen), findsOneWidget);
+    expect(find.text('Dibatalkan'), findsOneWidget);
+    expect(find.text('Trial berakhir'), findsNothing);
+    expect(find.text('Saya sudah membatalkan trial ini'), findsNothing);
+
+    // Bukan pageBack(): tooltip tombol kembali berbahasa Indonesia.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NearestTrialCard), findsNothing);
+    expect(find.text('Tidak ada free trial yang berjalan.'), findsOneWidget);
+    final stored = await tester.runAsync(
+      () => repository.getById(saved?.id ?? -1),
+    );
+    expect(stored?.status, SubscriptionStatus.cancelled);
+    expect(stored?.statusChangedAt, _today);
   });
 }

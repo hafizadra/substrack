@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/providers.dart';
+import '../../../domain/logic/trial_resolver.dart';
 import '../../../domain/models/category.dart';
 import '../../../domain/models/subscription.dart';
 import '../../../domain/models/subscription_status.dart';
@@ -17,6 +18,7 @@ class SubscriptionDetail {
     required this.subscription,
     required this.rows,
     this.isDeleting = false,
+    this.isCancellingTrial = false,
   });
 
   /// Menyusun baris detail [subscription] relatif terhadap [today].
@@ -85,11 +87,20 @@ class SubscriptionDetail {
   /// `true` selama repository menghapus; tombol Hapus dinonaktifkan.
   final bool isDeleting;
 
-  SubscriptionDetail copyWith({bool? isDeleting}) => SubscriptionDetail(
-    subscription: subscription,
-    rows: rows,
-    isDeleting: isDeleting ?? this.isDeleting,
-  );
+  /// `true` selama repository menyimpan pembatalan trial; tombol trial
+  /// dinonaktifkan.
+  final bool isCancellingTrial;
+
+  /// Tombol "Saya sudah membatalkan trial ini" hanya untuk TRIAL (BR-06).
+  bool get canCancelTrial => subscription.status == SubscriptionStatus.trial;
+
+  SubscriptionDetail copyWith({bool? isDeleting, bool? isCancellingTrial}) =>
+      SubscriptionDetail(
+        subscription: subscription,
+        rows: rows,
+        isDeleting: isDeleting ?? this.isDeleting,
+        isCancellingTrial: isCancellingTrial ?? this.isCancellingTrial,
+      );
 }
 
 /// Satu baris di layar detail, contoh `(label: 'Siklus', value: 'Bulanan')`.
@@ -103,6 +114,7 @@ typedef DetailRow = ({String label, String value});
 @riverpod
 class SubscriptionDetailViewModel extends _$SubscriptionDetailViewModel {
   var _isDeleting = false;
+  var _isCancellingTrial = false;
 
   @override
   Stream<SubscriptionDetail?> build(int id) async* {
@@ -123,7 +135,10 @@ class SubscriptionDetailViewModel extends _$SubscriptionDetailViewModel {
                   subscription,
                   today: today,
                   categories: categories,
-                ).copyWith(isDeleting: _isDeleting),
+                ).copyWith(
+                  isDeleting: _isDeleting,
+                  isCancellingTrial: _isCancellingTrial,
+                ),
         );
   }
 
@@ -146,6 +161,43 @@ class SubscriptionDetailViewModel extends _$SubscriptionDetailViewModel {
       if (ref.mounted) {
         state = AsyncData(state.value?.copyWith(isDeleting: false));
       }
+    }
+    return !result.hasError;
+  }
+
+  /// Tombol "Saya sudah membatalkan trial ini" (BR-06, US-12 AC4): TRIAL →
+  /// CANCELLED lewat [TrialResolver.cancel], dengan `statusChangedAt` = hari
+  /// ini dari `todayProvider` (BR-09).
+  ///
+  /// Langganan yang sudah CANCELLED tidak ditulis ulang (ketukan kedua), dan
+  /// tetap mengembalikan `true`. Mengembalikan `false` bila langganan belum
+  /// dimuat, sedang diproses, berstatus lain, atau repository gagal menyimpan.
+  Future<bool> cancelTrial() async {
+    final detail = state.value;
+    if (detail == null || _isDeleting || _isCancellingTrial) return false;
+    final subscription = detail.subscription;
+    // Dicek di sini supaya TrialResolver.cancel tidak melempar ArgumentError.
+    if (subscription.status != SubscriptionStatus.trial &&
+        subscription.status != SubscriptionStatus.cancelled) {
+      return false;
+    }
+
+    final cancelled = TrialResolver.cancel(
+      subscription,
+      today: ref.read(todayProvider),
+    );
+    // Sudah CANCELLED: TrialResolver mengembalikan objek yang sama.
+    if (identical(cancelled, subscription)) return true;
+
+    _isCancellingTrial = true;
+    state = AsyncData(detail.copyWith(isCancellingTrial: true));
+    // Tugas 6.2: pengingat trial ikut dibatalkan (BR-10).
+    final result = await AsyncValue.guard(
+      () => ref.read(subscriptionRepositoryProvider).update(cancelled),
+    );
+    _isCancellingTrial = false;
+    if (ref.mounted) {
+      state = AsyncData(state.value?.copyWith(isCancellingTrial: false));
     }
     return !result.hasError;
   }

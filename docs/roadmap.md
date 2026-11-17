@@ -56,7 +56,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [x] 5.1 Toggle "Free trial" di form: tanggal mulai/berakhir, harga setelah trial, validasi;
   aktifkan kembali tombol Ubah di detail untuk TRIAL (disembunyikan sejak 3.3b), dan hapus
   pesan "Langganan trial belum bisa diubah" di form ubah (`isTrialLocked`, untuk deep link)
-- [ ] 5.2 Label "X hari lagi" di daftar dan detail; tombol "Saya sudah membatalkan trial ini"
+- [x] 5.2 Label "X hari lagi" di daftar dan detail; tombol "Saya sudah membatalkan trial ini"
 - [ ] 5.3 Konversi trial saat aplikasi dibuka (BR-06)
 
 ## Fase 6 — Pengingat (US-04)

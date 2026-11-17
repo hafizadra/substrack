@@ -1,11 +1,12 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../routing/app_router.dart';
+import '../../core/widgets/adaptive_dialog_action.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_detail_view_model.dart';
+import 'cancel_trial_dialog.dart';
 import 'subscription_not_found_view.dart';
 
 /// Detail satu langganan (US-05), dibuka dengan mengetuk kartu di daftar.
@@ -64,7 +65,23 @@ class SubscriptionDetailScreen extends ConsumerWidget {
         ),
         loading: () => const LoadingView(),
       ),
-      // Tugas 5.2: tombol "Saya sudah membatalkan trial ini" untuk TRIAL.
+      bottomNavigationBar: loaded != null && loaded.canCancelTrial
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: OutlinedButton(
+                  onPressed: loaded.isDeleting || loaded.isCancellingTrial
+                      ? null
+                      : () => _confirmCancelTrial(
+                          context,
+                          ref.read(provider.notifier),
+                          loaded.subscription.name,
+                        ),
+                  child: const Text('Saya sudah membatalkan trial ini'),
+                ),
+              ),
+            )
+          : null,
     );
   }
 
@@ -93,6 +110,32 @@ class SubscriptionDetailScreen extends ConsumerWidget {
       );
     }
   }
+
+  Future<void> _confirmCancelTrial(
+    BuildContext context,
+    SubscriptionDetailViewModel viewModel,
+    String name,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => CancelTrialDialog(name: name),
+    );
+    if (confirmed != true) return;
+
+    final cancelled = await viewModel.cancelTrial();
+    if (!context.mounted) return;
+    // Tetap di detail: Stream mengganti status menjadi Dibatalkan dan baris
+    // trial hilang (US-12 AC4).
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          cancelled
+              ? 'Trial ditandai sudah dibatalkan'
+              : 'Gagal menyimpan. Coba lagi.',
+        ),
+      ),
+    );
+  }
 }
 
 /// Dialog konfirmasi hapus; bergaya iOS di iPhone dan Material di Android.
@@ -108,50 +151,17 @@ class _DeleteDialog extends StatelessWidget {
       title: const Text('Hapus langganan?'),
       content: Text('$name dan pengingatnya akan dihapus.'),
       actions: [
-        _DialogAction(
+        AdaptiveDialogAction(
           label: 'Batal',
           onPressed: () => Navigator.of(context).pop(false),
         ),
-        _DialogAction(
+        AdaptiveDialogAction(
           label: 'Hapus',
           isDestructive: true,
           onPressed: () => Navigator.of(context).pop(true),
         ),
       ],
     );
-  }
-}
-
-/// Tombol di [AlertDialog.adaptive]: `CupertinoDialogAction` di iOS,
-/// `TextButton` di platform lain. [isDestructive] diberi warna merah.
-class _DialogAction extends StatelessWidget {
-  const _DialogAction({
-    required this.label,
-    required this.onPressed,
-    this.isDestructive = false,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final bool isDestructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return switch (theme.platform) {
-      TargetPlatform.iOS || TargetPlatform.macOS => CupertinoDialogAction(
-        onPressed: onPressed,
-        isDestructiveAction: isDestructive,
-        child: Text(label),
-      ),
-      _ => TextButton(
-        onPressed: onPressed,
-        style: isDestructive
-            ? TextButton.styleFrom(foregroundColor: theme.colorScheme.error)
-            : null,
-        child: Text(label),
-      ),
-    };
   }
 }
 

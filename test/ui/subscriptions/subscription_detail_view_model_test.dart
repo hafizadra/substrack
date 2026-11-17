@@ -99,6 +99,17 @@ void main() {
       }
     });
 
+    // BR-06: tombol pembatalan trial hanya untuk TRIAL.
+    test('canCancelTrial hanya untuk TRIAL', () {
+      for (final status in SubscriptionStatus.values) {
+        expect(
+          detailOf(status).canCancelTrial,
+          status == SubscriptionStatus.trial,
+          reason: status.name,
+        );
+      }
+    });
+
     test('siklus tahunan', () {
       final detail = SubscriptionDetail.from(
         testSubscription(billingPeriod: BillingPeriod.yearly),
@@ -221,6 +232,91 @@ void main() {
 
       expect(deleted, isFalse);
       expect(repo.deletedIds, isEmpty);
+    });
+
+    group('cancelTrial', () {
+      Subscription trial({
+        SubscriptionStatus status = SubscriptionStatus.trial,
+      }) => testSubscription(
+        status: status,
+        trialStartDate: DateTime.utc(2026, 11, 10),
+        trialEndDate: DateTime.utc(2026, 11, 24),
+        priceAfterTrialIdr: 54990,
+      );
+
+      // BR-06, US-12 AC4; BR-09: statusChangedAt dari todayProvider.
+      test('TRIAL → CANCELLED dengan statusChangedAt hari ini', () async {
+        await emit([trial()]);
+
+        final cancelled = await container.read(provider.notifier).cancelTrial();
+
+        expect(cancelled, isTrue);
+        expect(repo.updated, hasLength(1));
+        final saved = repo.updated.single;
+        expect(saved.status, SubscriptionStatus.cancelled);
+        expect(saved.statusChangedAt, today);
+        // Field trial tetap tersimpan sebagai riwayat.
+        expect(saved.trialEndDate, DateTime.utc(2026, 11, 24));
+        expect(container.read(provider).requireValue?.isCancellingTrial, false);
+      });
+
+      // BR-06: ketukan kedua aman (TrialResolver.cancel idempoten).
+      test('sudah CANCELLED: true tanpa menulis ulang', () async {
+        await emit([trial(status: SubscriptionStatus.cancelled)]);
+
+        final cancelled = await container.read(provider.notifier).cancelTrial();
+
+        expect(cancelled, isTrue);
+        expect(repo.updated, isEmpty);
+      });
+
+      test('diketuk dua kali saat menyimpan: hanya satu update', () async {
+        await emit([trial()]);
+        final viewModel = container.read(provider.notifier);
+
+        final results = await Future.wait([
+          viewModel.cancelTrial(),
+          viewModel.cancelTrial(),
+        ]);
+
+        expect(results, [isTrue, isFalse]);
+        expect(repo.updated, hasLength(1));
+      });
+
+      test('selama menyimpan, isCancellingTrial true', () async {
+        await emit([trial()]);
+
+        final future = container.read(provider.notifier).cancelTrial();
+
+        expect(container.read(provider).requireValue?.isCancellingTrial, true);
+        await future;
+      });
+
+      test('update gagal: false dan tombol aktif lagi', () async {
+        await emit([trial()]);
+        repo.updateError = StateError('database rusak');
+
+        final cancelled = await container.read(provider.notifier).cancelTrial();
+
+        expect(cancelled, isFalse);
+        expect(container.read(provider).requireValue?.isCancellingTrial, false);
+      });
+
+      test('status ACTIVE: false tanpa update', () async {
+        await emit([testSubscription()]);
+
+        final cancelled = await container.read(provider.notifier).cancelTrial();
+
+        expect(cancelled, isFalse);
+        expect(repo.updated, isEmpty);
+      });
+
+      test('sebelum data dimuat: false tanpa update', () async {
+        final cancelled = await container.read(provider.notifier).cancelTrial();
+
+        expect(cancelled, isFalse);
+        expect(repo.updated, isEmpty);
+      });
     });
   });
 }
