@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 1 — Logika domain
-- Tugas berikutnya: 1.5
+- Tugas berikutnya: 1.6
 - Blocker: —
 
 ## Log
@@ -16,6 +16,32 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-17 — Tugas 1.5: TrialResolver
+- Yang dibuat/diubah: `lib/domain/logic/trial_resolver.dart` (`abstract final class
+  TrialResolver` dengan `isValidTrialPeriod`, `convertIfEnded`, `cancel`);
+  `test/domain/logic/trial_resolver_test.dart`.
+- Keputusan penting dan alasannya:
+  - `isValidTrialPeriod(start, end)`: hanya berakhir < mulai yang ditolak; trial 1 hari
+    (mulai = berakhir) diterima (disetujui, US-12 AC5).
+  - `convertIfEnded` hanya mengonversi bila hari ini **>** `trialEndDate`; tepat di hari terakhir
+    belum. Konversi: ACTIVE, `priceIdr` = `priceAfterTrialIdr`, anchor dari
+    `BillingDateCalculator.anchorOf(trialEndDate, period)`, `nextPaymentDate` = `trialEndDate`
+    lalu `rollForward`, `isConverted` = true, `statusChangedAt` = hari ini. `updatedAt` tidak
+    diubah (sama dengan `rollForward`).
+  - **Field trial (`trialStartDate`, `trialEndDate`, `priceAfterTrialIdr`) tetap tersimpan
+    setelah konversi** sebagai riwayat (disetujui).
+  - `cancel`: TRIAL → CANCELLED + `statusChangedAt`; yang sudah CANCELLED dikembalikan apa
+    adanya (idempoten, aman diketuk dua kali); ACTIVE/PAUSED/EXPIRED melempar `ArgumentError`
+    (disetujui). Pembatalan notifikasi bukan tugas resolver (6.2, BR-10).
+  - Data rusak melempar `ArgumentError`: TRIAL tanpa `trialEndDate`/`priceAfterTrialIdr`,
+    tanggal yang bukan `dateOnly`.
+- Catatan untuk sesi berikutnya:
+  - **UI fase 3 dan 5: label/tanda "Trial" harus dibaca dari `status == TRIAL`, bukan dari
+    `trialEndDate != null`**, karena field trial tetap tersimpan setelah konversi. Langganan
+    hasil konversi dikenali dari `isConverted`.
+  - Form 5.1 memakai `isValidTrialPeriod`; tombol 5.2 memakai `cancel`; 5.3/6.3 memanggil
+    `convertIfEnded` sebelum `rollForward` dan menangkap `ArgumentError` per langganan.
 
 ### 2026-11-17 — Tugas 1.4: ReminderPlanner
 - Yang dibuat/diubah: `lib/domain/logic/reminder_planner.dart` (enum `ReminderSlot`, kelas
