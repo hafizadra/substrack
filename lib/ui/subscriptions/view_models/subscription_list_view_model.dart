@@ -93,12 +93,7 @@ class SubscriptionListItem {
   final String? statusChangedLabel;
 
   /// `true` untuk langganan yang tidak berjalan; kartunya diredupkan.
-  bool get isInactive => switch (subscription.status) {
-    SubscriptionStatus.paused ||
-    SubscriptionStatus.cancelled ||
-    SubscriptionStatus.expired => true,
-    SubscriptionStatus.active || SubscriptionStatus.trial => false,
-  };
+  bool get isInactive => subscription.status.isInactive;
 }
 
 /// Pilihan "Aktif | Tidak aktif" di tab Langganan.
@@ -109,12 +104,8 @@ enum SubscriptionListFilter {
   /// PAUSED, CANCELLED, EXPIRED (US-06 AC2).
   inactive;
 
-  bool includes(SubscriptionStatus status) => switch (status) {
-    SubscriptionStatus.active || SubscriptionStatus.trial => this == active,
-    SubscriptionStatus.paused ||
-    SubscriptionStatus.cancelled ||
-    SubscriptionStatus.expired => this == inactive,
-  };
+  bool includes(SubscriptionStatus status) =>
+      status.isInactive == (this == inactive);
 }
 
 /// Isi tab Langganan: pilihan yang aktif dan kartu yang lolos saringannya.

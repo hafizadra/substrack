@@ -17,6 +17,29 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-17 — Tugas 5.2c: Langganan tidak aktif hanya bisa dilihat dan dihapus
+- Yang dibuat/diubah:
+  - `lib/domain/models/subscription_status.dart`: getter `isInactive` (PAUSED, CANCELLED,
+    EXPIRED) + test baru `test/domain/models/subscription_status_test.dart`.
+    `SubscriptionListItem.isInactive` dan `SubscriptionListFilter.includes` kini memakainya,
+    jadi definisi "tidak aktif" hanya ada di satu tempat.
+  - `subscription_detail_view_model.dart`: `SubscriptionDetail.canEdit`; layar detail hanya
+    menampilkan tombol Ubah bila `canEdit`. Hapus tetap ada.
+  - `subscription_form_view_model.dart`: `SubscriptionFormState.isInactiveLocked`; `save`
+    melempar `StateError('Langganan tidak aktif tidak bisa diubah')`. Layar form menampilkan
+    pesan itu tanpa kolom form (pola `isTrialLocked` dari 3.3b).
+  - `docs/requirements.md` bagian 6 (US-06): aturan dan keterangan bahwa perubahan data
+    langganan tidak aktif hanya lewat alur aktifkan kembali (rilis 2).
+  - Test: 1 domain, 1 ViewModel detail, 2 ViewModel form, 1 widget detail, 1 widget form;
+    test alur penuh 5.2 diberi pengecekan tambahan (Ubah hilang setelah trial dibatalkan).
+- Keputusan penting dan alasannya (semua disetujui):
+  - Temuan uji manual: PAUSED/CANCELLED/EXPIRED masih bisa diubah lewat tombol Ubah.
+  - Refactor dua penggolongan lama ke `isInactive`; 361 test lama lulus tanpa diubah isinya
+    sebelum test baru ditambahkan.
+- Catatan untuk sesi berikutnya:
+  - R2.3: alur "Aktifkan kembali" menjadi satu-satunya jalan mengubah langganan tidak aktif;
+    pengaman `isInactiveLocked` perlu dibuka khusus untuk alur itu.
+
 ### 2026-11-17 — Tugas 5.2b: Pilihan "Aktif | Tidak aktif" di layar Langganan
 - Yang dibuat/diubah:
   - Baru `lib/ui/core/widgets/adaptive_segmented_control.dart` (`AdaptiveSegmentedControl<T>`:

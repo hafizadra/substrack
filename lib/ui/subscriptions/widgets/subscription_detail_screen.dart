@@ -33,7 +33,7 @@ class SubscriptionDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(loaded?.subscription.name ?? ''),
         actions: [
-          if (loaded != null)
+          if (loaded != null && loaded.canEdit)
             IconButton(
               onPressed: loaded.isDeleting
                   ? null

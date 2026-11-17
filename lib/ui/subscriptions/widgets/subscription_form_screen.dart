@@ -71,6 +71,10 @@ class _SubscriptionFormScreenState
       body: form.when(
         data: (form) => switch (form) {
           null => const SubscriptionNotFoundView(),
+          SubscriptionFormState(isInactiveLocked: true) => const EmptyView(
+            icon: Icons.edit_off_outlined,
+            title: 'Langganan tidak aktif tidak bisa diubah',
+          ),
           _ => _buildForm(form, viewModel),
         },
         error: (_, _) => ErrorView(

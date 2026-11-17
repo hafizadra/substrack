@@ -59,6 +59,8 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [x] 5.2 Label "X hari lagi" di daftar dan detail; tombol "Saya sudah membatalkan trial ini"
 - [x] 5.2b Pilihan "Aktif | Tidak aktif" di layar Langganan (segmented control adaptif),
   dengan tanggal perubahan status untuk langganan tidak aktif — mencicil US-06 AC2
+- [x] 5.2c Langganan tidak aktif hanya bisa dilihat dan dihapus: tombol Ubah disembunyikan,
+  pengaman di form ubah untuk alamat langsung
 - [ ] 5.3 Konversi trial saat aplikasi dibuka (BR-06)
 
 ## Fase 6 — Pengingat (US-04)

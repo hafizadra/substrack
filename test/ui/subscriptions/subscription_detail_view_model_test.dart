@@ -110,6 +110,18 @@ void main() {
       }
     });
 
+    // US-06, tugas 5.2c: langganan tidak aktif tidak bisa diubah.
+    test('canEdit hanya untuk ACTIVE dan TRIAL', () {
+      for (final status in SubscriptionStatus.values) {
+        expect(
+          detailOf(status).canEdit,
+          status == SubscriptionStatus.active ||
+              status == SubscriptionStatus.trial,
+          reason: status.name,
+        );
+      }
+    });
+
     test('siklus tahunan', () {
       final detail = SubscriptionDetail.from(
         testSubscription(billingPeriod: BillingPeriod.yearly),

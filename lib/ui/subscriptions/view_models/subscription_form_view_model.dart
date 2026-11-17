@@ -92,6 +92,12 @@ class SubscriptionFormState {
 
   bool get isEditing => original != null;
 
+  /// Langganan tidak aktif (PAUSED, CANCELLED, EXPIRED) hanya bisa dilihat
+  /// dan dihapus (US-06, tugas 5.2c); datanya hanya berubah lewat alur
+  /// aktifkan kembali (rilis 2). Tombol Ubah di detail disembunyikan; ini
+  /// menjaga form yang dibuka lewat alamat langsung.
+  bool get isInactiveLocked => original?.status.isInactive ?? false;
+
   /// Batas awal tanggal mulai trial: hari ini − 1 tahun (BR-06). Di mode
   /// ubah diperlebar bila tanggal lama lebih awal, seperti keputusan 3.3c.
   DateTime get firstTrialStartDate =>
@@ -389,11 +395,16 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
   ///
   /// Layar harus sudah memvalidasi form; input yang tetap tidak valid
   /// (nama kosong, biaya salah, tanggal belum dipilih, tanggal berakhir
-  /// trial sebelum tanggal mulai) melempar [ArgumentError]. Mengembalikan
-  /// `false` bila repository gagal menyimpan.
+  /// trial sebelum tanggal mulai) melempar [ArgumentError], dan langganan
+  /// tidak aktif melempar [StateError]
+  /// ([SubscriptionFormState.isInactiveLocked]). Mengembalikan `false` bila
+  /// repository gagal menyimpan.
   Future<bool> save({required String name, required String priceText}) async {
     final form = _form;
     if (form.isSaving) return false;
+    if (form.isInactiveLocked) {
+      throw StateError('Langganan tidak aktif tidak bisa diubah');
+    }
 
     final original = form.original;
     final subscription = _buildSubscription(form, name, priceText);

@@ -254,6 +254,11 @@ yang paling dekat waktunya lebih dulu; sisanya dijadwalkan saat aplikasi dibuka 
     aktif, tampilkan tawaran 'Aktifkan kembali' atau 'Tetap buat baru'; bila dipilih, form
     terisi data lama. Jalan kedua: tombol 'Aktifkan kembali' di layar detail langganan tidak
     aktif. Saat US-03 (katalog) tersedia, pencocokan memakai layanan katalog yang sama.
+  - Aturan (berlaku sejak MVP): langganan tidak aktif (PAUSED, CANCELLED, EXPIRED) hanya bisa
+    dilihat dan dihapus. Tombol Ubah di detail disembunyikan; form ubah yang dibuka lewat alamat
+    langsung menampilkan "Langganan tidak aktif tidak bisa diubah". Perubahan data langganan
+    tidak aktif hanya terjadi lewat alur aktifkan kembali (rilis 2).
+    *(keputusan 2026-11-17, tugas 5.2c)*
 - **US-08** daftar tagihan 30 hari ke depan, urut terdekat, dengan total periode.
 - **US-09** kategori, filter (kategori, status, metode bayar), grafik persentase per kategori.
 - **US-14** admin kelola katalog · **US-15** admin kelola kategori.

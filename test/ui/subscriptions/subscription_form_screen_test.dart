@@ -322,6 +322,22 @@ void main() {
         expect(find.text('Simpan'), findsNothing);
       });
 
+      // US-06, tugas 5.2c: alamat langsung ke form ubah langganan tidak
+      // aktif menampilkan pesan, bukan form.
+      testWidgets('tidak aktif: pesan tidak bisa diubah tanpa form', (
+        tester,
+      ) async {
+        repo.stored.add(testSubscription(status: SubscriptionStatus.cancelled));
+        await pumpForm(tester, id: 1);
+
+        expect(
+          find.text('Langganan tidak aktif tidak bisa diubah'),
+          findsOneWidget,
+        );
+        expect(find.text('Simpan'), findsNothing);
+        expect(find.byType(TextFormField), findsNothing);
+      });
+
       // BR-06: form ubah TRIAL (juga lewat deep link) berisi kolom trial
       // dengan toggle terkunci. Simpannya diuji di alur penuh di bawah.
       testWidgets('TRIAL: kolom trial terisi dan toggle terkunci', (

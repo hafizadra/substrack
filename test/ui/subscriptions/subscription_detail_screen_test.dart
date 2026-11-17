@@ -190,6 +190,24 @@ void main() {
       expect(find.byTooltip('Ubah'), findsNothing);
     });
 
+    // US-06, tugas 5.2c: tidak aktif hanya bisa dilihat dan dihapus.
+    testWidgets('tidak aktif: tanpa tombol Ubah, tombol Hapus tetap ada', (
+      tester,
+    ) async {
+      await pumpDetail(tester);
+      for (final status in [
+        SubscriptionStatus.paused,
+        SubscriptionStatus.cancelled,
+        SubscriptionStatus.expired,
+      ]) {
+        repo.emit([testSubscription(status: status)]);
+        await tester.pump();
+
+        expect(find.byTooltip('Ubah'), findsNothing, reason: status.name);
+        expect(find.byTooltip('Hapus'), findsOneWidget, reason: status.name);
+      }
+    });
+
     testWidgets('dialog Hapus lalu Batal tidak menghapus', (tester) async {
       await pumpDetail(tester);
       repo.emit([testSubscription()]);
@@ -477,6 +495,9 @@ void main() {
     expect(find.text('Dibatalkan'), findsOneWidget);
     expect(find.text('Trial berakhir'), findsNothing);
     expect(find.text('Saya sudah membatalkan trial ini'), findsNothing);
+    // Tugas 5.2c: setelah dibatalkan, langganan tidak bisa diubah lagi.
+    expect(find.byTooltip('Ubah'), findsNothing);
+    expect(find.byTooltip('Hapus'), findsOneWidget);
 
     // Bukan pageBack(): tooltip tombol kembali berbahasa Indonesia.
     await tester.tap(find.byType(BackButton));

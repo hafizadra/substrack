@@ -383,6 +383,56 @@ void main() {
       expect(await loadedOrNull(99), isNull);
     });
 
+    // US-06, tugas 5.2c: langganan tidak aktif hanya bisa dilihat dan
+    // dihapus; pengaman untuk form yang dibuka lewat alamat langsung.
+    test('ACTIVE dan TRIAL tidak terkunci', () async {
+      repo.stored.add(
+        testSubscription(
+          id: 6,
+          status: SubscriptionStatus.trial,
+          trialStartDate: DateTime.utc(2026, 11, 10),
+          trialEndDate: DateTime.utc(2026, 11, 24),
+          priceAfterTrialIdr: 54990,
+        ),
+      );
+
+      expect((await loaded(5)).isInactiveLocked, isFalse);
+      expect((await loaded(6)).isInactiveLocked, isFalse);
+      expect((await loaded()).isInactiveLocked, isFalse);
+    });
+
+    test(
+      'tidak aktif: terkunci dan save melempar StateError tanpa update',
+      () async {
+        final inactive = {
+          6: SubscriptionStatus.paused,
+          7: SubscriptionStatus.cancelled,
+          8: SubscriptionStatus.expired,
+        };
+        for (final MapEntry(key: id, value: status) in inactive.entries) {
+          repo.stored.add(testSubscription(id: id, status: status));
+
+          expect(
+            (await loaded(id)).isInactiveLocked,
+            isTrue,
+            reason: status.name,
+          );
+          await expectLater(
+            viewModel(id).save(name: 'Spotify', priceText: '54.990'),
+            throwsA(
+              isA<StateError>().having(
+                (e) => e.message,
+                'message',
+                'Langganan tidak aktif tidak bisa diubah',
+              ),
+            ),
+            reason: status.name,
+          );
+        }
+        expect(repo.updated, isEmpty);
+      },
+    );
+
     test('batas awal date picker = tanggal lama atau hari ini, mana yang '
         'lebih dulu', () async {
       // Tanggal lama sudah lewat (roll-forward baru ada di 6.3).

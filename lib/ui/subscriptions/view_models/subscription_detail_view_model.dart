@@ -91,6 +91,10 @@ class SubscriptionDetail {
   /// dinonaktifkan.
   final bool isCancellingTrial;
 
+  /// Tombol Ubah tidak ada untuk langganan tidak aktif: hanya bisa dilihat
+  /// dan dihapus (US-06, tugas 5.2c).
+  bool get canEdit => !subscription.status.isInactive;
+
   /// Tombol "Saya sudah membatalkan trial ini" hanya untuk TRIAL (BR-06).
   bool get canCancelTrial => subscription.status == SubscriptionStatus.trial;
 
