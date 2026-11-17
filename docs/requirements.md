@@ -248,12 +248,9 @@ yang paling dekat waktunya lebih dulu; sisanya dijadwalkan saat aplikasi dibuka 
     filter Tidak Aktif, maka aplikasi menampilkan langganan tersebut beserta tanggal perubahan
     statusnya." *(sudah dicicil di tugas 5.2b: pilihan "Aktif | Tidak aktif" di tab Langganan)*
   - Pelengkap: Langganan tidak aktif dapat diaktifkan kembali (catatan yang sama, bukan catatan
-    baru): pengguna memilih tanggal tagihan berikutnya sesuai BR-13 dan dapat memperbarui harga;
-    status menjadi ACTIVE dan statusChangedAt diisi hari ini. Jalan utama: di form tambah, bila
-    nama yang diketik sama (abaikan huruf besar-kecil dan spasi tepi) dengan langganan tidak
-    aktif, tampilkan tawaran 'Aktifkan kembali' atau 'Tetap buat baru'; bila dipilih, form
-    terisi data lama. Jalan kedua: tombol 'Aktifkan kembali' di layar detail langganan tidak
-    aktif. Saat US-03 (katalog) tersedia, pencocokan memakai layanan katalog yang sama.
+    baru) lewat tombol 'Aktifkan kembali' di layar detail langganan tidak aktif; pengguna
+    menemukannya lewat filter "Tidak aktif". Pengguna memilih tanggal tagihan berikutnya sesuai
+    BR-13 dan dapat memperbarui harga; status menjadi ACTIVE dan statusChangedAt diisi hari ini.
   - Aturan (berlaku sejak MVP): langganan tidak aktif (PAUSED, CANCELLED, EXPIRED) hanya bisa
     dilihat dan dihapus. Tombol Ubah di detail disembunyikan; form ubah yang dibuka lewat alamat
     langsung menampilkan "Langganan tidak aktif tidak bisa diubah". Perubahan data langganan

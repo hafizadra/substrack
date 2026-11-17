@@ -89,8 +89,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   rendah (kalkulator tanggal sudah ada) dan kartunya ditempatkan paling atas di dashboard
 - [ ] R2.2 US-03 pemilih layanan dari katalog
 - [ ] R2.3 US-06 jeda/batalkan + filter Tidak Aktif (filter sudah dicicil di 5.2b)
-  - [ ] Aktifkan kembali langganan tidak aktif (form tambah: tawaran saat nama sama;
-    tombol di detail), lihat requirements.md bagian 6
+  - [ ] Tombol "Aktifkan kembali" di detail langganan tidak aktif, lihat requirements.md bagian 6
 - [ ] R2.4 US-09 kategori, filter, grafik fl_chart
 - [ ] R2.5 US-14, US-15 admin katalog dan kategori (butuh tahap 2)
 
