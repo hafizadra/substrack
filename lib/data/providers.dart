@@ -11,6 +11,7 @@ import 'repositories/subscription_repository.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_permission_service.dart';
 import 'services/notification_service.dart';
+import 'services/settings_service.dart';
 import 'services/subscription_maintenance_service.dart';
 
 part 'providers.g.dart';
@@ -67,3 +68,9 @@ NotificationService notificationService(Ref ref) =>
 @Riverpod(keepAlive: true)
 NotificationPermissionService notificationPermissionService(Ref ref) =>
     NotificationPermissionService(ref.watch(notificationServiceProvider));
+
+/// Pengaturan ringan di shared_preferences, misalnya jarak pengingat bawaan
+/// (tugas 6.4b). Test memakai service asli dengan shared_preferences palsu
+/// dari helper test.
+@Riverpod(keepAlive: true)
+SettingsService settingsService(Ref ref) => SettingsService();

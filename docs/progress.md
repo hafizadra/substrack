@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 6 — Pengingat
-- Tugas berikutnya: 6.4b
+- Tugas berikutnya: 6.5
 - Blocker: —
 
 ## Log
@@ -16,6 +16,35 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-18 — Tugas 6.4b: pengingat bawaan di Pengaturan
+- Yang dibuat/diubah:
+  - `lib/data/services/settings_service.dart` baru + `settingsServiceProvider`: kunci
+    `default_reminder_days_before` (int). Belum diatur → 3; `0` = mati; nilai rusak → 3.
+  - `ReminderPlanner.adjustReminderDays` (BR-04): logika "turunkan ke pilihan sah terbesar"
+    dipindah dari `setBillingPeriod` agar bisa dipakai ulang; ada unit test.
+  - `SubscriptionFormViewModel`: mode tambah menunggu nilai bawaan di `build`;
+    state baru `defaultReminderDays` dan `isReminderChosen`.
+  - `DefaultReminderViewModel` + `DefaultReminderSection` (AdaptiveSegmentedControl
+    1/3/7 hari/Mati) di layar Pengaturan, tampil juga di build release.
+  - BR-06 di `requirements.md`: trial baru menyimpan pengingat bawaan yang sudah disesuaikan.
+  - Test baru: `settings_service_test`, `default_reminder_view_model_test`,
+    `fake_settings_service`; tambahan di test planner, form VM/screen, dan settings screen.
+- Keputusan penting dan alasannya:
+  - Nilai bawaan dibaca di dalam `build` (async) sebelum state pertama dibuat, sehingga form
+    loading sampai nilai siap dan nilai yang datang terlambat tidak bisa menimpa pilihan.
+    Dibaca sekali (`ref.read`): mengganti pengaturan tidak mengubah form yang sedang terbuka.
+  - Selama pengguna belum memilih pengingat, ganti siklus menghitung ulang dari bawaan
+    (7 → 3 di mingguan → 7 di bulanan). Setelah memilih, perilaku lama (hanya diturunkan).
+  - Mode ubah tidak memakai bawaan; mengganti pengaturan tidak menjadwalkan ulang apa pun.
+  - Pengaturan boleh 7 walaupun mingguan menolaknya; form yang menyesuaikan per siklus.
+- Uji manual iOS Simulator (2026-11-18): langkah 1–8 lulus (segmen gaya iOS, bawaan 7 di
+  form, mingguan → 3 → bulanan 7, pilihan sendiri tetap, mode ubah tidak terpengaruh, trial
+  H-2/H-0 terjadwal, Mati bertahan setelah restart, jadwal lama tidak berubah). Langkah 6
+  sempat kosong karena izin notifikasi masih mati dari uji 6.4a; setelah izin dinyalakan lewat
+  banner, jadwal trial langsung terisi tanpa simpan ulang (jadwal ulang 6.4a berjalan).
+- Catatan untuk sesi berikutnya: uji manual pengingat harus dimulai dengan izin notifikasi
+  menyala; kalau tidak, daftar notifikasi terjadwal kosong dan terlihat seperti bug. Lanjut 6.5.
 
 ### 2026-11-17 — Sela sebelum 6.4b: "Pengaturan HP" dan helper override test
 - Yang dibuat/diubah:

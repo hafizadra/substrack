@@ -42,6 +42,8 @@ class SubscriptionFormState {
     this.paymentDateNeedsRepick = false,
     this.categoryId,
     this.reminderDaysBefore = 3,
+    this.defaultReminderDays = 3,
+    this.isReminderChosen = false,
     this.isTrial = false,
     this.trialStartDate,
     this.trialEndDate,
@@ -76,6 +78,17 @@ class SubscriptionFormState {
   /// (pengingat trial selalu H-2 dan H-0, BR-06), tetapi tetap disimpan
   /// supaya pengingat tagihan langsung berjalan setelah konversi.
   final int? reminderDaysBefore;
+
+  /// Jarak pengingat bawaan dari layar Pengaturan saat form dibuka; `null` =
+  /// mati (tugas 6.4b). Hanya dipakai di mode tambah, selama
+  /// [isReminderChosen] masih `false`.
+  final int? defaultReminderDays;
+
+  /// `true` setelah pengguna memilih pengingat sendiri, dan selalu `true` di
+  /// mode ubah. Selama `false`, [reminderDaysBefore] dihitung ulang dari
+  /// [defaultReminderDays] setiap siklus diganti, sehingga bawaan 7 menjadi
+  /// 3 di mingguan lalu kembali 7 di bulanan (BR-04).
+  final bool isReminderChosen;
 
   /// `true` = toggle "Free trial" aktif; disimpan sebagai TRIAL (US-12 AC1).
   /// Hanya bisa diganti di mode tambah; di mode ubah mengikuti status asli.
@@ -189,6 +202,7 @@ class SubscriptionFormState {
     bool? paymentDateNeedsRepick,
     int? Function()? categoryId,
     int? Function()? reminderDaysBefore,
+    bool? isReminderChosen,
     bool? isTrial,
     DateTime? Function()? trialStartDate,
     DateTime? Function()? trialEndDate,
@@ -209,6 +223,8 @@ class SubscriptionFormState {
       reminderDaysBefore: reminderDaysBefore != null
           ? reminderDaysBefore()
           : this.reminderDaysBefore,
+      defaultReminderDays: defaultReminderDays,
+      isReminderChosen: isReminderChosen ?? this.isReminderChosen,
       isTrial: isTrial ?? this.isTrial,
       trialStartDate: trialStartDate != null
           ? trialStartDate()
@@ -253,10 +269,25 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
     final today = ref.read(todayProvider);
     final categories = await ref.watch(categoryRepositoryProvider).getAll();
     if (id == null) {
+      // Pengingat bawaan (tugas 6.4b) ditunggu di sini, sebelum state
+      // pertama ada. Selama itu form masih loading dan method `set...` tidak
+      // bisa dipanggil, jadi nilai bawaan tidak pernah menimpa pilihan
+      // pengguna. Dibaca sekali (bukan watch), seperti hari ini.
+      final defaultDays = await ref
+          .read(settingsServiceProvider)
+          .defaultReminderDays();
+      const period = BillingPeriod.monthly;
       return SubscriptionFormState(
         categories: categories,
         today: today,
         firstPaymentDate: today,
+        billingPeriod: period,
+        // BR-04: bawaan 7 tetap disesuaikan, walaupun bulanan menerimanya.
+        reminderDaysBefore: ReminderPlanner.adjustReminderDays(
+          defaultDays,
+          period,
+        ),
+        defaultReminderDays: defaultDays,
         trialStartDate: today,
       );
     }
@@ -276,6 +307,7 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
         billingPeriod: original.billingPeriod,
         categoryId: original.categoryId,
         reminderDaysBefore: original.reminderDaysBefore,
+        isReminderChosen: true,
         isTrial: true,
         trialStartDate: original.trialStartDate,
         trialEndDate: original.trialEndDate,
@@ -293,6 +325,7 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
       nextPaymentDate: date,
       categoryId: original.categoryId,
       reminderDaysBefore: original.reminderDaysBefore,
+      isReminderChosen: true,
     );
   }
 
@@ -307,19 +340,18 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
   /// Mengganti siklus. Bila pengingat yang dipilih tidak valid lagi untuk
   /// siklus baru (BR-04, misalnya 7 hari untuk mingguan), pengingat diganti
   /// ke pilihan valid terbesar yang lebih kecil, atau mati bila tidak ada.
+  /// Selama pengguna belum memilih pengingat sendiri, penyesuaian itu
+  /// dihitung dari pengingat bawaan, sehingga bisa kembali ke bawaan (6.4b).
   /// Bila tanggal tagihan keluar dari rentang siklus baru (BR-13), tanggal
   /// dikosongkan dan [SubscriptionFormState.paymentDateNeedsRepick] diisi.
   void setBillingPeriod(BillingPeriod period) {
     final form = _form;
-    var days = form.reminderDaysBefore;
-    // `null` (mati) selalu valid, jadi hanya angka yang perlu diganti.
-    if (days != null && !ReminderPlanner.isValidReminderDays(days, period)) {
-      final current = days;
-      days = ReminderPlanner.allowedDays.reversed
-          .where((d) => d < current)
-          .where((d) => ReminderPlanner.isValidReminderDays(d, period))
-          .firstOrNull;
-    }
+    final days = ReminderPlanner.adjustReminderDays(
+      form.isReminderChosen
+          ? form.reminderDaysBefore
+          : form.defaultReminderDays,
+      period,
+    );
     final next = form.copyWith(
       billingPeriod: period,
       reminderDaysBefore: () => days,
@@ -389,7 +421,9 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
     if (!ReminderPlanner.isValidReminderDays(days, form.billingPeriod)) {
       throw ArgumentError.value(days, 'days', 'tidak valid untuk siklus ini');
     }
-    state = AsyncData(form.copyWith(reminderDaysBefore: () => days));
+    state = AsyncData(
+      form.copyWith(reminderDaysBefore: () => days, isReminderChosen: true),
+    );
   }
 
   /// Mode tambah: menyimpan langganan baru dengan status ACTIVE, atau TRIAL

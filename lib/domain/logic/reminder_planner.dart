@@ -70,6 +70,21 @@ abstract final class ReminderPlanner {
     return allowedDays.contains(days) && days < _minCycleDays(period);
   }
 
+  /// [days] yang disesuaikan ke [period] (BR-04): tetap bila sudah valid,
+  /// atau diganti ke pilihan valid terbesar yang lebih kecil, atau `null`
+  /// (mati) bila tidak ada. Contoh: 7 untuk mingguan menjadi 3.
+  ///
+  /// Dipakai form saat siklus diganti dan saat mengisi pengingat bawaan
+  /// (tugas 6.4b), supaya nilai yang tidak valid tidak pernah tersimpan.
+  static int? adjustReminderDays(int? days, BillingPeriod period) {
+    // `null` (mati) selalu valid.
+    if (days == null || isValidReminderDays(days, period)) return days;
+    return allowedDays.reversed
+        .where((d) => d < days)
+        .where((d) => isValidReminderDays(d, period))
+        .firstOrNull;
+  }
+
   /// `true` bila [subscription] mendapat pengingat: TRIAL selalu (H-2 dan
   /// H-0, BR-06), ACTIVE bila pengingat tagihan tidak mati (BR-04), status
   /// lain tidak pernah (US-04 AC3).

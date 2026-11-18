@@ -380,3 +380,56 @@ final class NotificationPermissionServiceProvider
 
 String _$notificationPermissionServiceHash() =>
     r'a49537b6b137398e5ce91e2f5f81a9374949e2a1';
+
+/// Pengaturan ringan di shared_preferences, misalnya jarak pengingat bawaan
+/// (tugas 6.4b). Test memakai service asli dengan shared_preferences palsu
+/// dari helper test.
+
+@ProviderFor(settingsService)
+final settingsServiceProvider = SettingsServiceProvider._();
+
+/// Pengaturan ringan di shared_preferences, misalnya jarak pengingat bawaan
+/// (tugas 6.4b). Test memakai service asli dengan shared_preferences palsu
+/// dari helper test.
+
+final class SettingsServiceProvider
+    extends
+        $FunctionalProvider<SettingsService, SettingsService, SettingsService>
+    with $Provider<SettingsService> {
+  /// Pengaturan ringan di shared_preferences, misalnya jarak pengingat bawaan
+  /// (tugas 6.4b). Test memakai service asli dengan shared_preferences palsu
+  /// dari helper test.
+  SettingsServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'settingsServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$settingsServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<SettingsService> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SettingsService create(Ref ref) {
+    return settingsService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SettingsService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SettingsService>(value),
+    );
+  }
+}
+
+String _$settingsServiceHash() => r'663ca645ade0bc64dd9e8f646ef438ad55e37949';

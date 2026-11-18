@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../view_models/settings_view_model.dart';
+import 'default_reminder_section.dart';
 import 'pending_notifications_dialog.dart';
 
-/// Tab Pengaturan. Isi diisi di tugas 6.4.
+/// Tab Pengaturan: pengingat bawaan (tugas 6.4b), ditambah alat uji
+/// pengembang di mode debug.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.showDebugTools = kDebugMode});
 
@@ -17,14 +19,16 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
-      body: showDebugTools
-          ? ListView(
-              children: const [
-                _TestNotificationTile(),
-                _PendingNotificationsTile(),
-              ],
-            )
-          : const Center(child: Text('Pengaturan akan tampil di sini.')),
+      body: ListView(
+        children: [
+          const DefaultReminderSection(),
+          if (showDebugTools) ...const [
+            Divider(),
+            _TestNotificationTile(),
+            _PendingNotificationsTile(),
+          ],
+        ],
+      ),
     );
   }
 }

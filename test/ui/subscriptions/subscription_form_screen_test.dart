@@ -1,5 +1,8 @@
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
+
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,13 +18,16 @@ import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/daily_maintenance_provider.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
+import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_form_screen.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
+import 'package:subscription_tracker/data/services/settings_service.dart';
 
 import '../../fakes/fake_category_repository.dart';
 import '../../fakes/fake_notification_service.dart';
+import '../../fakes/fake_settings_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 import '../../helpers/test_providers.dart';
 
@@ -73,13 +79,19 @@ void main() {
       WidgetTester tester, {
       int? id,
       TargetPlatform platform = TargetPlatform.android,
+      Map<String, Object> sharedPreferences = const {},
+      SettingsService? settings,
+      bool settle = true,
     }) async {
       // Layar tinggi supaya tombol Simpan ikut terlihat tanpa scroll.
       await tester.binding.setSurfaceSize(const Size(400, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         testProviderScope(
+          sharedPreferences: sharedPreferences,
           overrides: [
+            if (settings != null)
+              settingsServiceProvider.overrideWithValue(settings),
             subscriptionRepositoryProvider.overrideWithValue(repo),
             categoryRepositoryProvider.overrideWithValue(
               FakeCategoryRepository(),
@@ -98,7 +110,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      if (settle) await tester.pumpAndSettle();
     }
 
     // US-02 AC1: kolom wajib ditandai, data tidak disimpan.
@@ -272,6 +284,68 @@ void main() {
       expect(find.text('7 hari sebelum'), findsNothing);
       expect(find.text('1 hari sebelum'), findsOneWidget);
       expect(find.text('Mati'), findsOneWidget);
+    });
+
+    group('pengingat bawaan (tugas 6.4b)', () {
+      // BR-04: bawaan 7 tidak sah untuk mingguan, jadi tampil 3 tanpa
+      // pesan error, lalu kembali 7 karena pengguna belum memilih sendiri.
+      testWidgets('bawaan 7: mingguan tampil 3, bulanan kembali 7', (
+        tester,
+      ) async {
+        await pumpForm(
+          tester,
+          sharedPreferences: {SettingsService.defaultReminderDaysKey: 7},
+        );
+        expect(find.text('7 hari sebelum'), findsOneWidget);
+
+        await _choose(tester, 'Bulanan', 'Mingguan');
+        expect(find.text('3 hari sebelum'), findsOneWidget);
+        expect(find.text('7 hari sebelum'), findsNothing);
+        expect(
+          find.text('Siklus mingguan: paling lama 3 hari sebelum'),
+          findsOneWidget,
+        );
+
+        await _choose(tester, 'Mingguan', 'Bulanan');
+        expect(find.text('7 hari sebelum'), findsOneWidget);
+      });
+
+      testWidgets('form belum tampil sampai bawaan selesai dibaca', (
+        tester,
+      ) async {
+        final gate = Completer<void>();
+        await pumpForm(
+          tester,
+          settings: FakeSettingsService(days: 1)..readGate = gate,
+          settle: false,
+        );
+        // Loading berputar terus, jadi pumpAndSettle tidak bisa dipakai.
+        await tester.pump();
+        expect(find.byType(LoadingView), findsOneWidget);
+        expect(find.text('Nama langganan'), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(LoadingView), findsNothing);
+        expect(find.text('1 hari sebelum'), findsOneWidget);
+      });
+
+      testWidgets('mode ubah memakai pengingat langganan itu', (tester) async {
+        repo.stored.add(
+          testSubscription(
+            id: 5,
+            nextPaymentDate: DateTime.utc(2026, 12, 20),
+          ).copyWith(reminderDaysBefore: () => 1),
+        );
+        await pumpForm(
+          tester,
+          id: 5,
+          sharedPreferences: {SettingsService.defaultReminderDaysKey: 7},
+        );
+
+        expect(find.text('1 hari sebelum'), findsOneWidget);
+        expect(find.text('7 hari sebelum'), findsNothing);
+      });
     });
 
     testWidgets('kategori: "Tanpa Kategori" dan kategori dari repository', (

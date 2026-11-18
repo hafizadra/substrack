@@ -1,7 +1,12 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
+import 'package:subscription_tracker/data/services/settings_service.dart';
 
 import '../../fakes/fake_notification_service.dart';
 import '../../helpers/test_providers.dart';
@@ -10,19 +15,91 @@ Future<void> _pump(
   WidgetTester tester,
   FakeNotificationService notifications, {
   required bool showDebugTools,
+  Map<String, Object> sharedPreferences = const {},
 }) async {
   await tester.pumpWidget(
     testProviderScope(
       notifications: notifications,
+      sharedPreferences: sharedPreferences,
       // Izin lewat NotificationPermissionService asli (BR-07), yang membaca
       // penandanya dari shared_preferences (bawaan helper: kosong).
       permission: NotificationPermissionService(notifications),
       child: MaterialApp(home: SettingsScreen(showDebugTools: showDebugTools)),
     ),
   );
+  // Pengingat bawaan dibaca asinkron dari shared_preferences.
+  await tester.pumpAndSettle();
 }
 
 void main() {
+  group('pengingat bawaan (tugas 6.4b)', () {
+    // BR-04: pilihan 1, 3, 7, atau mati; bawaan 3.
+    testWidgets(
+      'tampil juga di luar mode debug; bawaan 3 hari terpilih',
+      (tester) async {
+        await _pump(tester, FakeNotificationService(), showDebugTools: false);
+
+        expect(find.text('Pengingat bawaan'), findsOneWidget);
+        for (final label in ['1 hari', '3 hari', '7 hari', 'Mati']) {
+          expect(find.text(label), findsOneWidget);
+        }
+        // Android: SegmentedButton Material; iOS: segmen Cupertino.
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          final control = tester.widget<CupertinoSlidingSegmentedControl<int>>(
+            find.byType(CupertinoSlidingSegmentedControl<int>),
+          );
+          expect(control.groupValue, 3);
+        } else {
+          final button = tester.widget<SegmentedButton<int>>(
+            find.byType(SegmentedButton<int>),
+          );
+          expect(button.selected, {3});
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets(
+      'memilih segmen menyimpan nilai bawaan; Mati disimpan sebagai 0',
+      (tester) async {
+        await _pump(tester, FakeNotificationService(), showDebugTools: false);
+        final settings = ProviderScope.containerOf(
+          tester.element(find.byType(SettingsScreen)),
+        ).read(settingsServiceProvider);
+
+        await tester.tap(find.text('7 hari'));
+        await tester.pumpAndSettle();
+        expect(await settings.defaultReminderDays(), 7);
+
+        await tester.tap(find.text('Mati'));
+        await tester.pumpAndSettle();
+        expect(await settings.defaultReminderDays(), isNull);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('nilai tersimpan terpilih saat layar dibuka', (tester) async {
+      await _pump(
+        tester,
+        FakeNotificationService(),
+        showDebugTools: false,
+        sharedPreferences: {SettingsService.defaultReminderDaysKey: 0},
+      );
+
+      final button = tester.widget<SegmentedButton<int>>(
+        find.byType(SegmentedButton<int>),
+      );
+      // Segmen "Mati" bernilai 0 di widget.
+      expect(button.selected, {0});
+    });
+  });
+
   testWidgets('tombol uji tidak tampil di luar mode debug', (tester) async {
     await _pump(tester, FakeNotificationService(), showDebugTools: false);
 

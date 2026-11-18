@@ -91,6 +91,45 @@ void main() {
     });
   });
 
+  group('adjustReminderDays', () {
+    // BR-04 (adaptasi TC-17): 7 tidak boleh untuk mingguan, jadi diturunkan
+    // ke pilihan valid terbesar yang lebih kecil.
+    test('7 untuk mingguan menjadi 3', () {
+      expect(ReminderPlanner.adjustReminderDays(7, BillingPeriod.weekly), 3);
+    });
+
+    // BR-04: nilai yang sudah valid, termasuk mati, tidak diubah.
+    test('nilai yang valid tidak diubah', () {
+      for (final period in BillingPeriod.values) {
+        for (final days in [null, 1, 3]) {
+          expect(
+            ReminderPlanner.adjustReminderDays(days, period),
+            days,
+            reason: '$days hari, ${period.name}',
+          );
+        }
+      }
+      for (final period in [
+        BillingPeriod.monthly,
+        BillingPeriod.quarterly,
+        BillingPeriod.yearly,
+      ]) {
+        expect(ReminderPlanner.adjustReminderDays(7, period), 7);
+      }
+    });
+
+    // BR-04: nilai di luar pilihan diturunkan; tidak ada yang lebih kecil
+    // → mati.
+    test('nilai di luar pilihan diturunkan, atau mati bila tidak ada', () {
+      expect(ReminderPlanner.adjustReminderDays(5, BillingPeriod.monthly), 3);
+      expect(ReminderPlanner.adjustReminderDays(14, BillingPeriod.weekly), 3);
+      expect(
+        ReminderPlanner.adjustReminderDays(0, BillingPeriod.monthly),
+        isNull,
+      );
+    });
+  });
+
   group('hasReminders', () {
     final date = DateTime.utc(2026, 12, 10);
 

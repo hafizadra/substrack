@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/providers.dart';
 import '../../../data/services/notification_service.dart';
+import 'default_reminder_view_model.dart';
 
 part 'settings_view_model.g.dart';
 
@@ -9,7 +10,7 @@ part 'settings_view_model.g.dart';
 enum TestNotificationResult { scheduled, permissionDenied, failed }
 
 /// ViewModel layar Pengaturan. State: `true` selama notifikasi uji sedang
-/// dijadwalkan. Pengaturan jarak pengingat bawaan menyusul di tugas 6.4.
+/// dijadwalkan. Pengingat bawaan ada di [DefaultReminderViewModel].
 @riverpod
 class SettingsViewModel extends _$SettingsViewModel {
   /// Jeda notifikasi uji: cukup lama untuk keluar dari aplikasi dulu.

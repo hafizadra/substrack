@@ -72,7 +72,7 @@ lib/
 │       ├── notification_service.dart # bungkus flutter_local_notifications + izin
 │       ├── notification_permission_service.dart # requestPermissionOnce: dialog izin sekali (BR-07)
 │       ├── reminder_messages.dart    # judul + isi notifikasi pengingat
-│       └── settings_service.dart     # shared_preferences
+│       └── settings_service.dart     # shared_preferences: pengingat bawaan (0 = mati, 6.4b)
 ├── ui/
 │   ├── core/
 │   │   ├── themes/app_theme.dart
@@ -104,8 +104,12 @@ lib/
 │   │       ├── trial_period_fields.dart        # kolom tanggal trial + catatan pengingat (BR-06)
 │   │       └── subscription_card.dart
 │   └── settings/
-│       ├── view_models/settings_view_model.dart
-│       └── widgets/settings_screen.dart
+│       ├── view_models/
+│       │   ├── settings_view_model.dart         # alat uji notifikasi (debug)
+│       │   └── default_reminder_view_model.dart # AsyncNotifier<int?>: pengingat bawaan (6.4b)
+│       └── widgets/
+│           ├── settings_screen.dart
+│           └── default_reminder_section.dart    # AdaptiveSegmentedControl 1/3/7 hari/Mati
 └── utils/
     ├── currency_format.dart          # BR-08 parsing, BR-12 format
     ├── date_format.dart              # BR-12

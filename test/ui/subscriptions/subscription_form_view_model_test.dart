@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
+import 'package:subscription_tracker/data/services/settings_service.dart';
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
@@ -9,6 +12,7 @@ import 'package:subscription_tracker/ui/subscriptions/view_models/subscription_f
 
 import '../../fakes/fake_category_repository.dart';
 import '../../fakes/fake_notification_permission_service.dart';
+import '../../fakes/fake_settings_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 import '../../helpers/test_providers.dart';
 
@@ -21,10 +25,19 @@ void main() {
   late FakeNotificationPermissionService permission;
   late ProviderContainer container;
 
+  // Isi shared_preferences palsu; diganti lewat useDefaultReminder.
+  var prefs = <String, Object>{};
+
+  // Bila diisi, menggantikan SettingsService asli (pembacaan tertunda).
+  FakeSettingsService? settings;
+
   ProviderContainer createContainer() {
     final container = createTestContainer(
       permission: permission,
+      sharedPreferences: prefs,
       overrides: [
+        if (settings case final settings?)
+          settingsServiceProvider.overrideWithValue(settings),
         subscriptionRepositoryProvider.overrideWithValue(repo),
         categoryRepositoryProvider.overrideWithValue(categories),
         // Membaca variabel `today`, supaya test bisa mengganti hari lalu
@@ -44,6 +57,8 @@ void main() {
     repo = FakeSubscriptionRepository();
     categories = FakeCategoryRepository();
     permission = FakeNotificationPermissionService();
+    prefs = {};
+    settings = null;
     container = createContainer();
   });
 
@@ -52,6 +67,17 @@ void main() {
   void useToday(DateTime date) {
     container.dispose();
     today = date;
+    container = createContainer();
+  }
+
+  /// Mengisi pengingat bawaan di Pengaturan sebelum form dimuat; `null` =
+  /// mati (disimpan sebagai 0, lihat SettingsService).
+  void useDefaultReminder(int? days) {
+    container.dispose();
+    prefs = {
+      SettingsService.defaultReminderDaysKey:
+          days ?? SettingsService.reminderOffValue,
+    };
     container = createContainer();
   }
 
@@ -175,6 +201,141 @@ void main() {
 
       expect(() => viewModel().setReminderDays(7), throwsArgumentError);
       expect(form().reminderDaysBefore, 3);
+    });
+  });
+
+  group('pengingat bawaan dari Pengaturan (tugas 6.4b)', () {
+    // BR-04: nilai bawaan mengisi pilihan pengingat di mode tambah.
+    test('mengisi pengingat di mode tambah', () async {
+      useDefaultReminder(1);
+      expect((await loaded()).reminderDaysBefore, 1);
+
+      useDefaultReminder(null);
+      expect((await loaded()).reminderDaysBefore, isNull);
+    });
+
+    test('disimpan bersama langganan baru', () async {
+      useDefaultReminder(7);
+      await loaded();
+      viewModel().setNextPaymentDate(today);
+
+      await viewModel().save(name: 'Spotify', priceText: '54990');
+
+      expect(repo.added.single.reminderDaysBefore, 7);
+    });
+
+    // BR-04: bawaan 7 tidak sah untuk mingguan; disesuaikan tanpa error,
+    // lalu kembali ke bawaan karena pengguna belum memilih sendiri.
+    test('bawaan 7: mingguan → 3, kembali ke bulanan → 7', () async {
+      useDefaultReminder(7);
+      await loaded();
+
+      viewModel().setBillingPeriod(BillingPeriod.weekly);
+      expect(form().reminderDaysBefore, 3);
+      expect(form().reminderOptions, [1, 3, null]);
+
+      viewModel().setBillingPeriod(BillingPeriod.monthly);
+      expect(form().reminderDaysBefore, 7);
+    });
+
+    // BR-04: setelah pengguna memilih, siklus hanya menurunkan nilai yang
+    // tidak sah; nilai bawaan tidak dipakai lagi.
+    test('pilihan pengguna tidak diganti nilai bawaan', () async {
+      useDefaultReminder(1);
+      await loaded();
+      viewModel().setReminderDays(7);
+
+      viewModel().setBillingPeriod(BillingPeriod.weekly);
+      expect(form().reminderDaysBefore, 3);
+
+      viewModel().setBillingPeriod(BillingPeriod.monthly);
+      expect(form().reminderDaysBefore, 3);
+    });
+
+    test('bawaan mati tetap mati di semua siklus', () async {
+      useDefaultReminder(null);
+      await loaded();
+
+      for (final period in BillingPeriod.values) {
+        viewModel().setBillingPeriod(period);
+        expect(form().reminderDaysBefore, isNull, reason: period.name);
+      }
+    });
+
+    // Mode ubah memakai nilai langganan itu sendiri, bukan nilai bawaan.
+    test('mode ubah tidak terpengaruh', () async {
+      useDefaultReminder(7);
+      repo.stored.add(
+        testSubscription(
+          id: 5,
+          nextPaymentDate: DateTime.utc(2026, 12, 20),
+        ).copyWith(reminderDaysBefore: () => 1),
+      );
+
+      expect((await loaded(5)).reminderDaysBefore, 1);
+      viewModel(5).setBillingPeriod(BillingPeriod.weekly);
+      viewModel(5).setBillingPeriod(BillingPeriod.monthly);
+      expect(form(5).reminderDaysBefore, 1);
+    });
+
+    // BR-06: trial baru menyimpan nilai bawaan untuk setelah konversi,
+    // disesuaikan ke siklus setelah trial (BR-04).
+    test('trial menyimpan bawaan yang disesuaikan ke siklusnya', () async {
+      useDefaultReminder(7);
+      await loaded();
+      viewModel()
+        ..setTrial(true)
+        ..setBillingPeriod(BillingPeriod.weekly)
+        ..setTrialEndDate(DateTime.utc(2026, 12, 10));
+
+      await viewModel().save(name: 'Netflix', priceText: '54990');
+
+      expect(repo.added.single.reminderDaysBefore, 3);
+    });
+
+    group('nilai bawaan dibaca asinkron', () {
+      late Completer<void> gate;
+
+      setUp(() {
+        container.dispose();
+        gate = Completer<void>();
+        settings = FakeSettingsService(days: 7)..readGate = gate;
+        container = createContainer();
+      });
+
+      test(
+        'form tetap loading dan tidak bisa diisi sampai bawaan siap',
+        () async {
+          await container.pump();
+          expect(
+            container.read(subscriptionFormViewModelProvider(null)).isLoading,
+            isTrue,
+          );
+          // Belum ada state, jadi pilihan pengguna belum mungkin dibuat.
+          expect(
+            () => viewModel().setReminderDays(1),
+            throwsA(isA<AsyncValueIsLoadingException>()),
+          );
+
+          gate.complete();
+          expect((await loaded()).reminderDaysBefore, 7);
+        },
+      );
+
+      test('bawaan yang berubah setelah form terbuka tidak menimpa pilihan '
+          'pengguna', () async {
+        gate.complete();
+        await loaded();
+        viewModel().setReminderDays(1);
+
+        // Pengaturan diganti saat form masih terbuka.
+        await container.read(settingsServiceProvider).setDefaultReminderDays(3);
+        await container.pump();
+
+        expect(form().reminderDaysBefore, 1);
+        viewModel().setBillingPeriod(BillingPeriod.yearly);
+        expect(form().reminderDaysBefore, 1);
+      });
     });
   });
 

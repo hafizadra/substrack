@@ -168,8 +168,10 @@ dikonversi (BR-06). PAUSED, CANCELLED, EXPIRED tidak dihitung dan tidak diingatk
   Total tetap benar karena TRIAL tidak dihitung (BR-02). *(keputusan 2026-11-17, tugas 2.2)*
 - Pengingat trial: H-2 dan H-0 (hari terakhir), pukul 09.00. Keduanya tetap dijadwalkan
   walaupun `reminderDaysBefore` mati (null); `reminderDaysBefore` hanya mengatur pengingat
-  tagihan ACTIVE (BR-04). `reminderDaysBefore` TRIAL tetap disimpan (bawaan 3) supaya pengingat
-  tagihan langsung berjalan setelah konversi; form tidak menampilkannya untuk trial.
+  tagihan ACTIVE (BR-04). `reminderDaysBefore` TRIAL tetap disimpan supaya pengingat tagihan
+  langsung berjalan setelah konversi; form tidak menampilkannya untuk trial. Nilainya diambil
+  dari pengingat bawaan di Pengaturan (awalnya 3), disesuaikan ke siklus setelah trial menurut
+  BR-04 (bawaan 7 pada siklus mingguan disimpan 3). *(keputusan 2026-11-18, tugas 6.4b)*
 - Rentang tanggal di form: tanggal mulai dari hari ini − 1 tahun sampai hari ini (bawaan hari
   ini); tanggal berakhir dari hari ini sampai hari ini + 1 tahun (dipotong ke akhir bulan
   seperti BR-03). Mode ubah: tanggal lama di luar rentang tetap boleh (pola BR-13).
