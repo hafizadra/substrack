@@ -55,6 +55,15 @@ Dio, atau flutter_secure_storage. Jangan menambahkannya sebelum roadmap sampai k
 - Aturan bisnis bernomor BR-xx di `docs/requirements.md`. Saat mengimplementasikan,
   sebut nomor BR-nya di komentar test.
 
+## Aturan test
+
+- Test yang butuh provider wajib memakai `createTestContainer()` (test ViewModel/provider)
+  atau `testProviderScope()` (test widget) dari `test/helpers/test_providers.dart`.
+  Jangan membuat `ProviderContainer` atau `ProviderScope` sendiri.
+- shared_preferences di test hanya diatur lewat helper: parameter `sharedPreferences`
+  pada kedua fungsi di atas, atau `setTestSharedPreferences()` untuk test tanpa container.
+  Jangan memanggil `SharedPreferences.setMockInitialValues` langsung.
+
 ## Gaya kode
 
 - Lolos `flutter analyze` tanpa error dan warning; format dengan `dart format .`.
