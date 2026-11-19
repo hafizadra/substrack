@@ -81,7 +81,15 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   - Ditunda, opsional: tombol "Aktifkan pengingat tepat waktu" di Pengaturan (Android 14+),
     memanggil `requestExactAlarmsPermission()` yang membuka halaman sistem "Alarm & pengingat".
     Tanpa itu pengingat memakai jadwal tidak tepat (keputusan 6.1). Tidak relevan di iOS.
-- [ ] 6.5 Uji manual di perangkat/emulator Android dan simulator iOS (notifikasi uji dengan waktu dekat)
+- [x] 6.5 Uji manual di perangkat/emulator Android dan simulator iOS (notifikasi uji dengan waktu dekat)
+- [ ] 6.6 Tindak lanjut temuan uji 6.5 (lihat `docs/manual_test_reminders.md` bagian 4)
+  - [ ] (a) Selidiki 6.4a-3 iOS ("Buka pengaturan" kadang membuka halaman utama Settings):
+    URL yang dipakai plugin di iOS, versi iOS Simulator, dan perilaku iOS yang terdokumentasi;
+    verifikasi di iPhone sungguhan bila memungkinkan
+  - [ ] (b) Tambah petunjuk di banner ("Pengaturan › Notifikasi › Subscription Tracker"), apa
+    pun hasil (a)
+  - [ ] (c) Rapikan nama aplikasi yang tampil di Android dan iOS
+  - [ ] (d) Ganti ikon aplikasi dari logo Flutter bawaan
 
 ## Fase 7 — Penyelesaian MVP
 

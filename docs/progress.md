@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 6 — Pengingat
-- Tugas berikutnya: 6.5
+- Tugas berikutnya: 6.6
 - Blocker: —
 
 ## Log
@@ -16,6 +16,38 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-19 — Tugas 6.5: uji manual fitur pengingat
+- Yang dibuat/diubah: `docs/manual_test_reminders.md` (daftar uji, hasil Android dan iOS,
+  temuan di bagian 4); tugas 6.6 di roadmap untuk tindak lanjut temuan.
+- Hasil (Android: emulator Android 16, 18 Nov 2026; iOS: iOS Simulator, 19 Nov 2026):
+
+  | Putaran | iOS | Android |
+  |---|---|---|
+  | 1 — 6.2b-A | ✅ 6/6 | ✅ 6/6 |
+  | 2 — 6.2a, 6.4b, 6.3, 6.1 | versi ringkas: ✅ 14/23, 9 dilewati | ✅ 27/27 |
+  | 3 — 6.2b-B + 6.4a | ✅ 7/8, ❌ 6.4a-3 | ✅ 8/8 |
+  | 4 — 6.2b-C | ✅ 2/2 | ✅ 2/2 |
+  | 5 — izin dari pengaturan HP | — | ✅ 2/2 |
+  | 6 — opsional | — | belum dikerjakan |
+
+  Skenario iOS yang dilewati (6.2a-1, 6.2a-5, 6.2a-6, 6.4b-2–6, 6.4b-8) menguji logika Dart
+  lintas platform yang sudah lulus di Android dan dijaga unit test.
+- Temuan:
+  - **6.4a-3 iOS ❌:** "Buka pengaturan" kadang membuka halaman Notifications aplikasi, kadang
+    halaman utama Settings, tanpa pola yang jelas (lihat rincian di bagian 4). Penyebab belum
+    diketahui → 6.6 (a), (b).
+  - **6.4a-2 iOS:** daftar terjadwal kosong setelah izin ditolak; Android tetap menyimpan alarm
+    walau izin mati. Keduanya sesuai harapan.
+  - **Build debug iOS 14+** tidak bisa dibuka dari ikon atau dari notifikasi setelah ditutup:
+    buka lagi lewat `flutter run`, kembali dari Settings lewat "◀ Subscription Tracker" atau
+    app switcher. 6.1-4 di iOS diuji saat aplikasi di latar belakang.
+  - **Android:** alarm inexact berjendela sampai 1 jam (`window=+1h`), bukan beberapa menit;
+    teks dokumen sudah diseragamkan.
+  - Nama aplikasi Android masih "subscription_tracker" dan ikon masih logo Flutter → 6.6 (c),
+    (d).
+- Catatan untuk sesi berikutnya: kerjakan 6.6. Poin (c) dan (d) beririsan dengan 7.2 (ikon,
+  nama aplikasi, splash); bila 6.6 selesai lebih dulu, 7.2 tinggal splash.
 
 ### 2026-11-18 — Tugas 6.4b: pengingat bawaan di Pengaturan
 - Yang dibuat/diubah:
