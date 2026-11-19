@@ -88,13 +88,12 @@ aplikasi berjalan, dan perubahan sudah di-commit.
     verifikasi di iPhone sungguhan bila memungkinkan
   - [ ] (b) Tambah petunjuk di banner ("Pengaturan › Notifikasi › Subscription Tracker"), apa
     pun hasil (a)
-  - [ ] (c) Rapikan nama aplikasi yang tampil di Android dan iOS
-  - [ ] (d) Ganti ikon aplikasi dari logo Flutter bawaan
 
 ## Fase 7 — Penyelesaian MVP
 
 - [ ] 7.1 Loading/error/empty state di semua layar; mode gelap; ukuran sentuh 48 dp
-- [ ] 7.2 Ikon aplikasi, nama aplikasi, splash
+- [ ] 7.2 Ikon aplikasi, nama aplikasi, splash (termasuk temuan 6.5: nama aplikasi yang tampil
+  di Android dan iOS masih "subscription_tracker", ikon masih logo Flutter bawaan)
 - [ ] 7.3 Uji ulang semua acceptance criteria US-02, 04, 05, 07, 12; perbarui `docs/progress.md`
 
 ## Tahap 2 — Backend + login (repo terpisah `subscription-tracker-api`)

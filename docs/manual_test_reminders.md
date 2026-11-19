@@ -303,7 +303,7 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
   sudah menampilkan `origWhen` dalam format tanggal, jadi `date -r` tidak perlu.
 - **Di luar fitur pengingat, Android:** nama aplikasi masih "subscription_tracker" dan ikon
   aplikasi masih logo Flutter bawaan. Dicatat untuk dirapikan sebelum rilis. Tindak lanjut:
-  tugas 6.6 (c) dan (d).
+  tugas 7.2.
 - **6.4a-3, iOS Simulator: ❌.** Tombol "Buka pengaturan" di banner tidak selalu membuka
   halaman yang sama. Pengamatan apa adanya:
   - 17 Nov 2026 (uji 6.4a): membuka halaman Notifications aplikasi.
