@@ -377,6 +377,16 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
     [Apple — openSettingsURLString](https://developer.apple.com/documentation/uikit/uiapplication/opensettingsurlstring),
     [Apple Developer Forums 111030](https://developer.apple.com/forums/thread/111030),
     [Apple Developer Forums 696527](https://developer.apple.com/forums/thread/696527).
+  - **Temuan tambahan, putaran 3 iOS** (setelah instal ulang; di instalasi sebelumnya izin
+    sempat diberikan): banner tampil dan "Buka pengaturan" membuka halaman Notifications
+    aplikasi, tetapi sakelar Allow Notifications di sana tampak **menyala**. Pada saat yang
+    sama izin sebenarnya mati: daftar terjadwal kosong (6.2b-B1) dan notifikasi uji
+    menampilkan "Izin notifikasi ditolak" (6.2b-B3). Setelah sakelar dimatikan lalu dinyalakan,
+    izin benar-benar aktif dan banner hilang sendiri. Kesimpulan: Settings di simulator
+    menampilkan status sisa instalasi sebelumnya; aplikasi kita benar. Ini mendukung dugaan
+    "Settings belum memperbarui data aplikasi yang baru diinstal ulang".
+  - **Pelajaran untuk uji:** setelah instal ulang, patokan status izin adalah notifikasi uji
+    (Pengaturan › "Kirim notifikasi uji") dan daftar terjadwal, bukan sakelar di Settings.
 - **Build debug di iOS 14+:** aplikasi Flutter mode debug tidak bisa dibuka dari ikonnya, jadi
   "buka lagi" di iOS harus lewat `flutter run`, dan kembali dari Settings harus lewat tautan
   "◀ Subscription Tracker" atau app switcher. Ini keterbatasan build debug, bukan bug aplikasi.

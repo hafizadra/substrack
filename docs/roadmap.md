@@ -101,7 +101,10 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   - [ ] (b) Cek ulang 6.4a-3 di iPhone sungguhan (langkah di `docs/manual_test_reminders.md`
     bagian 4)
   - [ ] (c) Pengingat pukul 09.00 tampil sungguhan, tanpa notifikasi uji
-  - [ ] (d) Opsional: HP Android sungguhan bila tersedia
+  - [ ] (d) Setelah instal ulang, bandingkan sakelar izin di Settings dengan status sebenarnya
+    (notifikasi uji dan daftar terjadwal); patokannya notifikasi uji dan daftar terjadwal,
+    bukan sakelar (lihat `docs/manual_test_reminders.md` bagian 4)
+  - [ ] (e) Opsional: HP Android sungguhan bila tersedia
 
 ## Tahap 2 — Backend + login (repo terpisah `subscription-tracker-api`)
 
