@@ -46,6 +46,16 @@ class ReminderPermissionBanner extends ConsumerWidget {
                           color: colors.onErrorContainer,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      // iOS bisa membuka halaman utama Settings tanpa bisa
+                      // dideteksi (6.6 (a)), jadi petunjuk selalu tampil.
+                      Text(
+                        'Bila halaman notifikasi tidak langsung terbuka, cari '
+                        'Subscription Tracker di pengaturan notifikasi HP.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onErrorContainer,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -75,7 +85,8 @@ class ReminderPermissionBanner extends ConsumerWidget {
     final message = switch (result) {
       EnableRemindersResult.granted => 'Pengingat aktif.',
       EnableRemindersResult.settingsUnavailable =>
-        'Buka Pengaturan HP › Notifikasi secara manual.',
+        'Pengaturan tidak bisa dibuka. Cari Subscription Tracker di '
+            'pengaturan notifikasi HP.',
       EnableRemindersResult.failed =>
         'Gagal meminta izin notifikasi. Coba lagi.',
       // Ditolak di dialog atau pengaturan sudah terbuka: banner sudah cukup.

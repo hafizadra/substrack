@@ -82,11 +82,11 @@ aplikasi berjalan, dan perubahan sudah di-commit.
     memanggil `requestExactAlarmsPermission()` yang membuka halaman sistem "Alarm & pengingat".
     Tanpa itu pengingat memakai jadwal tidak tepat (keputusan 6.1). Tidak relevan di iOS.
 - [x] 6.5 Uji manual di perangkat/emulator Android dan simulator iOS (notifikasi uji dengan waktu dekat)
-- [ ] 6.6 Tindak lanjut temuan uji 6.5 (lihat `docs/manual_test_reminders.md` bagian 4)
-  - [ ] (a) Selidiki 6.4a-3 iOS ("Buka pengaturan" kadang membuka halaman utama Settings):
-    URL yang dipakai plugin di iOS, versi iOS Simulator, dan perilaku iOS yang terdokumentasi;
-    verifikasi di iPhone sungguhan bila memungkinkan
-  - [ ] (b) Tambah petunjuk di banner ("Pengaturan › Notifikasi › Subscription Tracker"), apa
+- [x] 6.6 Tindak lanjut temuan uji 6.5 (lihat `docs/manual_test_reminders.md` bagian 4)
+  - [x] (a) Selidiki 6.4a-3 iOS ("Buka pengaturan" kadang membuka halaman utama Settings):
+    URL yang dipakai plugin di iOS, versi iOS Simulator, dan perilaku iOS yang terdokumentasi.
+    Belum diverifikasi di iPhone sungguhan; dicek saat uji perangkat asli di fase 7 (7.4)
+  - [x] (b) Tambah petunjuk umum di banner dan snackbar (tanpa nama menu per platform), apa
     pun hasil (a)
 
 ## Fase 7 — Penyelesaian MVP
@@ -95,6 +95,13 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [ ] 7.2 Ikon aplikasi, nama aplikasi, splash (termasuk temuan 6.5: nama aplikasi yang tampil
   di Android dan iOS masih "subscription_tracker", ikon masih logo Flutter bawaan)
 - [ ] 7.3 Uji ulang semua acceptance criteria US-02, 04, 05, 07, 12; perbarui `docs/progress.md`
+- [ ] 7.4 Uji di perangkat asli
+  - [ ] (a) Persiapan iPhone: signing dengan Apple ID gratis (Personal Team), Developer Mode,
+    percayai profil developer. Perubahan `ios/` dari signing tidak di-commit
+  - [ ] (b) Cek ulang 6.4a-3 di iPhone sungguhan (langkah di `docs/manual_test_reminders.md`
+    bagian 4)
+  - [ ] (c) Pengingat pukul 09.00 tampil sungguhan, tanpa notifikasi uji
+  - [ ] (d) Opsional: HP Android sungguhan bila tersedia
 
 ## Tahap 2 — Backend + login (repo terpisah `subscription-tracker-api`)
 

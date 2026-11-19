@@ -4,8 +4,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 6 — Pengingat
-- Tugas berikutnya: 6.6
+- Fase: 7 — Penyelesaian MVP
+- Tugas berikutnya: 7.1
 - Blocker: —
 
 ## Log
@@ -16,6 +16,27 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-19 — Tugas 6.6: tindak lanjut temuan uji 6.5
+- Yang dibuat/diubah:
+  - (a) Penyelidikan 6.4a-3 iOS, tanpa perubahan kode. Hasilnya di
+    `docs/manual_test_reminders.md` bagian 4: plugin 23.0.2 memakai
+    `UIApplicationOpenNotificationSettingsURLString` (iOS 15.4+) dengan cadangan
+    `UIApplicationOpenSettingsURLString`; `openURL` tetap melapor berhasil walau yang terbuka
+    halaman utama Settings, jadi kasus ini tidak bisa dideteksi aplikasi. Dugaan (keyakinan
+    sedang): Settings belum mengenali aplikasi yang baru dipasang ulang.
+  - (b) `reminder_permission_banner.dart`: petunjuk umum di banner ("Bila halaman notifikasi
+    tidak langsung terbuka, cari Subscription Tracker di pengaturan notifikasi HP.") dan
+    snackbar `settingsUnavailable` diselaraskan. `dashboard_screen_test.dart` disesuaikan.
+  - Roadmap: poin nama dan ikon aplikasi (dulu 6.6 (c), (d)) dipindah ke 7.2, jadi rujukan
+    "→ 6.6 (c), (d)" di entri 6.5 kini berarti 7.2. Tugas baru 7.4 "Uji di perangkat asli".
+- Keputusan penting dan alasannya: petunjuk memakai satu teks umum tanpa nama menu, karena
+  nama menu berbeda antar bahasa HP (iOS Indonesia: "Pemberitahuan") dan antar merek Android
+  ("Setelan"/"Pengaturan"). Tidak menulis kode native sendiri: `openSettingsURLString`
+  menurut laporan forum punya masalah yang sama.
+- Catatan untuk sesi berikutnya: 6.6 (a) belum diverifikasi di iPhone sungguhan → 7.4 (b).
+  Sampai 7.2 selesai, nama aplikasi di Android masih "subscription_tracker", jadi petunjuk
+  "cari Subscription Tracker" belum cocok di Android.
 
 ### 2026-11-19 — Tugas 6.5: uji manual fitur pengingat
 - Yang dibuat/diubah: `docs/manual_test_reminders.md` (daftar uji, hasil Android dan iOS,

@@ -314,8 +314,69 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
     kedua, juga setelah aplikasi Settings ditutup dari app switcher; juga ketika Settings sudah
     ditutup sebelum instal ulang.
 
-  Perilakunya tidak konsisten dan penyebabnya belum diketahui. Tindak lanjut: tugas 6.6 (a)
-  dan (b).
+  Perilakunya tidak konsisten. Tindak lanjut: tugas 6.6 (a) penyelidikan, (b) petunjuk di
+  banner.
+
+  **Hasil penyelidikan 6.6 (a)** (19 Nov 2026, simulator iPhone 16e iOS 26.0.1, Xcode 26.0.1):
+
+  - **Kode plugin** (`flutter_local_notifications` 23.0.2,
+    `ios/.../FlutterLocalNotificationsPlugin.m`, `openAppNotificationSettings:`): di iOS 15.4+
+    dipakai `UIApplicationOpenNotificationSettingsURLString`; jalur cadangan
+    `UIApplicationOpenSettingsURLString` (halaman aplikasi di Settings) hanya dipakai bila
+    `openURL` melapor gagal, atau di iOS di bawah 15.4:
+
+    ```objc
+    if (@available(iOS 15.4, *)) {
+      NSURL *notificationSettingsUrl =
+          [NSURL URLWithString:UIApplicationOpenNotificationSettingsURLString];
+      if (notificationSettingsUrl != nil) {
+        [application openURL:notificationSettingsUrl
+            options:@{}
+            completionHandler:^(BOOL success) {
+              if (success) {
+                result(@(YES));
+              } else {
+                openAppSettings();
+              }
+            }];
+        return;
+      }
+    }
+    ```
+
+    Komentar plugin sendiri: *"even on supported versions, the destination screen may vary by
+    OS/device configuration."*
+  - **`openURL` tetap melapor berhasil.** Nilai `success` hanya berarti aplikasi Settings
+    terbuka, bukan halaman yang benar. Jadi saat yang tampil halaman utama, plugin tetap
+    mengembalikan `true`, jalur cadangan tidak jalan, dan aplikasi tidak bisa mendeteksinya
+    (snackbar `settingsUnavailable` tidak muncul).
+  - **Dokumentasi Apple:** URL ini membuka pengaturan notifikasi aplikasi *"if it has any"*.
+    Apple tidak menjelaskan apa yang terjadi bila halaman itu belum ada, dan tidak menyebut
+    perbedaan di Simulator.
+  - **Laporan forum** (developer, bukan Apple): URL Settings kadang membuka halaman utama,
+    juga di HP sungguhan (iOS 12 dan seterusnya); dugaan mereka, aplikasi yang baru dipasang
+    belum terdaftar di daftar Settings. Ada juga laporan halaman aplikasi di Settings tidak
+    lengkap di Simulator sampai bahasa simulator diganti.
+  - **Dugaan penyebab:** setelah instal ulang, aplikasi Settings belum mengenali aplikasi
+    sehingga deep link jatuh ke halaman utama; setelah beberapa waktu tanpa instal ulang,
+    halaman Notifications terbuka. Cocok dengan pola pengamatan di atas (halaman utama selalu
+    setelah instal ulang). Keyakinan: sedang. Bahwa ini hanya terjadi di Simulator: belum
+    diketahui. Bug di kode aplikasi: kecil kemungkinannya (aplikasi hanya meneruskan hasil
+    plugin).
+  - **Cara memastikan:** (1) saat mengetuk tombol, pantau log Settings dengan
+    `xcrun simctl spawn booted log stream --level debug --predicate 'process == "Preferences"'`;
+    (2) setelah instal ulang dan izin ditolak, buka Settings › Apps secara manual dan cek
+    apakah Subscription Tracker dan halaman Notifications-nya sudah ada, lalu ketuk tombol;
+    (3) instal ulang, tunggu sekitar 5 menit, lalu ketuk; (4) bandingkan dengan simulator
+    iOS 18.6; (5) ulangi di iPhone sungguhan.
+  - **Status:** belum diverifikasi di iPhone sungguhan; dicek saat uji perangkat asli di fase 7
+    (tugas 7.4). Karena kasus ini tidak bisa dideteksi aplikasi, banner kini memuat petunjuk
+    umum (6.6 (b)).
+  - Sumber:
+    [Apple — openNotificationSettingsURLString](https://developer.apple.com/documentation/uikit/uiapplication/opennotificationsettingsurlstring),
+    [Apple — openSettingsURLString](https://developer.apple.com/documentation/uikit/uiapplication/opensettingsurlstring),
+    [Apple Developer Forums 111030](https://developer.apple.com/forums/thread/111030),
+    [Apple Developer Forums 696527](https://developer.apple.com/forums/thread/696527).
 - **Build debug di iOS 14+:** aplikasi Flutter mode debug tidak bisa dibuka dari ikonnya, jadi
   "buka lagi" di iOS harus lewat `flutter run`, dan kembali dari Settings harus lewat tautan
   "◀ Subscription Tracker" atau app switcher. Ini keterbatasan build debug, bukan bug aplikasi.

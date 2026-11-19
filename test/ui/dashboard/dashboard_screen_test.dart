@@ -276,6 +276,14 @@ void main() {
         find.widgetWithText(TextButton, 'Buka pengaturan'),
         findsOneWidget,
       );
+      // Petunjuk umum, karena iOS bisa membuka halaman utama Settings (6.6).
+      expect(
+        find.text(
+          'Bila halaman notifikasi tidak langsung terbuka, cari '
+          'Subscription Tracker di pengaturan notifikasi HP.',
+        ),
+        findsOneWidget,
+      );
       // Tidak ada tombol tutup.
       expect(find.byIcon(Icons.close), findsNothing);
     });
@@ -323,7 +331,10 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text('Buka Pengaturan HP › Notifikasi secara manual.'),
+        find.text(
+          'Pengaturan tidak bisa dibuka. Cari Subscription Tracker di '
+          'pengaturan notifikasi HP.',
+        ),
         findsOneWidget,
       );
     });
