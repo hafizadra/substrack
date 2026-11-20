@@ -114,6 +114,21 @@ void main() {
       repo.emit([testSubscription()]);
       await tester.pump();
 
+      // Tugas 7.1: AppBar berisi teks umum; nama lengkap menjadi judul di
+      // isi layar, supaya nama panjang tidak terpotong dan tidak tampil dua
+      // kali.
+      final inAppBar = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Detail langganan'),
+      );
+      expect(inAppBar, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Spotify'),
+        ),
+        findsNothing,
+      );
       expect(find.text('Spotify'), findsOneWidget);
       expect(find.text('Rp54.990 / bulan'), findsOneWidget);
       expect(find.text('Bulanan'), findsOneWidget);

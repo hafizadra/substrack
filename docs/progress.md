@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP
-- Tugas berikutnya: 7.1
+- Tugas berikutnya: 7.3
 - Blocker: —
 
 ## Log
@@ -16,6 +16,53 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-20 — Tugas 7.1: polesan UI (state, mode gelap, area sentuh, ukuran huruf)
+- Audit dulu dengan test sementara di semua layar (Android/iOS × terang/gelap × huruf 1.0/1.3/2.0).
+  Temuan: segmen Cupertino hanya 31–36 dp; loading/error Pengaturan tidak memakai widget
+  bersama; nama langganan terpotong di kartu dan di AppBar detail; label segmen Material
+  pecah dua baris pada huruf 200%. Tidak ada warna hardcoded di `lib/ui` dan semua layar lolos
+  uji kontras di kedua mode.
+- Yang dibuat/diubah:
+  - `adaptive_segmented_control.dart`: segmen iOS minimal 48 dp, konstanta `height` (52);
+    Material tanpa ikon centang (`showSelectedIcon: false`).
+  - `subscription_list_screen.dart`: tinggi area segmen di AppBar mengikuti `height` + 8.
+  - `default_reminder_section.dart` + `retry()` di `default_reminder_view_model.dart`:
+    `LoadingView` dan `ErrorView` dengan "Coba lagi".
+  - `subscription_card.dart`: nama maksimal 2 baris.
+  - `subscription_detail_screen.dart`: AppBar "Detail langganan", nama lengkap jadi judul
+    (`headlineSmall`, semantics header) di isi layar; teks tombol batalkan trial rata tengah.
+  - `subscription_form_screen.dart`: `isExpanded: true` di tiga dropdown.
+  - `app_theme.dart`: seedColor #4F46E5 → #5C34E5 (sama dengan ikon), varian tonalSpot bawaan.
+  - Test baru: `test/ui/accessibility_test.dart` (56: 14 kondisi layar × terang/gelap ×
+    Android/iOS), `test/ui/text_scale_test.dart` (84: 14 kondisi × {130% dan 200% setinggi
+    3000 dp, 200% setinggi HP 852 dp} × Android/iOS; semua lulus tanpa perbaikan tambahan),
+    helper `test/helpers/app_scenarios.dart` dan `test/helpers/test_fonts.dart`. Tambahan di
+    test detail, Pengaturan, dan ViewModel pengingat bawaan; `readError` di
+    `FakeSettingsService`.
+- Keputusan penting dan alasannya:
+  - Area sentuh 48 dp juga di iOS (NFR-04), bukan 44 dp standar Apple.
+  - seedColor #5C34E5 adalah keputusan audit 7.1 (pilihan B: varian tonalSpot bawaan), bukan
+    sisa tugas 7.2: angka sama dengan ikon, perubahan warna hampir tak terlihat, kontras tidak
+    berubah. Varian `fidelity` ditolak (tampilan berubah banyak, kontras kartu total turun ke
+    4,56).
+  - Detail langganan: AppBar "Detail langganan", nama lengkap jadi judul isi layar (disetujui).
+  - Test huruf 200% juga dijalankan setinggi HP asli (852 dp), karena layar 3000 dp hanya
+    menangkap overflow ke samping, bukan ke bawah di bagian yang tidak bisa di-scroll.
+  - Dialog iOS dikecualikan dari `textContrastGuideline`: tombol "Hapus" memakai `systemRed`
+    bawaan Apple, dan blur latarnya tidak digambar di test.
+  - Test ukuran huruf memakai Roboto dari cache SDK (`$FLUTTER_ROOT/bin/cache/artifacts/
+    material_fonts`), bukan Ahem: huruf kotak Ahem ±1,8× lebih lebar dan melaporkan overflow
+    palsu (form meluber 117 px dengan Ahem, tidak dengan Roboto). Tanpa paket baru.
+  - Repository palsu di helper ditutup tanpa ditunggu (`unawaited`): bila ditunggu, test yang
+    gagal menggantung sampai timeout, bukan gagal.
+- Uji manual di iOS Simulator (2026-11-20): lulus. Segmented control 48 dp di tab Langganan
+  dan Pengaturan; layar Detail (AppBar "Detail langganan", nama lengkap sebagai judul isi);
+  nama 2 baris di daftar; warna tema; huruf ukuran terbesar tanpa overflow (tombol batalkan
+  trial, teks pengingat di form, dan tombol Simpan tetap terbaca dan terjangkau); mode gelap.
+- Catatan untuk sesi berikutnya:
+  - Font iOS di test diganti Roboto (SF Pro tidak boleh disalin), jadi lebar teks iOS di test
+    hanya mendekati.
 
 ### 2026-11-20 — Tugas 7.2: nama, ikon, dan splash aplikasi
 - Yang dibuat/diubah:

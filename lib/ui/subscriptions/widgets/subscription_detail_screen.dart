@@ -31,7 +31,9 @@ class SubscriptionDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(loaded?.subscription.name ?? ''),
+        // Nama lengkap tampil sebagai judul di isi layar; di AppBar nama
+        // panjang akan terpotong.
+        title: const Text('Detail langganan'),
         actions: [
           if (loaded != null && loaded.canEdit)
             IconButton(
@@ -58,7 +60,7 @@ class SubscriptionDetailScreen extends ConsumerWidget {
       body: detail.when(
         data: (detail) => detail == null
             ? const SubscriptionNotFoundView()
-            : _DetailRows(rows: detail.rows),
+            : _DetailRows(name: detail.subscription.name, rows: detail.rows),
         error: (_, _) => ErrorView(
           message: 'Gagal memuat langganan',
           onRetry: ref.read(provider.notifier).retry,
@@ -77,7 +79,10 @@ class SubscriptionDetailScreen extends ConsumerWidget {
                           ref.read(provider.notifier),
                           loaded.subscription.name,
                         ),
-                  child: const Text('Saya sudah membatalkan trial ini'),
+                  child: const Text(
+                    'Saya sudah membatalkan trial ini',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             )
@@ -165,10 +170,11 @@ class _DeleteDialog extends StatelessWidget {
   }
 }
 
-/// Baris label–nilai detail langganan.
+/// Nama langganan sebagai judul, lalu baris label–nilai detailnya.
 class _DetailRows extends StatelessWidget {
-  const _DetailRows({required this.rows});
+  const _DetailRows({required this.name, required this.rows});
 
+  final String name;
   final List<DetailRow> rows;
 
   @override
@@ -177,6 +183,13 @@ class _DetailRows extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Semantics(
+            header: true,
+            child: Text(name, style: theme.textTheme.headlineSmall),
+          ),
+        ),
         for (final row in rows)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

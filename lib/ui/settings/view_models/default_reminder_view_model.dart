@@ -27,4 +27,7 @@ class DefaultReminderViewModel extends _$DefaultReminderViewModel {
     if (result.hasError && ref.mounted) state = previous;
     return !result.hasError;
   }
+
+  /// Membaca ulang pengingat bawaan setelah gagal dimuat.
+  void retry() => ref.invalidateSelf();
 }

@@ -144,7 +144,10 @@ class _SubscriptionFormScreenState
             ),
           ],
           gap,
+          // isExpanded: pilihan panjang terpotong, tidak meluber, saat ukuran
+          // huruf sistem dibesarkan. Berlaku untuk ketiga dropdown di form.
           DropdownButtonFormField<BillingPeriod>(
+            isExpanded: true,
             initialValue: form.billingPeriod,
             decoration: const InputDecoration(labelText: 'Siklus tagihan'),
             items: [
@@ -168,6 +171,7 @@ class _SubscriptionFormScreenState
           ],
           gap,
           DropdownButtonFormField<int?>(
+            isExpanded: true,
             initialValue: form.categoryId,
             decoration: const InputDecoration(labelText: 'Kategori'),
             items: [
@@ -189,6 +193,7 @@ class _SubscriptionFormScreenState
             TrialReminderNote(reminderDaysBefore: form.reminderDaysBefore)
           else
             DropdownButtonFormField<int?>(
+              isExpanded: true,
               // Ikut berubah saat siklus diganti (misalnya 7 → 3 untuk mingguan).
               initialValue: form.reminderDaysBefore,
               decoration: InputDecoration(

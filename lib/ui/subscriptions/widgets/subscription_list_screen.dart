@@ -24,7 +24,10 @@ class SubscriptionListScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Langganan'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
+          // Kontrol segmen ditambah jarak bawah 8 dp.
+          preferredSize: const Size.fromHeight(
+            AdaptiveSegmentedControl.height + 8,
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: AdaptiveSegmentedControl(

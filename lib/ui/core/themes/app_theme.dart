@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Tema Material 3 aplikasi, versi terang dan gelap (NFR-04).
 abstract final class AppTheme {
-  static const Color seedColor = Color(0xFF4F46E5);
+  /// Warna merek, sama dengan latar ikon dan splash (tugas 7.2). Varian
+  /// `tonalSpot` bawaan meredupkannya untuk warna antarmuka (tugas 7.1).
+  static const Color seedColor = Color(0xFF5C34E5);
 
   static ThemeData get light => _build(Brightness.light);
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/logic/reminder_planner.dart';
 import '../../core/widgets/adaptive_segmented_control.dart';
+import '../../core/widgets/state_views.dart';
 import '../view_models/default_reminder_view_model.dart';
 
 /// Nilai segmen "Mati". [AdaptiveSegmentedControl] tidak menerima `null`,
@@ -43,8 +44,13 @@ class DefaultReminderSection extends ConsumerWidget {
               selected: value ?? _off,
               onChanged: (days) => _select(context, ref, days),
             ),
-            AsyncError() => const Text('Gagal memuat pengingat bawaan.'),
-            _ => const Center(child: CircularProgressIndicator.adaptive()),
+            AsyncError() => ErrorView(
+              message: 'Gagal memuat pengingat bawaan',
+              onRetry: ref
+                  .read(defaultReminderViewModelProvider.notifier)
+                  .retry,
+            ),
+            _ => const LoadingView(),
           },
         ],
       ),

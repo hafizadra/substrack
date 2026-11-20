@@ -46,7 +46,7 @@ final class DefaultReminderViewModelProvider
 }
 
 String _$defaultReminderViewModelHash() =>
-    r'4c14da184917082ddaf40dee464181aaecb7383a';
+    r'565f233ee117631ff99a690c6adfa028ea78262b';
 
 /// ViewModel pilihan "Pengingat bawaan" di layar Pengaturan (tugas 6.4b).
 ///

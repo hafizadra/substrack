@@ -7,8 +7,10 @@ import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/settings_service.dart';
+import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 
 import '../../fakes/fake_notification_service.dart';
+import '../../fakes/fake_settings_service.dart';
 import '../../helpers/test_providers.dart';
 
 Future<void> _pump(
@@ -97,6 +99,36 @@ void main() {
       );
       // Segmen "Mati" bernilai 0 di widget.
       expect(button.selected, {0});
+    });
+
+    // Tugas 7.1: error memakai ErrorView bersama, dengan "Coba lagi".
+    testWidgets('gagal dimuat → pesan error, lalu "Coba lagi" memuat ulang', (
+      tester,
+    ) async {
+      final settings = FakeSettingsService(days: 7)
+        ..readError = StateError('shared_preferences rusak');
+      await tester.pumpWidget(
+        testProviderScope(
+          overrides: [settingsServiceProvider.overrideWithValue(settings)],
+          // Matikan retry otomatis Riverpod agar error tidak meninggalkan timer.
+          retry: (_, _) => null,
+          child: const MaterialApp(home: SettingsScreen(showDebugTools: false)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ErrorView), findsOneWidget);
+      expect(find.text('Gagal memuat pengingat bawaan'), findsOneWidget);
+
+      settings.readError = null;
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ErrorView), findsNothing);
+      final button = tester.widget<SegmentedButton<int>>(
+        find.byType(SegmentedButton<int>),
+      );
+      expect(button.selected, {7});
     });
   });
 

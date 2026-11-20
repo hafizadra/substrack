@@ -7,6 +7,9 @@ typedef Segment<T> = ({T value, String label});
 /// Pilihan tunggal berbentuk segmen yang memenuhi lebar:
 /// `CupertinoSlidingSegmentedControl` di iOS, `SegmentedButton` Material 3 di
 /// platform lain. [onChanged] `null` menonaktifkan semua segmen.
+///
+/// Tiap segmen bisa diketuk setinggi minimal 48 dp di kedua platform
+/// (NFR-04).
 class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
   const AdaptiveSegmentedControl({
     super.key,
@@ -18,6 +21,10 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
   final List<Segment<T>> segments;
   final T selected;
   final ValueChanged<T>? onChanged;
+
+  /// Tinggi minimal kontrol: segmen 48 dp ditambah bingkai Cupertino 2 dp di
+  /// atas dan bawah. Dipakai juga untuk `PreferredSize` di AppBar.
+  static const double height = 52;
 
   @override
   Widget build(BuildContext context) {
@@ -35,15 +42,22 @@ class AdaptiveSegmentedControl<T extends Object> extends StatelessWidget {
           },
           children: {
             for (final s in segments)
-              s.value: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(s.label),
+              // Segmen Cupertino bawaan hanya ~31 dp; tinggi minimal 48 dp
+              // memperbesar area sentuhnya (NFR-04).
+              s.value: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  child: Text(s.label, textAlign: TextAlign.center),
+                ),
               ),
           },
         ),
       ),
       _ => SegmentedButton<T>(
         expandedInsets: EdgeInsets.zero,
+        // Tanpa ikon centang, supaya label tidak pecah dua baris saat ukuran
+        // huruf sistem dibesarkan. Segmen terpilih tetap ditandai warna.
+        showSelectedIcon: false,
         segments: [
           for (final s in segments)
             ButtonSegment(value: s.value, label: Text(s.label)),

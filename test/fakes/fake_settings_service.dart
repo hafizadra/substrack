@@ -18,9 +18,13 @@ class FakeSettingsService implements SettingsService {
   /// Bila diisi, [setDefaultReminderDays] melempar error ini.
   Object? saveError;
 
+  /// Bila diisi, [defaultReminderDays] melempar error ini.
+  Object? readError;
+
   @override
   Future<int?> defaultReminderDays() async {
     await readGate?.future;
+    if (readError case final error?) throw error;
     return days;
   }
 

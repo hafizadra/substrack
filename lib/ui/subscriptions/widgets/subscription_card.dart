@@ -37,7 +37,9 @@ class SubscriptionCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: mainColor,
                       ),
-                      maxLines: 1,
+                      // Dua baris, supaya nama panjang tetap terbaca saat
+                      // ukuran huruf sistem dibesarkan.
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

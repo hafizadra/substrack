@@ -78,4 +78,20 @@ void main() {
     expect(container.read(defaultReminderViewModelProvider).value, 1);
     expect(settings.days, 1);
   });
+
+  // Tugas 7.1: tombol "Coba lagi" di layar Pengaturan.
+  test('gagal dibaca → error; retry membaca ulang', () async {
+    final settings = FakeSettingsService(days: 7)
+      ..readError = StateError('shared_preferences rusak');
+    createContainer(settings: settings);
+    await expectLater(
+      container.read(defaultReminderViewModelProvider.future),
+      throwsStateError,
+    );
+
+    settings.readError = null;
+    viewModel().retry();
+
+    expect(await container.read(defaultReminderViewModelProvider.future), 7);
+  });
 }
