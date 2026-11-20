@@ -19,6 +19,7 @@ import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/daily_maintenance_provider.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
+import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_totals_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_form_screen.dart';
@@ -752,6 +753,89 @@ void main() {
     expect(rows?.map((row) => (row.name, row.priceIdr, row.billingDay)), [
       ('Spotify Family', 86990, 20),
     ]);
+  });
+
+  // US-05 AC1, US-07 AC3 dengan router asli dan database in-memory: biaya
+  // baru tampil di daftar dan di total dashboard tanpa menutup aplikasi.
+  testWidgets('alur penuh: ubah biaya → daftar dan dashboard menampilkan '
+      'biaya baru', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => LocalSubscriptionRepository(db).add(
+        Subscription(
+          name: 'Netflix',
+          priceIdr: 54990,
+          billingPeriod: BillingPeriod.monthly,
+          billingDay: 20,
+          nextPaymentDate: DateTime.utc(2026, 11, 20),
+          status: SubscriptionStatus.active,
+          statusChangedAt: _today,
+          createdAt: DateTime(2026, 11, 17),
+          updatedAt: DateTime(2026, 11, 17),
+        ),
+      ),
+    );
+    final notifications = FakeNotificationService();
+    await tester.pumpWidget(
+      testProviderScope(
+        notifications: notifications,
+        // Izin lewat NotificationPermissionService asli (BR-07).
+        permission: NotificationPermissionService(notifications),
+        database: db,
+        overrides: [todayProvider.overrideWithValue(_today)],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _finishDailyMaintenance(tester);
+
+    Finder inTotals(String text) => find.descendant(
+      of: find.byType(DashboardTotalsCard),
+      matching: find.text(text),
+    );
+    Future<void> openTab(String label) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // BR-01: Rp54.990 × 12 = Rp659.880 per tahun, Rp54.990 per bulan.
+    expect(inTotals('Rp54.990'), findsOneWidget);
+    expect(inTotals('setara Rp659.880 per tahun'), findsOneWidget);
+
+    await openTab('Langganan');
+    await tester.tap(find.byType(SubscriptionCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ubah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('Biaya per siklus'), '65000');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    // Kembali dari detail ke daftar. Bukan pageBack(): tooltip tombol
+    // kembali berbahasa Indonesia.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Rp65.000 / bulan'), findsOneWidget);
+    expect(find.text('Rp54.990 / bulan'), findsNothing);
+
+    // BR-01: Rp65.000 × 12 = Rp780.000 per tahun, Rp65.000 per bulan.
+    await openTab('Dashboard');
+    expect(inTotals('Rp65.000'), findsOneWidget);
+    expect(inTotals('setara Rp780.000 per tahun'), findsOneWidget);
+    expect(inTotals('Rp54.990'), findsNothing);
   });
 
   // US-12 AC1, BR-06 dengan router asli dan database in-memory: tambah

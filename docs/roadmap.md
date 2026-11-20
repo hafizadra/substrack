@@ -94,7 +94,7 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 - [x] 7.1 Loading/error/empty state di semua layar; mode gelap; ukuran sentuh 48 dp
 - [x] 7.2 Ikon aplikasi, nama aplikasi, splash (termasuk temuan 6.5: nama aplikasi yang tampil
   di Android masih "subscription_tracker", ikon masih logo Flutter bawaan)
-- [ ] 7.3 Uji ulang semua acceptance criteria US-02, 04, 05, 07, 12; perbarui `docs/progress.md`
+- [x] 7.3 Uji ulang semua acceptance criteria US-02, 04, 05, 07, 12; perbarui `docs/progress.md`
 - [ ] 7.4 Uji di perangkat asli
   - [ ] (a) Persiapan iPhone: signing dengan Apple ID gratis (Personal Team), Developer Mode,
     percayai profil developer. Perubahan `ios/` dari signing tidak di-commit

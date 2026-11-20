@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP
-- Tugas berikutnya: 7.3
+- Tugas berikutnya: 7.4
 - Blocker: —
 
 ## Log
@@ -16,6 +16,36 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-11-20 — Tugas 7.3: uji ulang acceptance criteria MVP
+- Yang dibuat/diubah:
+  - `docs/acceptance_test_mvp.md` baru: matriks keterlacakan untuk 23 AC (US-02, 04, 05, 07, 12)
+    → bukti otomatis → bukti manual → status, plus uji manual AT-01 – AT-14 dengan data dan
+    total per langkah. Sebelum AT: 6 AC ✅, 17 AC ◐, 0 AC ✗.
+  - Hasil uji manual 20 Nov 2026 di emulator Android API 36: AT-01 – AT-13 lulus semua, termasuk
+    semua angka total dan alarm `dumpsys` (setelah AT-10: 22 Nov, 23 Nov, 8 Des, 12 Des; setelah
+    AT-13 pada tanggal emulator 26 Nov: 29 Nov, 8 Des, 12 Des, 22 Des; semua 09.00). AT-14
+    (opsional) tidak dijalankan. Tanpa temuan.
+  - Status akhir matriks: 20 AC ✅, 3 AC ◐, 0 AC ✗.
+  - Test baru: `scheduling_subscription_repository_test` › "siklus diubah: jadwal diganti
+    dengan ID yang sama" (US-05 AC4); `cost_calculator_test` › "empat siklus sekaligus
+    (patokan AT-05)" (US-07 AC1); `subscription_form_screen_test` › "alur penuh: ubah biaya →
+    daftar dan dashboard menampilkan biaya baru" (US-05 AC1, US-07 AC3). Ketiganya lulus tanpa
+    mengubah `lib/`.
+  - `docs/manual_test_reminders.md`: OPS-5 dan OPS-6 merujuk ke AT-14 dan AT-13.
+- Keputusan penting dan alasannya:
+  - US-07 AC3 "membatalkan": di tahap 1, perubahan total dibuktikan lewat tambah, ubah, dan
+    hapus. Pembatalan ACTIVE menunggu R2.3 (US-06). Teks AC tidak diubah.
+  - US-04 AC1 dan US-12 AC2 berstatus "◐, ditunda ke 7.4 (c)". AT-14 opsional karena jendela
+    inexact sampai 1 jam. AT-13 (konversi trial) wajib.
+  - AT hanya di emulator Android. Logikanya lintas platform, dan tampilan iOS sudah diuji di 6.5
+    dan 7.1.
+  - US-02 AC1: siklus punya bawaan sehingga tidak bisa kosong. US-12 AC5: di mode tambah,
+    rentang date picker sudah mencegah tanggal berakhir sebelum tanggal mulai; pesan
+    validasinya hanya terbukti lewat test.
+- Catatan untuk sesi berikutnya: tiga AC yang masih ◐ dicek di 7.4: US-04 AC1 dan US-12 AC2
+  (pengingat sungguhan pukul 09.00, 7.4 (c)) dan tombol "Buka pengaturan" iOS di US-04 AC5
+  (7.4 (b)). Setelah 7.4, perbarui status ketiganya di `docs/acceptance_test_mvp.md`.
 
 ### 2026-11-20 — Tugas 7.1: polesan UI (state, mode gelap, area sentuh, ukuran huruf)
 - Audit dulu dengan test sementara di semua layar (Android/iOS × terang/gelap × huruf 1.0/1.3/2.0).

@@ -263,8 +263,8 @@ Dikerjakan bila ada waktu. Hasilnya tetap dicatat, tetapi tidak menghalangi 6.5 
 
 | ID | Kondisi awal | Langkah | Hasil yang diharapkan | BR | iOS | Android |
 |---|---|---|---|---|---|---|
-| OPS-5 | Izin menyala | Atur jam emulator ke pukul 08.55 hari ini. Tambah langganan ACTIVE Bulanan ditagih H+3 dengan pengingat 3 hari. Tutup aplikasi, tunggu. | Notifikasi "Tagihan <nama> 3 hari lagi" tampil sekitar pukul 09.00 (inexact, bisa terlambat sampai 1 jam). | BR-04, US-04 | — | |
-| OPS-6 | Ada trial (misalnya D3, berakhir H+5) dengan izin menyala | Atur tanggal emulator ke H+6. Buka aplikasi. | Trial menjadi ACTIVE dengan harga setelah trial; entri trial (slot 1 dan 2) hilang, entri tagihan (slot 0) muncul sesuai pengingat yang tersimpan, pada tagihan berikutnya setelah roll-forward. | BR-06, BR-03, BR-05 | — | |
+| OPS-5 | Izin menyala | Atur jam emulator ke pukul 08.55 hari ini. Tambah langganan ACTIVE Bulanan ditagih H+3 dengan pengingat 3 hari. Tutup aplikasi, tunggu. | Notifikasi "Tagihan <nama> 3 hari lagi" tampil sekitar pukul 09.00 (inexact, bisa terlambat sampai 1 jam). | BR-04, US-04 | — | Dijalankan sebagai AT-14 (opsional) di `docs/acceptance_test_mvp.md`; hasil dicatat di sana. |
+| OPS-6 | Ada trial (misalnya D3, berakhir H+5) dengan izin menyala | Atur tanggal emulator ke H+6. Buka aplikasi. | Trial menjadi ACTIVE dengan harga setelah trial; entri trial (slot 1 dan 2) hilang, entri tagihan (slot 0) muncul sesuai pengingat yang tersimpan, pada tagihan berikutnya setelah roll-forward. | BR-06, BR-03, BR-05 | — | Dijalankan sebagai AT-13 di `docs/acceptance_test_mvp.md`; hasil dicatat di sana. |
 
 ### 3.10 Di luar cakupan uji manual
 

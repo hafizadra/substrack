@@ -142,6 +142,24 @@ void main() {
       expect(notifications.scheduled[10]!.date, DateTime.utc(2026, 11, 28));
     });
 
+    test('siklus diubah: jadwal diganti dengan ID yang sama', () async {
+      // US-05 AC4, BR-05. Bulanan ditagih 20 Nov (pengingat 17 Nov) menjadi
+      // mingguan ditagih 24 Nov; BR-13 memaksa tanggal dipilih ulang.
+      await repo.add(unsaved(testSubscription()));
+      expect(notifications.scheduled[10]!.date, DateTime.utc(2026, 11, 17));
+
+      await repo.update(
+        testSubscription(
+          billingPeriod: BillingPeriod.weekly,
+          nextPaymentDate: DateTime.utc(2026, 11, 24),
+        ),
+      );
+
+      expect(notifications.scheduled.keys, [10]);
+      expect(notifications.scheduled[10]!.date, DateTime.utc(2026, 11, 21));
+      expect(notifications.cancelledIds, contains(10));
+    });
+
     test('jarak pengingat diubah: mengikuti pengaturan baru', () async {
       // US-04 AC2, BR-04.
       await repo.add(unsaved(testSubscription()));

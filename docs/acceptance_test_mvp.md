@@ -1,0 +1,155 @@
+# Uji acceptance criteria MVP (tugas 7.3)
+
+Uji ulang semua acceptance criteria (AC) tahap 1: US-02, US-04, US-05, US-07, US-12. Teks AC
+dikutip apa adanya dari `docs/requirements.md` bagian 3. Untuk setiap AC, dokumen ini mencatat
+bukti otomatis (test), bukti manual (skenario yang sudah lulus di
+`docs/manual_test_reminders.md`, disingkat MTR), dan uji manual baru (AT-xx) untuk AC yang
+buktinya belum lengkap.
+
+- **Perangkat uji AT:** emulator Android `Medium_Phone` (Android 16, API 36), build debug
+  (`flutter run`). Persiapan, perintah adb, dan cara membaca jadwal sama dengan MTR bagian 1;
+  tidak disalin ke sini.
+- **iOS:** AT tidak dijalankan di iOS. Alasannya, logika yang diuji sama di kedua platform
+  (Dart), dan tampilan iOS sudah diuji di 6.5 (MTR) dan 7.1 (`accessibility_test.dart`,
+  `text_scale_test.dart`).
+- **Status:** ✅ terbukti · ◐ sebagian · ✗ belum ada bukti · ⏭ ditunda ke tugas lain.
+- Nama test ditulis sebagai `file` › "nama test" (atau › group bila seluruh group relevan).
+  Semua file test ada di `test/`.
+
+## 1. Matriks keterlacakan
+
+Kolom **Status** berisi status sebelum AT dijalankan → status akhir. Status akhir diisi
+setelah putaran AT selesai (bagian 3).
+
+### US-02 — Tambah langganan
+
+| AC | Bukti otomatis | Bukti manual | Status | Catatan |
+|---|---|---|---|---|
+| **1.** Jika nama, biaya, siklus, atau tanggal pembayaran kosong, ketika saya menekan Simpan, maka kolom tersebut ditandai dan data tidak disimpan. | `subscription_form_screen_test` › "field kosong ditandai saat Simpan"; `subscription_form_view_model_test` › "input tidak valid ditolak dan tidak disimpan" | AT-02 | ◐ → ✅ | Siklus selalu berisi nilai bawaan (Bulanan) dan tidak bisa dikosongkan, jadi yang bisa kosong hanya nama, biaya, dan tanggal. |
+| **2.** Jika biaya > 0 dan siklusnya mingguan, bulanan, triwulanan, atau tahunan, ketika saya menekan Simpan, maka langganan muncul di daftar dengan status ACTIVE. | `subscription_form_view_model_test` › "menyimpan ACTIVE dengan biaya, anchor, dan statusChangedAt (US-02 AC2, BR-03, BR-08)"; `subscription_form_screen_test` › "tambah dari daftar lalu kembali dengan langganan baru" | MTR 6.2b-A1, A2, A4; AT-04 | ✅ | |
+| **3.** Jika biaya ≤ 0, bukan angka, atau > Rp100.000.000, ketika saya menekan Simpan, maka muncul pesan validasi dan data tidak disimpan. *(adaptasi, BR-08)* | `currency_format_test` › group `validateIdr`; `subscription_form_screen_test` › "biaya tidak valid ditolak", "biaya sangat panjang ditolak dengan pesan maksimal"; `thousands_separator_input_formatter_test` › group "hasil lolos parseIdr dan validateIdr (BR-08)"; `app_database_test` › "harga di luar 1..100.000.000 (BR-08)" | AT-03 | ◐ → ✅ | Formatter membuang karakter selain angka, jadi "bukan angka" tidak bisa diketik di HP. Pesan "Masukkan angka bulat…" hanya terbukti lewat test. |
+| **4.** Mata uang selalu IDR pada tahap 1. *(adaptasi: AFL 1 menyebut IDR sebagai bawaan)* | `currency_format_test` › "memakai Rp tanpa spasi, titik ribuan, tanpa desimal"; `subscription_form_screen_test` › "kolom biaya memakai prefix "Rp" dan keyboard angka" | AT-04 | ✅ | |
+| **5.** Jika saya memilih kategori dari daftar bawaan, ketika saya menyimpan, maka langganan masuk ke tepat satu kategori; jika tidak memilih, masuk "Tanpa Kategori". | `subscription_form_view_model_test` › "menyimpan ACTIVE dengan biaya, anchor, …" (`categoryId`), "pengingat mati dan Tanpa Kategori disimpan sebagai null"; `subscription_form_screen_test` › "kategori: "Tanpa Kategori" dan kategori dari repository"; `app_database_test` › "kategori bawaan terisi tepat 6 (US-02 AC5)"; `subscription_detail_view_model_test` › "pengingat mati dan tanpa kategori" | AT-04 | ◐ → ✅ | |
+
+### US-04 — Pengingat sebelum tagihan
+
+| AC | Bukti otomatis | Bukti manual | Status | Catatan |
+|---|---|---|---|---|
+| **1.** Jika langganan ACTIVE, ketika tersisa 3 hari sebelum tanggal pembayaran, maka saya menerima notifikasi pukul 09.00 waktu setempat berisi nama layanan dan nominalnya. | `reminder_planner_test` › "H-3 bawaan pada pukul 09.00, nominal = priceIdr"; `local_notification_service_test` › group "reminderDateTime — BR-04: pukul 09.00 waktu setempat"; `reminder_messages_test` › "H-3: nama, sisa hari, nominal, dan tanggal tagihan"; `scheduling_subscription_repository_test` › "ACTIVE: satu pengingat tagihan H-3 berisi nama dan nominal" | MTR 6.2b-A3, 6.2a-1; AT-14 (opsional) | ◐, ⏭ 7.4 (c) | Jadwal dan teks sudah terbukti. Yang belum pernah terlihat: pengingat sungguhan tampil pukul 09.00 (bukan notifikasi uji). Di Android jadwalnya inexact dengan jendela sampai 1 jam. |
+| **2.** Jika saya mengubah pengingat menjadi 1 atau 7 hari sebelumnya, atau mematikannya, ketika saya menyimpan, maka pengingat berikutnya mengikuti pengaturan baru. | `reminder_planner_test` › "H-1 dan H-7 mengikuti reminderDaysBefore"; `scheduling_subscription_repository_test` › "jarak pengingat diubah: mengikuti pengaturan baru", "pengingat dimatikan: jadwal lama dibatalkan" | MTR 6.2a-2 (1 hari), 6.2a-3 (Mati), 6.2a-4; AT-10 (7 hari) | ◐ → ✅ | |
+| **3.** Jika langganan PAUSED, CANCELLED, atau EXPIRED, ketika tanggal pembayarannya mendekat, maka aplikasi tidak mengirim pengingat. | `reminder_planner_test` › "PAUSED, CANCELLED, EXPIRED tidak diingatkan", "PAUSED, CANCELLED, EXPIRED tidak pernah, walaupun hari terisi"; `scheduling_subscription_repository_test` › "${status.name}: pengingat tagihan dibatalkan" (3 kasus) | MTR 6.2a-9 (CANCELLED) | ✅ | Di tahap 1, PAUSED dan EXPIRED tidak bisa dibuat lewat UI (MTR 3.10), jadi bukti manual hanya untuk CANCELLED. |
+| **4.** Untuk satu siklus tagihan, pengingat yang sama hanya muncul satu kali. *(adaptasi, BR-05)* | `reminder_planner_test` › "hanya satu pengingat tagihan per langganan"; `subscription_maintenance_service_test` › "jadwal yang sudah benar tetap ada", "ACTIVE yang dimajukan dijadwalkan untuk siklus baru (BR-05)"; `scheduling_subscription_repository_test` › "tanggal diubah: jadwal diganti dengan ID yang sama" | MTR 6.2a-2, 6.3-1, 6.4a-4; AT-09 | ✅ | |
+| **5.** Jika izin notifikasi ditolak, ketika saya membuka dashboard, maka muncul banner yang menjelaskan bahwa pengingat tidak aktif dan tombol untuk membuka pengaturan. *(adaptasi, BR-07)* | `dashboard_screen_test` › group "banner izin notifikasi (US-04 AC5)"; `reminder_banner_view_model_test` › group "kapan banner tampil (US-04 AC5)", group "tombol "Buka pengaturan" (BR-07)"; `notification_permission_status_provider_test` › group "refresh saat resume (US-04 AC5, BR-11)" | MTR 6.4a-2, 6.4a-3 (✅ Android, ❌ iOS Simulator), 6.4a-5, 6.4a-6, 6.2b-C2 | ◐, ⏭ 7.4 (b) | Banner terbukti di kedua platform. Di iOS Simulator tombol kadang membuka halaman utama Settings (MTR bagian 4); dicek ulang di iPhone sungguhan. |
+
+### US-05 — Ubah atau hapus langganan
+
+| AC | Bukti otomatis | Bukti manual | Status | Catatan |
+|---|---|---|---|---|
+| **1.** Jika saya mengubah biaya, ketika saya menyimpan, maka daftar dan total di dashboard menampilkan biaya baru. | `subscription_form_screen_test` › "alur penuh: ubah biaya → daftar dan dashboard menampilkan biaya baru" (baru, 7.3), "alur penuh: detail → Ubah → simpan → detail berubah" | AT-06 | ◐ → ✅ | |
+| **2.** Jika saya menekan Hapus lalu mengonfirmasi di dialog, maka langganan beserta pengingat terjadwalnya terhapus. | `subscription_detail_screen_test` › "dialog Hapus lalu Hapus menghapus dan menutup detail", "alur penuh: daftar → detail tanpa NavigationBar → hapus → kembali ke daftar"; `scheduling_subscription_repository_test` › "membatalkan semua slot notifikasi langganan itu" | MTR 6.2a-10; AT-07 | ✅ | |
+| **3.** Jika dialog konfirmasi muncul dan saya menekan Batal, maka tidak ada yang terhapus. | `subscription_detail_screen_test` › "dialog Hapus lalu Batal tidak menghapus" | AT-08 | ◐ → ✅ | |
+| **4.** Jika saya mengubah tanggal pembayaran atau siklus, ketika saya menyimpan, maka pengingat dijadwalkan ulang dan jadwal lama dibatalkan. | `scheduling_subscription_repository_test` › "tanggal diubah: jadwal diganti dengan ID yang sama", "siklus diubah: jadwal diganti dengan ID yang sama" (baru, 7.3); `subscription_form_view_model_test` › "anchor dihitung ulang bila tanggal atau siklus diganti" | AT-09 | ◐ → ✅ | |
+
+### US-07 — Total pengeluaran
+
+| AC | Bukti otomatis | Bukti manual | Status | Catatan |
+|---|---|---|---|---|
+| **1.** Jika saya punya beberapa langganan ACTIVE dengan siklus berbeda, ketika saya membuka dashboard, maka total dihitung menurut BR-01 dan BR-02. | `cost_calculator_test` › "mengalikan harga sesuai siklus", "empat siklus sekaligus (patokan AT-05)" (baru, 7.3), "TC-08: Rp100.000 bulanan + Rp1.200.000 tahunan", "hanya langganan ACTIVE yang dijumlahkan"; `dashboard_view_model_test` › "TRIAL, PAUSED, CANCELLED, EXPIRED tidak masuk total"; `dashboard_screen_test` › "TC-08: Rp200.000 per bulan dan Rp2.400.000 per tahun" | AT-05 | ◐ → ✅ | |
+| **2.** Total tampil dalam format rupiah, contoh `Rp1.250.000`. *(adaptasi: total tahunan dihitung langsung dari biaya tahunan tiap langganan, lihat BR-01)* | `currency_format_test` › group `formatIdr`; `dashboard_screen_test` › "TC-08: Rp200.000 per bulan dan Rp2.400.000 per tahun" | AT-05 | ◐ → ✅ | |
+| **3.** Jika saya menambah, mengubah, atau membatalkan langganan, ketika saya kembali ke dashboard, maka kedua total sudah diperbarui tanpa perlu menutup aplikasi. | `dashboard_screen_test` › "total diperbarui saat data berubah"; `dashboard_view_model_test` › "total berubah setiap kali watchAll mengirim daftar baru"; `subscription_form_screen_test` › "alur penuh: ubah biaya → daftar dan dashboard menampilkan biaya baru" (baru, 7.3) | AT-06, AT-07, AT-09, AT-13 | ◐ → ✅ | Di tahap 1, perubahan total dibuktikan lewat tambah, ubah, dan hapus. Pembatalan langganan ACTIVE baru ada di R2.3 (US-06). Satu-satunya pembatalan di tahap 1 adalah batal trial, dan TRIAL memang tidak masuk total (BR-02). |
+| **4.** Jika tidak ada langganan ACTIVE, maka total menampilkan `Rp0` tanpa error. | `dashboard_screen_test` › "tanpa ACTIVE: Rp0 tanpa ajakan menambah", "belum ada langganan: Rp0 dan ajakan menambah"; `cost_calculator_test` › "daftar kosong menghasilkan Rp0", "tanpa langganan ACTIVE menghasilkan Rp0" | AT-01 | ◐ → ✅ | |
+
+### US-12 — Catat free trial
+
+| AC | Bukti otomatis | Bukti manual | Status | Catatan |
+|---|---|---|---|---|
+| **1.** Jika saya mengaktifkan opsi "Free trial" di formulir, ketika saya mengisi tanggal berakhir dan harga setelah trial lalu menyimpan, maka tersimpan dengan status TRIAL dan menampilkan "X hari lagi". | `subscription_form_view_model_test` › "menyimpan TRIAL dengan harga setelah trial dan anchor dari tanggal berakhir"; `subscription_form_screen_test` › "alur trial: tambah → detail → Ubah → simpan"; `subscription_detail_screen_test` › "TRIAL: label sisa hari dan tanggal berakhir"; `subscription_list_view_model_test` › "TRIAL: label "Trial" dan sisa hari ke trialEndDate"; `date_format_test` › ""X hari lagi" mulai 2 hari" | MTR 6.2a-7, 6.2a-8; AT-11 | ◐ → ✅ | |
+| **2.** Jika item berstatus TRIAL, ketika tersisa 2 hari sebelum tanggal berakhir dan pada hari terakhir, maka saya menerima pengingat pukul 09.00 berisi harga yang akan ditagihkan. | `reminder_planner_test` › "H-2 dan H-0 dengan nominal setelah trial", "H-2 sudah lewat → hanya H-0"; `reminder_messages_test` › group "pengingat trial"; `scheduling_subscription_repository_test` › "TRIAL: H-2 dan H-0 dengan harga setelah trial" | MTR 6.2a-7, 6.2a-8, 6.4b-6 | ◐, ⏭ 7.4 (c) | Jadwal dan teks sudah terbukti. Yang belum pernah terlihat: notifikasi trial tampil sungguhan pukul 09.00. |
+| **3.** Jika tanggal berakhir sudah lewat dan saya belum menandainya, ketika aplikasi dibuka, maka trial dikonversi menurut BR-06. | `trial_resolver_test` › group `convertIfEnded`; `subscription_maintenance_service_test` › "trial yang sudah berakhir disimpan sebagai ACTIVE", "trial yang dikonversi mendapat pengingat tagihan (BR-06)"; `daily_maintenance_provider_test` › "hari ini sesudah trial berakhir: trial dikonversi" | AT-13 (= MTR OPS-6) | ◐ → ✅ | |
+| **4.** Jika saya menekan "Saya sudah membatalkan trial ini", maka status menjadi CANCELLED dan pengingatnya dibatalkan. *(adaptasi: aplikasi tidak bisa tahu pembatalan di layanan asli)* | `subscription_detail_screen_test` › "konfirmasi batal trial: CANCELLED, SnackBar, tetap di detail", "alur penuh: dashboard → detail trial → batalkan → …"; `subscription_detail_view_model_test` › group `cancelTrial`; `scheduling_subscription_repository_test` › "batal trial: kedua pengingat trial dibatalkan" | MTR 6.2a-9 | ✅ | |
+| **5.** Jika tanggal berakhir lebih awal dari tanggal mulai, ketika saya menyimpan, maka ditolak dengan pesan validasi. *(adaptasi dari TC-23)* | `trial_resolver_test` › "tanggal berakhir sebelum tanggal mulai ditolak"; `subscription_form_view_model_test` › "tanggal berakhir sebelum tanggal mulai ditolak"; `subscription_form_screen_test` › "tanggal berakhir sebelum tanggal mulai ditolak" | AT-12 | ◐ → ✅ | Di mode tambah, rentang date picker (BR-06) sudah mencegahnya: tanggal mulai paling lambat hari ini, tanggal berakhir paling awal hari ini. Pesan validasi hanya bisa muncul untuk data lama, jadi hanya terbukti lewat test. |
+
+## 2. Uji manual baru (AT)
+
+Satu putaran berurutan dari instal baru. Setiap langkah melanjutkan data langkah sebelumnya,
+jadi urutannya jangan diubah. AT-14 opsional dan dikerjakan di putaran terpisah.
+
+- **Hari uji (H):** Jumat, 20 Nov 2026. Kalau uji dimulai di hari lain, geser semua tanggal
+  dengan selisih yang sama. Angka total tidak berubah.
+- **Reset sebelum mulai:** `adb shell pm clear $PKG` (MTR 1.3), lalu buka aplikasi.
+  Pengingat bawaan di Pengaturan masih 3 hari (bawaan instal baru).
+- **ID notifikasi** (MTR 1.2): `idLangganan × 10 + slot`. Setelah reset, id langganan dimulai
+  dari 1 sesuai urutan tambah:
+
+| id | Nama | Ditambah di | ID tagihan | ID trial |
+|---|---|---|---|---|
+| 1 | Spotify | AT-04 | 10 | — |
+| 2 | Netflix | AT-04 | 20 | — |
+| 3 | Xbox Game Pass | AT-04 | 30 | — |
+| 4 | Domain Web | AT-04 | 40 | — |
+| 5 | YouTube Premium | AT-07 | 50 | — |
+| 6 | Canva | AT-11 | 60 (setelah konversi) | 61, 62 |
+
+- **Total per langkah** (BR-01: tahunan = jumlah biaya tahunan; bulanan = tahunan ÷ 12,
+  dibulatkan). Dashboard menampilkan bulanan sebagai angka besar di bawah "Rata-rata per
+  bulan", dan tahunan sebagai "setara … per tahun".
+
+| Setelah | Perubahan | Tahunan | Bulanan |
+|---|---|---|---|
+| AT-01 | — | Rp0 | Rp0 |
+| AT-04 | Spotify 10.000 × 52 + Netflix 54.990 × 12 + Xbox 150.000 × 4 + Domain 1.200.000 | Rp2.979.880 | Rp248.323 |
+| AT-06 | Netflix 54.990 → 65.000 (659.880 → 780.000) | Rp3.100.000 | Rp258.333 |
+| AT-07a | + YouTube 59.000 × 12 = 708.000 | Rp3.808.000 | Rp317.333 |
+| AT-07b | − Domain 1.200.000 | Rp2.608.000 | Rp217.333 |
+| AT-09 | Netflix bulanan → mingguan (780.000 → 65.000 × 52 = 3.380.000) | Rp5.208.000 | Rp434.000 |
+| AT-11 | + trial Canva (TRIAL tidak dihitung) | Rp5.208.000 | Rp434.000 |
+| AT-13 | Canva dikonversi: + 95.000 × 12 = 1.140.000 | Rp6.348.000 | Rp529.000 |
+
+Kolom **iOS** untuk semua AT: — (logika lintas platform; tampilan iOS sudah diuji di 6.5 dan
+7.1).
+
+| ID | AC | Langkah | Hasil yang diharapkan | iOS | Android |
+|---|---|---|---|---|---|
+| AT-01 | US-07 AC4 | Setelah reset, buka aplikasi di tab Dashboard. | "Rata-rata per bulan" **Rp0**, "setara **Rp0** per tahun". Di bawahnya "Belum ada langganan" dan tombol "Tambah langganan". Tidak ada pesan error, banner, atau dialog izin. | — | ✅ |
+| AT-02 | US-02 AC1 | Tab Langganan › tombol tambah. Tanpa mengisi apa pun, tekan **Simpan**. | Muncul "Nama wajib diisi", "Biaya wajib diisi", "Tanggal wajib dipilih". Siklus tetap "Bulanan" tanpa pesan (punya bawaan). Form tetap terbuka. Tidak ada dialog izin. | — | ✅ |
+| AT-03 | US-02 AC3 | Masih di form: isi Nama "Uji", pilih tanggal 20 Nov 2026. (a) Biaya `0`, Simpan. (b) Biaya `100000001`, Simpan. (c) Kosongkan biaya, coba ketik huruf `abc`, Simpan. Lalu tekan kembali tanpa menyimpan. | (a) "Minimal Rp1". (b) Kolom tampil `100.000.001`, pesan "Maksimal Rp100.000.000". (c) Huruf tidak masuk ke kolom; pesan "Biaya wajib diisi". Setelah kembali, daftar tetap "Belum ada langganan aktif". | — | ✅ |
+| AT-04 | US-02 AC2, AC4, AC5 | Tambah 4 langganan (pengingat dibiarkan "3 hari sebelum"): **Spotify**, Rp10.000, Mingguan, tagihan 25 Nov 2026, kategori Musik. **Netflix**, Rp54.990, Bulanan, 30 Nov 2026, Tanpa Kategori. **Xbox Game Pass**, Rp150.000, Triwulanan, 15 Des 2026, Hiburan. **Domain Web**, Rp1.200.000, Tahunan, 10 Jan 2027, Produktivitas. Saat Simpan pertama memunculkan dialog izin, pilih **Allow**. | Dialog izin hanya muncul sekali (Spotify). Setiap form tertutup dan kartunya muncul di daftar tanpa chip status (ACTIVE): "Rp10.000 / minggu" · "5 hari lagi · 25 Nov 2026"; "Rp54.990 / bulan" · "10 hari lagi · 30 Nov 2026"; "Rp150.000 / 3 bulan" · "25 hari lagi · 15 Des 2026"; "Rp1.200.000 / tahun" · "51 hari lagi · 10 Jan 2027". Detail: status Aktif; Kategori Musik / Tanpa Kategori / Hiburan / Produktivitas. Semua nominal memakai "Rp" dan titik ribuan. "Lihat notifikasi terjadwal": ID 10, 20, 30, 40. | — | ✅ |
+| AT-05 | US-07 AC1, AC2 | Buka tab Dashboard. | **Rp248.323**, "setara **Rp2.979.880** per tahun" (patokan: `cost_calculator_test` › "empat siklus sekaligus (patokan AT-05)"). "Langganan aktif" 4. | — | ✅ |
+| AT-06 | US-05 AC1, US-07 AC3 | Langganan › Netflix › Ubah › biaya `65.000` › Simpan. Kembali ke daftar, lalu buka Dashboard. Jangan tutup aplikasi. | Detail dan daftar: "Rp65.000 / bulan". Dashboard: **Rp258.333**, "setara **Rp3.100.000** per tahun". | — | ✅ |
+| AT-07 | US-07 AC3, US-05 AC2 | (a) Tambah **YouTube Premium**, Rp59.000, Bulanan, 15 Des 2026, Tanpa Kategori, pengingat 3 hari › Simpan › Dashboard. (b) Langganan › Domain Web › Hapus › konfirmasi "Hapus" › Dashboard. | (a) **Rp317.333**, "setara **Rp3.808.000** per tahun"; "Langganan aktif" 5. (b) Domain Web hilang dari daftar; **Rp217.333**, "setara **Rp2.608.000** per tahun"; ID 40 hilang dari daftar terjadwal. | — | ✅ |
+| AT-08 | US-05 AC3 | Langganan › Xbox Game Pass › Hapus › dialog "Hapus langganan?" › **Batal**. Kembali ke daftar, lalu Dashboard. | Tetap di detail Xbox; Xbox masih di daftar. Total tetap **Rp217.333** / **Rp2.608.000**. ID 30 masih ada di daftar terjadwal; Android: alarm Xbox masih ada di `dumpsys` pada 12 Des 2026 09.00. | — | ✅ |
+| AT-09 | US-05 AC4, US-04 AC4 | Catat entri ID 20 (Netflix). (a) Netflix › Ubah › tanggal tagihan **5 Des 2026** › Simpan, lalu cek jadwal. (b) Netflix › Ubah › Siklus **Mingguan**. Tanggal dikosongkan dan diminta pilih ulang; pilih **26 Nov 2026** › Simpan, lalu cek jadwal dan Dashboard. | (a) Tetap satu entri ID 20: "Tagihan Netflix 3 hari lagi", isi "Rp65.000 akan ditagih pada 5 Des 2026."; Android: satu alarm Netflix pada 2 Des 2026 09.00 (alarm 27 Nov hilang). (b) Tetap satu entri ID 20, isi "…pada 26 Nov 2026."; Android: satu alarm pada 23 Nov 2026 09.00. Daftar: "Rp65.000 / minggu". Dashboard: **Rp434.000**, "setara **Rp5.208.000** per tahun". | — | ✅ |
+| AT-10 | US-04 AC2 | YouTube Premium › Ubah › Pengingat **7 hari sebelum** › Simpan. Cek jadwal. | Tetap satu entri ID 50 dengan judul "Tagihan YouTube Premium 7 hari lagi" dan isi "Rp59.000 akan ditagih pada 15 Des 2026."; Android: alarm pada 8 Des 2026 09.00 (bukan 12 Des). | — | ✅ |
+| AT-11 | US-12 AC1 | Tambah › nyalakan **Free trial** › Nama **Canva**, Harga setelah trial Rp95.000, Siklus Bulanan, Trial mulai 20 Nov 2026 (bawaan), Trial berakhir **25 Nov 2026** › Simpan. Lihat daftar, detail, lalu Dashboard. | Daftar: chip "Trial", "Rp95.000 / bulan setelah trial", "**5 hari lagi** · trial berakhir 25 Nov 2026". Detail: status Trial, "Trial berakhir" **5 hari lagi** · 25 Nov 2026. Dashboard: "Trial terdekat" Canva; total tetap **Rp434.000** / **Rp5.208.000**. Jadwal: ID 61 "Trial Canva berakhir 2 hari lagi" (23 Nov) dan ID 62 "Trial Canva berakhir hari ini" (25 Nov). | — | ✅ |
+| AT-12 | US-12 AC5 | Tambah › nyalakan Free trial. Buka date picker **Trial mulai**, coba pilih 21 Nov 2026. Tutup. Buka **Trial berakhir**, coba pilih 19 Nov 2026. Tutup form tanpa menyimpan. | Trial mulai: tanggal setelah 20 Nov 2026 tidak bisa dipilih. Trial berakhir: tanggal sebelum 20 Nov 2026 tidak bisa dipilih. Jadi tanggal berakhir tidak bisa sebelum tanggal mulai di mode tambah; pesan validasi hanya terbukti lewat test (bagian 1). Daftar tidak bertambah. | — | ✅ |
+| AT-13 | US-12 AC3, US-07 AC3 | Tutup aplikasi dari recents. Atur tanggal emulator ke **26 Nov 2026** (H+6, MTR 1.4), jam berapa pun. Buka aplikasi, tunggu Dashboard tampil. Cek daftar, detail Canva, dan jadwal. Setelah selesai, nyalakan lagi "Set time automatically". | Canva tanpa chip Trial: "Rp95.000 / bulan" · "29 hari lagi · 25 Des 2026"; detail status Aktif. Dashboard: **Rp529.000**, "setara **Rp6.348.000** per tahun"; "Tidak ada free trial yang berjalan.". Jadwal: ID 61 dan 62 hilang, ID 60 "Tagihan Canva 3 hari lagi" isi "Rp95.000 akan ditagih pada 25 Des 2026." (Android: 22 Des 2026 09.00). Ikut berubah (BR-03): Spotify maju ke "6 hari lagi · 2 Des 2026" dengan ID 10 pada 29 Nov; Netflix "Hari ini · 26 Nov 2026" tanpa entri ID 20 (23 Nov sudah lewat). Notifikasi yang jadwalnya terlewati karena jam dimajukan boleh muncul; itu bukan kegagalan. | — | ✅ |
+| AT-14 | US-04 AC1, US-12 AC2 | **Opsional** (= MTR OPS-5), putaran terpisah. Atur jam emulator ke 08.55 hari ini (H). Tambah langganan ACTIVE Bulanan ditagih H+3 dengan pengingat 3 hari. Tutup aplikasi dari recents, tunggu. | Notifikasi "Tagihan <nama> 3 hari lagi" berisi nominal tampil antara 09.00 dan sekitar 10.00 (inexact, `window=+1h`). Kalau tidak sempat, status AC tetap ◐ dan ditunda ke 7.4 (c). | — | Tidak dijalankan (opsional) |
+
+Setelah AT-13, data yang sudah dikonversi tidak kembali menjadi trial walaupun jam emulator
+dikembalikan. Reset (`pm clear`) sebelum uji lain.
+
+## 3. Ringkasan hasil
+
+| Putaran | Platform | Tanggal | Hasil |
+|---|---|---|---|
+| AT-01 – AT-13 | Android (emulator API 36) | 20 Nov 2026 | ✅ 13/13, semua angka total sesuai |
+| AT-14 (opsional) | Android (emulator API 36) | — | Tidak dijalankan |
+
+**Status akhir matriks:** ✅ 20 · ◐ 3 · ✗ 0 (dari 23 AC). Tiga AC yang masih ◐ menunggu
+uji perangkat asli: US-04 AC1 dan US-12 AC2 (7.4 (c)), dan tombol "Buka pengaturan" iOS di
+US-04 AC5 (7.4 (b)).
+
+**Alarm `dumpsys`** (semua pukul 09.00, sesuai hasil yang diharapkan):
+
+- Setelah AT-10: 22 Nov (Spotify, ID 10), 23 Nov (Netflix, ID 20), 8 Des (YouTube Premium,
+  ID 50), 12 Des (Xbox Game Pass, ID 30).
+- Setelah AT-13 (tanggal emulator 26 Nov 2026): 29 Nov (Spotify setelah roll-forward), 8 Des,
+  12 Des, 22 Des (Canva setelah konversi, ID 60). Alarm Netflix dan trial Canva tidak ada lagi.
+
+**Temuan:** tidak ada. Semua AT lulus sesuai dokumen, tanpa perubahan kode.
+
+**Tindak lanjut di luar 7.3:**
+
+- US-04 AC1 dan US-12 AC2: notifikasi sungguhan pukul 09.00 → tugas 7.4 (c).
+- US-04 AC5, tombol "Buka pengaturan" di iOS → tugas 7.4 (b).
+- US-07 AC3, pembatalan langganan ACTIVE → R2.3 (US-06).

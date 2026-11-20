@@ -113,6 +113,25 @@ void main() {
       expect(result.monthlyIdr, 86667);
     });
 
+    test('empat siklus sekaligus (patokan AT-05)', () {
+      // US-07 AC1, BR-01. Data AT-04 di docs/acceptance_test_mvp.md:
+      // Rp10.000 mingguan × 52    =   Rp520.000
+      // Rp54.990 bulanan × 12     =   Rp659.880
+      // Rp150.000 triwulanan × 4  =   Rp600.000
+      // Rp1.200.000 tahunan × 1   = Rp1.200.000
+      // Total tahunan Rp2.979.880; bulanan 2.979.880 ÷ 12 = 248.323,33
+      // → Rp248.323.
+      final result = CostCalculator.totals([
+        _sub(10000, BillingPeriod.weekly),
+        _sub(54990, BillingPeriod.monthly),
+        _sub(150000, BillingPeriod.quarterly),
+        _sub(1200000, BillingPeriod.yearly),
+      ]);
+
+      expect(result.annualIdr, 2979880);
+      expect(result.monthlyIdr, 248323);
+    });
+
     test('hanya langganan ACTIVE yang dijumlahkan', () {
       // BR-02: TRIAL, PAUSED, CANCELLED, EXPIRED tidak dihitung.
       final result = CostCalculator.totals([
