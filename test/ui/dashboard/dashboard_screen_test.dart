@@ -280,7 +280,7 @@ void main() {
       expect(
         find.text(
           'Bila halaman notifikasi tidak langsung terbuka, cari '
-          'Subscription Tracker di pengaturan notifikasi HP.',
+          'SubsTrack di pengaturan notifikasi HP.',
         ),
         findsOneWidget,
       );
@@ -332,7 +332,7 @@ void main() {
 
       expect(
         find.text(
-          'Pengaturan tidak bisa dibuka. Cari Subscription Tracker di '
+          'Pengaturan tidak bisa dibuka. Cari SubsTrack di '
           'pengaturan notifikasi HP.',
         ),
         findsOneWidget,

@@ -8,7 +8,7 @@
          Play Store membatasinya untuk aplikasi jam alarm dan kalender. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application
-        android:label="subscription_tracker"
+        android:label="SubsTrack"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

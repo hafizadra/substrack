@@ -17,6 +17,39 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-20 — Tugas 7.2: nama, ikon, dan splash aplikasi
+- Yang dibuat/diubah:
+  - Nama tampil "SubsTrack": `AndroidManifest.xml` (`android:label`), `ios/Runner/Info.plist`
+    (`CFBundleDisplayName`, `CFBundleName`), `lib/app.dart` (`title`, tampil di recent apps
+    Android), petunjuk banner dan snackbar `reminder_permission_banner.dart` beserta
+    `dashboard_screen_test.dart`, `README.md`, nama aplikasi di
+    `docs/manual_test_reminders.md`. Aturan nama ditambahkan di `AGENTS.md`.
+  - dev_dependencies baru (disetujui): `flutter_launcher_icons ^0.14.4`,
+    `flutter_native_splash ^2.4.8`. Konfigurasi di `flutter_launcher_icons.yaml` dan
+    `flutter_native_splash.yaml`; sumber gambar di `assets/icon/` (png + svg).
+  - File hasil generate: ikon Android (mipmap, ikon adaptif `mipmap-anydpi-v26` dengan latar
+    gambar), ikon iOS (`AppIcon.appiconset`), splash Android (launch_background, styles
+    `values*`, `values-v31`, `values-night-v31`, `drawable-*`) dan iOS (`LaunchImage`,
+    `LaunchBackground`, `LaunchScreen.storyboard`).
+- Keputusan penting dan alasannya:
+  - Splash #5C34E5 juga di mode gelap (ditulis eksplisit lewat `color_dark`): logo putih dan
+    oranye terbaca di kedua mode, dan warna merek tetap sama.
+  - `adaptive_icon_foreground_inset: 0`: logo di `app_icon_foreground.png` sudah berada di area
+    aman (jari-jari 276 dari 313 px), dan inset bawaan 16% akan mengecilkannya lagi.
+  - Perubahan generator yang dibuang: `flutter_launcher_icons` menulis
+    `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon` di
+    `project.pbxproj` (seharusnya YES/NO), dan `flutter_native_splash` menulis ulang
+    indentasi seluruh `Info.plist` hanya untuk menambah `UIStatusBarHidden = false` (nilai
+    bawaan). Keduanya dikembalikan. **Setelah menjalankan ulang generator, cek dan buang lagi
+    perubahan itu.**
+  - Nama database Drift, applicationId, dan bundle ID tidak diubah supaya data lama tetap ada.
+  - `pubspec.lock`: paket transitif `cli_util` turun dari 0.6.0 ke 0.4.2 karena
+    `flutter_launcher_icons` membutuhkan 0.4.x. Hanya alat dev, tidak masuk aplikasi.
+- Uji manual (20 Nov 2026, iOS Simulator dan emulator Android API 36): lulus. Ikon, splash
+  (termasuk mode gelap), nama SubsTrack di launcher, Settings, dan recent apps, serta petunjuk
+  banner cocok dengan nama di pengaturan HP. `dart run build_runner build` tetap normal
+  setelah `cli_util` 0.4.2.
+
 ### 2026-11-19 — Tugas 6.6: tindak lanjut temuan uji 6.5
 - Yang dibuat/diubah:
   - (a) Penyelidikan 6.4a-3 iOS, tanpa perubahan kode. Hasilnya di

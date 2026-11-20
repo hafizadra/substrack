@@ -51,7 +51,7 @@ class ReminderPermissionBanner extends ConsumerWidget {
                       // dideteksi (6.6 (a)), jadi petunjuk selalu tampil.
                       Text(
                         'Bila halaman notifikasi tidak langsung terbuka, cari '
-                        'Subscription Tracker di pengaturan notifikasi HP.',
+                        'SubsTrack di pengaturan notifikasi HP.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onErrorContainer,
                         ),
@@ -85,7 +85,7 @@ class ReminderPermissionBanner extends ConsumerWidget {
     final message = switch (result) {
       EnableRemindersResult.granted => 'Pengingat aktif.',
       EnableRemindersResult.settingsUnavailable =>
-        'Pengaturan tidak bisa dibuka. Cari Subscription Tracker di '
+        'Pengaturan tidak bisa dibuka. Cari SubsTrack di '
             'pengaturan notifikasi HP.',
       EnableRemindersResult.failed =>
         'Gagal meminta izin notifikasi. Coba lagi.',

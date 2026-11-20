@@ -10,7 +10,7 @@ seterusnya) dipertahankan; skenario tambahan diberi nomor lanjutan pada tugas ya
   terjadwal" di tab Pengaturan hanya ada di build debug.
 - **Build debug di iOS 14+:** aplikasi tidak bisa dibuka dari ikonnya (juga tidak dari
   notifikasi setelah aplikasi ditutup). "Buka lagi" di iOS selalu lewat `flutter run`. Untuk
-  kembali dari Settings ke aplikasi, pakai tautan "◀ Subscription Tracker" di pojok kiri atas
+  kembali dari Settings ke aplikasi, pakai tautan "◀ SubsTrack" di pojok kiri atas
   atau app switcher, bukan ikon aplikasi.
 - **Mengisi hasil:** ✅ lulus · ❌ gagal (tulis apa yang terlihat) · — tidak berlaku di
   platform itu. Temuan dicatat di [bagian 4](#4-ringkasan-hasil).
@@ -25,7 +25,7 @@ seterusnya) dipertahankan; skenario tambahan diberi nomor lanjutan pada tugas ya
 | | Android | iOS |
 |---|---|---|
 | ID | `com.hafizadra.subscription_tracker` | `com.hafizadra.subscriptionTracker` |
-| Nama di pengaturan HP | subscription_tracker | Subscription Tracker |
+| Nama di pengaturan HP | SubsTrack | SubsTrack |
 | Kanal notifikasi | "Pengingat tagihan" | — |
 
 Perintah adb di dokumen ini memakai variabel berikut. Jalankan sekali di setiap terminal baru:
@@ -87,7 +87,7 @@ adb shell appops get $PKG SCHEDULE_EXACT_ALARM
 | Tujuan | Android | iOS |
 |---|---|---|
 | Instal baru: data, penanda izin (`notification_permission_requested`), pengaturan, dan izin terhapus | `adb shell pm clear $PKG` (tanpa instal ulang; aplikasi ikut ditutup). Atau `adb uninstall $PKG` lalu `flutter run`. | Tekan lama ikon → Remove App → Delete App, atau `xcrun simctl uninstall booted com.hafizadra.subscriptionTracker`. Lalu `flutter run`. |
-| Hanya mematikan izin notifikasi (data dan penanda tetap) | Pengaturan HP › Apps › subscription_tracker › Notifications → matikan. Atau `adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS` (aplikasi ikut ditutup). | Settings › Notifications › Subscription Tracker › matikan Allow Notifications. |
+| Hanya mematikan izin notifikasi (data dan penanda tetap) | Pengaturan HP › Apps › SubsTrack › Notifications → matikan. Atau `adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS` (aplikasi ikut ditutup). | Settings › Notifications › SubsTrack › matikan Allow Notifications. |
 | Mengembalikan izin ke "belum pernah ditanya" tanpa menghapus data | `adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS` lalu `adb shell pm clear-permission-flags $PKG android.permission.POST_NOTIFICATIONS user-set user-fixed`. Penanda aplikasi tetap ada, jadi dialog **tetap** tidak muncul (BR-07). | Tidak ada. `xcrun simctl privacy` tidak punya layanan notifikasi, jadi satu-satunya cara adalah hapus aplikasi. |
 
 Karena penanda izin disimpan aplikasi, skenario yang butuh "dialog belum pernah dijawab" selalu
@@ -208,7 +208,7 @@ sampai 1 jam; tunggu sampai 1 jam sebelum menandai gagal.
 | 6.1-2 | Lanjut | Kirim notifikasi uji, lalu kembali ke layar beranda HP. | Notifikasi tampil. | — | ✅ | ✅ |
 | 6.1-3 | Lanjut | Kirim notifikasi uji, lalu tutup aplikasi dari app switcher/recents (bukan force-stop). | Notifikasi tampil walaupun aplikasi ditutup. | NFR-03 | ✅ | ✅ |
 | 6.1-4 | Lanjut | Ketuk notifikasi yang tampil. iOS: ketuk saat aplikasi masih di latar belakang (seperti 6.1-2), karena build debug yang sudah ditutup tidak bisa dibuka dari notifikasi. | Aplikasi terbuka tanpa crash. | — | ✅ Diuji dengan mengetuk notifikasi saat aplikasi di latar belakang, bukan setelah ditutup. | ✅ |
-| 6.1-5 | Lanjut | **Hanya Android.** Lihat ikon notifikasi di status bar dan laci notifikasi. Buka Pengaturan HP › Apps › subscription_tracker › Notifications. | Ikon terlihat jelas (bukan kotak putih polos). Ada kanal "Pengingat tagihan". | — | — | ✅ |
+| 6.1-5 | Lanjut | **Hanya Android.** Lihat ikon notifikasi di status bar dan laci notifikasi. Buka Pengaturan HP › Apps › SubsTrack › Notifications. | Ikon terlihat jelas (bukan kotak putih polos). Ada kanal "Pengingat tagihan". | — | — | ✅ |
 | 6.1-6 | Lanjut | **Hanya Android.** `adb shell appops get $PKG SCHEDULE_EXACT_ALARM` dan lihat `window` alarm Netflix di `dumpsys alarm`. | Izin exact tidak diberikan (`default`/`ignore`), dan `window` lebih dari 0 (inexact). Ini sesuai keputusan 6.1, bukan bug. | BR-07 | — | ✅ appops: `Default mode: default`. |
 
 ### 3.6 Izin ditolak dan banner (6.2b skenario B + 6.4a)
@@ -222,9 +222,9 @@ Putaran 3. **Reset ke-1** (1.3 baris pertama). Langkah 6.4a-2 sekaligus menjadi 
 | 6.4a-2 = 6.2b-B1 | Instal baru; izin belum ditanya | Tambah trial (pakai D3, Canva), Simpan. Pilih **Don't Allow**. | Form tertutup, Canva tetap tersimpan. Beranda menampilkan banner "Pengingat tidak aktif" paling atas, tanpa tombol tutup. iOS: daftar terjadwal kosong. Android: catat apa yang terlihat di daftar dan `dumpsys alarm` (Android bisa tetap menyimpan alarm walau izin mati; notifikasinya saja yang tidak tampil). | BR-07, US-04 AC5 | ✅ Daftar terjadwal kosong setelah izin ditolak (berbeda dengan Android yang tetap menyimpan alarm). | ✅ Daftar terjadwal berisi ID 11 dan 12; `dumpsys` berisi 2 alarm (Android tetap menyimpan alarm walau izin mati, berbeda dengan iOS). |
 | 6.2b-B2 | Lanjut; izin ditolak | Tambah D1 (Netflix, 3 hari), Simpan. Lalu ubah Netflix (misalnya biaya), Simpan. | Dialog **tidak** muncul di kedua simpan, termasuk di Android 13+ yang sebenarnya bisa menampilkan dialog lagi. Data tersimpan. | BR-07 | ✅ | ✅ |
 | 6.2b-B3 | Lanjut | Pengaturan › "Kirim notifikasi uji". | Tidak ada dialog. Snackbar "Izin notifikasi ditolak. Aktifkan di Pengaturan HP." | BR-07 | ✅ | ✅ |
-| 6.4a-3 | Lanjut | Beranda › banner › "Buka pengaturan". | Pengaturan HP terbuka di halaman notifikasi aplikasi (iOS: Settings › Subscription Tracker; Android: halaman Notifications aplikasi; halaman info aplikasi hanya cadangan bila halaman notifikasi tidak bisa dibuka). Dialog izin tidak muncul. | BR-07 | ❌ Halaman yang terbuka tidak konsisten: kadang halaman Notifications aplikasi, kadang halaman utama Settings. Lihat bagian 4. | ✅ Membuka halaman Notifications aplikasi (bukan App info). |
-| 6.4a-4 = 6.2b-B4 | Lanjut (di pengaturan HP) | Nyalakan izin notifikasi, kembali ke aplikasi (tanpa menutupnya; iOS: lewat "◀ Subscription Tracker" atau app switcher). Cek daftar terjadwal. Lalu Pengaturan › "Kirim notifikasi uji". | Banner hilang sendiri. Daftar terjadwal terisi (Canva slot 1 dan 2, Netflix slot 0) tanpa simpan ulang dan tanpa entri ganda. Notifikasi uji berhasil (snackbar "dijadwalkan", notifikasi tampil) tanpa dialog. | BR-07, BR-11 | ✅ | ✅ 3 alarm setelah izin dinyalakan. |
-| 6.4a-5 | Lanjut; izin menyala | Matikan lagi izin di pengaturan HP, kembali ke aplikasi (iOS: lewat "◀ Subscription Tracker" atau app switcher). Android: matikan lewat halaman Notifications (cara `pm revoke` menutup aplikasi). | Banner "Pengingat tidak aktif" muncul lagi. | BR-07, US-04 AC5 | ✅ | ✅ |
+| 6.4a-3 | Lanjut | Beranda › banner › "Buka pengaturan". | Pengaturan HP terbuka di halaman notifikasi aplikasi (iOS: Settings › SubsTrack; Android: halaman Notifications aplikasi; halaman info aplikasi hanya cadangan bila halaman notifikasi tidak bisa dibuka). Dialog izin tidak muncul. | BR-07 | ❌ Halaman yang terbuka tidak konsisten: kadang halaman Notifications aplikasi, kadang halaman utama Settings. Lihat bagian 4. | ✅ Membuka halaman Notifications aplikasi (bukan App info). |
+| 6.4a-4 = 6.2b-B4 | Lanjut (di pengaturan HP) | Nyalakan izin notifikasi, kembali ke aplikasi (tanpa menutupnya; iOS: lewat "◀ SubsTrack" atau app switcher). Cek daftar terjadwal. Lalu Pengaturan › "Kirim notifikasi uji". | Banner hilang sendiri. Daftar terjadwal terisi (Canva slot 1 dan 2, Netflix slot 0) tanpa simpan ulang dan tanpa entri ganda. Notifikasi uji berhasil (snackbar "dijadwalkan", notifikasi tampil) tanpa dialog. | BR-07, BR-11 | ✅ | ✅ 3 alarm setelah izin dinyalakan. |
+| 6.4a-5 | Lanjut; izin menyala | Matikan lagi izin di pengaturan HP, kembali ke aplikasi (iOS: lewat "◀ SubsTrack" atau app switcher). Android: matikan lewat halaman Notifications (cara `pm revoke` menutup aplikasi). | Banner "Pengingat tidak aktif" muncul lagi. | BR-07, US-04 AC5 | ✅ | ✅ |
 | 6.4a-6 | Lanjut; izin ditolak | Hapus Canva dan ubah Netflix menjadi pengingat Mati (atau hapus juga), sehingga hanya tersisa langganan dengan pengingat Mati. | Banner hilang walaupun izin tetap mati. | BR-07, US-04 AC5 | ✅ | ✅ |
 
 ### 3.7 Tombol debug lebih dulu (6.2b skenario C)
@@ -243,7 +243,7 @@ aplikasi baru muncul di Settings iOS setelah pernah meminta izin.
 
 | ID | Kondisi awal | Langkah | Hasil yang diharapkan | BR | iOS | Android |
 |---|---|---|---|---|---|---|
-| 6.2b-D1 | Instal baru; izin belum ditanya | Buka aplikasi. Sebelum menyimpan apa pun, buka Pengaturan HP › Apps › subscription_tracker › Notifications, nyalakan, kembali ke aplikasi. | Aplikasi tetap normal; tidak ada banner. | BR-07 | — | ✅ |
+| 6.2b-D1 | Instal baru; izin belum ditanya | Buka aplikasi. Sebelum menyimpan apa pun, buka Pengaturan HP › Apps › SubsTrack › Notifications, nyalakan, kembali ke aplikasi. | Aplikasi tetap normal; tidak ada banner. | BR-07 | — | ✅ |
 | 6.2b-D2 | Lanjut; izin menyala, penanda belum ada | Tambah D1 (Netflix, 3 hari), Simpan. | Dialog **tidak** muncul karena izin sudah diberikan. Entri Netflix langsung terjadwal. | BR-07 | — | ✅ |
 
 ### 3.9 Opsional
@@ -303,7 +303,7 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
   sudah menampilkan `origWhen` dalam format tanggal, jadi `date -r` tidak perlu.
 - **Di luar fitur pengingat, Android:** nama aplikasi masih "subscription_tracker" dan ikon
   aplikasi masih logo Flutter bawaan. Dicatat untuk dirapikan sebelum rilis. Tindak lanjut:
-  tugas 7.2.
+  tugas 7.2 (selesai: nama "SubsTrack", ikon baru).
 - **6.4a-3, iOS Simulator: ❌.** Tombol "Buka pengaturan" di banner tidak selalu membuka
   halaman yang sama. Pengamatan apa adanya:
   - 17 Nov 2026 (uji 6.4a): membuka halaman Notifications aplikasi.
@@ -366,7 +366,7 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
   - **Cara memastikan:** (1) saat mengetuk tombol, pantau log Settings dengan
     `xcrun simctl spawn booted log stream --level debug --predicate 'process == "Preferences"'`;
     (2) setelah instal ulang dan izin ditolak, buka Settings › Apps secara manual dan cek
-    apakah Subscription Tracker dan halaman Notifications-nya sudah ada, lalu ketuk tombol;
+    apakah SubsTrack dan halaman Notifications-nya sudah ada, lalu ketuk tombol;
     (3) instal ulang, tunggu sekitar 5 menit, lalu ketuk; (4) bandingkan dengan simulator
     iOS 18.6; (5) ulangi di iPhone sungguhan.
   - **Status:** belum diverifikasi di iPhone sungguhan; dicek saat uji perangkat asli di fase 7
@@ -389,7 +389,7 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
     (Pengaturan › "Kirim notifikasi uji") dan daftar terjadwal, bukan sakelar di Settings.
 - **Build debug di iOS 14+:** aplikasi Flutter mode debug tidak bisa dibuka dari ikonnya, jadi
   "buka lagi" di iOS harus lewat `flutter run`, dan kembali dari Settings harus lewat tautan
-  "◀ Subscription Tracker" atau app switcher. Ini keterbatasan build debug, bukan bug aplikasi.
+  "◀ SubsTrack" atau app switcher. Ini keterbatasan build debug, bukan bug aplikasi.
   Langkah iOS di bagian awal, 6.4b-7, 6.3-1, 6.1-4, 6.4a-4, dan 6.4a-5 sudah diperbarui.
 
 Ringkasan ini sudah disalin ke `docs/progress.md` dan 6.5 sudah dicentang di `docs/roadmap.md`.

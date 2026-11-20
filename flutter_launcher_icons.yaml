@@ -1,0 +1,14 @@
+# Konfigurasi ikon aplikasi (tugas 7.2).
+# Jalankan ulang setelah gambar di assets/icon/ berubah:
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  remove_alpha_ios: true
+  # Ikon adaptif Android 8+: lapisan latar berupa gambar gradasi, bukan satu warna.
+  adaptive_icon_background: "assets/icon/app_icon_background.png"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # Logo di app_icon_foreground.png sudah diposisikan di area aman (jari-jari 276 dari
+  # batas 313 px), jadi jangan dikecilkan lagi dengan inset bawaan 16%.
+  adaptive_icon_foreground_inset: 0

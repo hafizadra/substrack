@@ -65,7 +65,7 @@ class _SubscriptionTrackerAppState
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Subscription Tracker',
+      title: 'SubsTrack',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

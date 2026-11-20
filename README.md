@@ -1,4 +1,4 @@
-# subscription_tracker
+# SubsTrack
 
 A new Flutter project.
 

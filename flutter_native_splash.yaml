@@ -1,0 +1,15 @@
+# Konfigurasi splash native (tugas 7.2).
+# Jalankan ulang setelah gambar atau warna berubah:
+#   dart run flutter_native_splash:create
+flutter_native_splash:
+  # #5C34E5 = rata-rata gradasi ikon. Mode gelap sengaja memakai warna yang sama.
+  color: "#5C34E5"
+  color_dark: "#5C34E5"
+  image: "assets/icon/splash_logo.png"
+  image_dark: "assets/icon/splash_logo.png"
+
+  android_12:
+    color: "#5C34E5"
+    color_dark: "#5C34E5"
+    image: "assets/icon/splash_logo.png"
+    image_dark: "assets/icon/splash_logo.png"

@@ -8,6 +8,10 @@ Aplikasi mobile (Android dan iOS) untuk mencatat langganan berbayar dan free tri
 mengirim pengingat sebelum tagihan, dan menghitung total pengeluaran.
 Tugas perorangan mata kuliah Mobile App Development, Informatika Universitas Ciputra.
 
+- Nama aplikasi yang tampil ke pengguna adalah **"SubsTrack"**. Semua teks antarmuka,
+  notifikasi, dan petunjuk memakai nama itu. "Subscription Tracker" hanya nama project kuliah
+  (judul dokumen), bukan nama aplikasi.
+
 - Kebutuhan dan aturan bisnis: `docs/requirements.md` (sumber kebenaran perilaku aplikasi)
 - Arsitektur, skema data, package: `docs/architecture.md`
 - Urutan tugas: `docs/roadmap.md`
