@@ -106,7 +106,26 @@ aplikasi berjalan, dan perubahan sudah di-commit.
     bukan sakelar (lihat `docs/manual_test_reminders.md` bagian 4)
   - [ ] (e) Opsional: HP Android sungguhan bila tersedia
 
+## Urutan setelah MVP
+
+1. Tahap 2 (B.1 → B.2 → B.3) dikerjakan langsung setelah 7.4.
+2. Setelah itu Rilis 2, dimulai dari R2.1.
+
+Alasan: fitur akun (US-01) adalah target pengumpulan final project dan pekerjaan terbesar,
+jadi didahulukan. R2.1 kecil, tidak mengubah database, dan bisa disisipkan kapan saja bila
+ada waktu luang di sela Tahap 2.
+
 ## Tahap 2 — Backend + login (repo terpisah `subscription-tracker-api`)
+
+Lingkungan backend: Spring Boot + MySQL hanya berjalan lokal di MacBook, tanpa hosting.
+Penilaian lewat presentasi. Konsekuensinya:
+
+- Alamat server diatur dari satu tempat di aplikasi: iOS Simulator `localhost`, emulator
+  Android `10.0.2.2`, iPhone asli memakai IP MacBook di jaringan yang sama.
+- HTTP tanpa HTTPS hanya diizinkan untuk alamat lokal saat pengembangan (pengecualian sempit
+  di konfigurasi Android dan iOS, bukan izin HTTP untuk semua alamat).
+- Aplikasi tetap berfungsi offline bila server mati: data lokal Drift tetap bisa dibaca dan
+  diubah, kegagalan jaringan ditampilkan sebagai pesan, bukan crash.
 
 - [ ] B.1 Spring Boot: skema MySQL, auth JWT, CRUD langganan, kategori, katalog
 - [ ] B.2 Flutter: layar login/register (US-01), flutter_secure_storage, Dio + interceptor
@@ -114,8 +133,9 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 ## Rilis 2 — Should
 
-- [ ] R2.1 US-08 tagihan 30 hari ke depan — dikerjakan pertama setelah MVP karena biayanya
-  rendah (kalkulator tanggal sudah ada) dan kartunya ditempatkan paling atas di dashboard
+- [ ] R2.1 US-08 tagihan 30 hari ke depan — tugas pertama Rilis 2, setelah Tahap 2 (lihat
+  "Urutan setelah MVP"). Biayanya rendah (kalkulator tanggal sudah ada) dan kartunya
+  ditempatkan paling atas di dashboard
 - [ ] R2.2 US-03 pemilih layanan dari katalog
 - [ ] R2.3 US-06 jeda/batalkan + filter Tidak Aktif (filter sudah dicicil di 5.2b)
   - [ ] Tombol "Aktifkan kembali" di detail langganan tidak aktif, lihat requirements.md bagian 6

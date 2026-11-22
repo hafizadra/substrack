@@ -17,6 +17,21 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-22 — Keputusan urutan setelah MVP dan lingkungan backend (docs)
+- Yang dibuat/diubah: `docs/roadmap.md` — bagian baru "Urutan setelah MVP" di bawah Fase 7,
+  catatan lingkungan backend di Tahap 2, catatan R2.1 disesuaikan (sebelumnya "dikerjakan
+  pertama setelah MVP", bertentangan dengan urutan bagian).
+- Keputusan penting dan alasannya:
+  - Setelah 7.4: Tahap 2 (B.1, B.2, B.3) lebih dulu, lalu Rilis 2 mulai dari R2.1. Fitur akun
+    (US-01) adalah target pengumpulan final project dan pekerjaan terbesar; R2.1 kecil, tidak
+    mengubah database, dan bisa disisipkan kapan saja.
+  - Backend (Spring Boot + MySQL) hanya berjalan lokal di MacBook, tanpa hosting; penilaian
+    lewat presentasi. Konsekuensi untuk Tahap 2: alamat server diatur dari satu tempat
+    (iOS Simulator `localhost`, emulator Android `10.0.2.2`, iPhone asli IP MacBook), HTTP
+    tanpa HTTPS hanya untuk alamat lokal saat pengembangan, dan aplikasi tetap berfungsi
+    offline bila server mati.
+- Catatan untuk sesi berikutnya: tugas berikutnya tetap 7.4.
+
 ### 2026-11-20 — Tugas 7.3: uji ulang acceptance criteria MVP
 - Yang dibuat/diubah:
   - `docs/acceptance_test_mvp.md` baru: matriks keterlacakan untuk 23 AC (US-02, 04, 05, 07, 12)
