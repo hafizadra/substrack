@@ -120,6 +120,10 @@ flutter test
 
 ## Reflection
 
-<!-- TODO: to be written by the author. -->
+Building SubsTrack taught me why MVVM matters beyond theory. Keeping widgets free of database calls meant I could test ViewModels and business rules on their own, and the app now has more than 750 automated tests. Because ViewModels only see repository interfaces, adding a backend in the next stage should not change any screen.
 
-_To be written._
+The hardest part was the reminder feature. Saving a subscription while all reminders were being rescheduled caused a race condition, which I fixed with a serial task queue. Notification permissions also behave differently on Android and iOS, so many cases had to be tested by hand on both platforms. Adapting the provider-based course material to Riverpod took extra effort, but the concepts map closely.
+
+A usability test with five participants showed that all of them struggled with the free-trial switch, so I moved it to the top of the form. Two participants found picking dates tedious, so I also added quick date chips.
+
+I developed the app with an AI coding assistant. Reviewing its plans and verifying every result myself taught me to read code critically instead of accepting it.
