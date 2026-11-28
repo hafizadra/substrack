@@ -16,7 +16,8 @@ Tugas perorangan mata kuliah Mobile App Development, Informatika Universitas Cip
 - Arsitektur, skema data, package: `docs/architecture.md`
 - Urutan tugas: `docs/roadmap.md`
 - Status terakhir dan keputusan: `docs/progress.md`
-- Dokumen asal (hanya rujukan, jangan diubah): `docs/source/`
+- Dokumen asal (hanya rujukan, jangan diubah): `docs/source/`. Folder ini diabaikan git dan
+  hanya ada di komputer lokal karena memuat data pribadi orang lain; jangan pernah meng-commit-nya.
 
 ## Tahap saat ini
 

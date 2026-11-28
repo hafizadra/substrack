@@ -2,7 +2,8 @@
 
 Sumber: proposal AFL 1 (`docs/source/AFL_1.pdf`). Aturan bisnis tambahan diadaptasi dari
 rancangan dan kasus uji proyek Software Engineering Team 5 (`docs/source/laporan_akhir_web.pdf`);
-hanya desain dan aturan yang dipakai, bukan kode atau teknologinya.
+hanya desain dan aturan yang dipakai, bukan kode atau teknologinya. Kedua PDF itu dokumen lokal
+dan tidak dipublikasikan di repo karena memuat data pribadi.
 
 ## 1. Tujuan
 
