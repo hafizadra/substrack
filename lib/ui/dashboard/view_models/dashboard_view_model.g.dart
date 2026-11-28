@@ -13,6 +13,9 @@ part of 'dashboard_view_model.dart';
 /// Sama seperti daftar langganan, `build` mengembalikan Stream dari
 /// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
 /// diubah, atau dihapus (US-07 AC3).
+///
+/// Setiap daftar baru juga membaca penanda "pernah menyimpan langganan" dari
+/// [SettingsService] untuk petunjuk Dashboard kosong (tugas 7.5b).
 
 @ProviderFor(DashboardViewModel)
 final dashboardViewModelProvider = DashboardViewModelProvider._();
@@ -22,6 +25,9 @@ final dashboardViewModelProvider = DashboardViewModelProvider._();
 /// Sama seperti daftar langganan, `build` mengembalikan Stream dari
 /// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
 /// diubah, atau dihapus (US-07 AC3).
+///
+/// Setiap daftar baru juga membaca penanda "pernah menyimpan langganan" dari
+/// [SettingsService] untuk petunjuk Dashboard kosong (tugas 7.5b).
 final class DashboardViewModelProvider
     extends $StreamNotifierProvider<DashboardViewModel, DashboardSummary> {
   /// ViewModel tab Dashboard (US-07).
@@ -29,6 +35,9 @@ final class DashboardViewModelProvider
   /// Sama seperti daftar langganan, `build` mengembalikan Stream dari
   /// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
   /// diubah, atau dihapus (US-07 AC3).
+  ///
+  /// Setiap daftar baru juga membaca penanda "pernah menyimpan langganan" dari
+  /// [SettingsService] untuk petunjuk Dashboard kosong (tugas 7.5b).
   DashboardViewModelProvider._()
     : super(
         from: null,
@@ -49,13 +58,16 @@ final class DashboardViewModelProvider
 }
 
 String _$dashboardViewModelHash() =>
-    r'13c22b765acbcd4450075f37da3f24b76477fbbd';
+    r'9187fd1b4703a06743be3f31a675623169c72979';
 
 /// ViewModel tab Dashboard (US-07).
 ///
 /// Sama seperti daftar langganan, `build` mengembalikan Stream dari
 /// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
 /// diubah, atau dihapus (US-07 AC3).
+///
+/// Setiap daftar baru juga membaca penanda "pernah menyimpan langganan" dari
+/// [SettingsService] untuk petunjuk Dashboard kosong (tugas 7.5b).
 
 abstract class _$DashboardViewModel extends $StreamNotifier<DashboardSummary> {
   Stream<DashboardSummary> build();

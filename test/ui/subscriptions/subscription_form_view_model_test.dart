@@ -529,6 +529,53 @@ void main() {
     });
   });
 
+  group('penanda langganan pertama (tugas 7.5b)', () {
+    late FakeSettingsService fakeSettings;
+
+    setUp(() {
+      container.dispose();
+      fakeSettings = FakeSettingsService();
+      settings = fakeSettings;
+      container = createContainer();
+    });
+
+    test('simpan baru yang berhasil mengisi penanda', () async {
+      await loaded();
+      viewModel().setNextPaymentDate(today);
+
+      expect(
+        await viewModel().save(name: 'Spotify', priceText: '54990'),
+        isTrue,
+      );
+      expect(fakeSettings.hasSaved, isTrue);
+    });
+
+    test('simpan yang gagal tidak mengisi penanda', () async {
+      repo.addError = StateError('database rusak');
+      await loaded();
+      viewModel().setNextPaymentDate(today);
+
+      expect(
+        await viewModel().save(name: 'Spotify', priceText: '54990'),
+        isFalse,
+      );
+      expect(fakeSettings.hasSaved, isFalse);
+    });
+
+    test('penanda gagal ditulis → simpan tetap berhasil', () async {
+      fakeSettings.markSavedError = StateError('prefs penuh');
+      await loaded();
+      viewModel().setNextPaymentDate(today);
+
+      final saved = await viewModel().save(name: 'Spotify', priceText: '54990');
+
+      expect(saved, isTrue);
+      expect(repo.added, hasLength(1));
+      expect(form().isSaving, isFalse);
+      expect(fakeSettings.hasSaved, isFalse);
+    });
+  });
+
   group('mode ubah (US-05 AC1)', () {
     // Langganan yang dulu trial (sudah dikonversi), supaya terlihat bahwa
     // field trial tidak ikut berubah.

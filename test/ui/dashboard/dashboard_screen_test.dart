@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
+import 'package:subscription_tracker/data/services/settings_service.dart';
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
@@ -12,9 +14,12 @@ import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_screen.dart';
 import 'package:subscription_tracker/ui/dashboard/widgets/reminder_permission_banner.dart';
+import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_form_screen.dart';
 
+import '../../fakes/fake_category_repository.dart';
 import '../../fakes/fake_notification_permission_service.dart';
 import '../../fakes/fake_notification_service.dart';
+import '../../fakes/fake_settings_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 import '../../helpers/test_providers.dart';
 
@@ -38,13 +43,19 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester, {
     Widget? app,
+    Map<String, Object> sharedPreferences = const {},
+    SettingsService? settings,
   }) => tester.pumpWidget(
     testProviderScope(
       notifications: notifications,
       permission: permission,
+      sharedPreferences: sharedPreferences,
       overrides: [
         subscriptionRepositoryProvider.overrideWithValue(repo),
+        categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
         todayProvider.overrideWithValue(DateTime.utc(2026, 11, 17)),
+        if (settings != null)
+          settingsServiceProvider.overrideWithValue(settings),
       ],
       // Matikan retry otomatis Riverpod agar error tidak meninggalkan timer.
       retry: (_, _) => null,
@@ -351,6 +362,135 @@ void main() {
       expect(notifications.openSettingsCalls, 0);
       expect(find.byType(SnackBar), findsNothing);
       expect(find.byType(ReminderPermissionBanner), findsOneWidget);
+    });
+  });
+
+  group('petunjuk langganan pertama (tugas 7.5b)', () {
+    const hint = 'Mulai dari sini: catat langganan pertamamu.';
+    const key = SettingsService.hasSavedSubscriptionKey;
+
+    /// Dashboard dengan rute form tambah asli, supaya penanda diisi lewat
+    /// alur simpan yang sebenarnya.
+    Future<void> pumpWithForm(WidgetTester tester) async {
+      // Layar tinggi supaya tombol Simpan terlihat tanpa scroll.
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
+          GoRoute(
+            path: AppRoutes.subscriptionNew,
+            builder: (_, _) => const SubscriptionFormScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await pumpScreen(tester, app: MaterialApp.router(routerConfig: router));
+    }
+
+    /// Dari Dashboard kosong: Tambah langganan → isi form → Simpan.
+    Future<void> saveFirstSubscription(WidgetTester tester) async {
+      await tester.tap(find.text('Tambah langganan'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama langganan'),
+        'Spotify',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Biaya per siklus'),
+        '54990',
+      );
+      await tester.tap(find.widgetWithText(ActionChip, '7 hari lagi'));
+      await tester.pump();
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+    }
+
+    /// Mengirim [subscriptions] lalu menunggu layar selesai berubah.
+    /// `pumpAndSettle`, bukan satu `pump`: ViewModel membaca penanda secara
+    /// asinkron (`asyncMap`), jadi ringkasan baru bisa tiba satu frame
+    /// kemudian. Aman karena tidak ada indikator loading setelah data tiba.
+    Future<void> emit(
+      WidgetTester tester,
+      List<Subscription> subscriptions,
+    ) async {
+      repo.emit(subscriptions);
+      await tester.pumpAndSettle();
+    }
+
+    Future<bool?> storedFlag() async =>
+        (await SharedPreferences.getInstance()).getBool(key);
+
+    testWidgets('belum pernah menyimpan → petunjuk di atas tombol', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      await emit(tester, []);
+
+      expect(find.text(hint), findsOneWidget);
+      final button = find.widgetWithText(FilledButton, 'Tambah langganan');
+      expect(
+        tester.getBottomLeft(find.text(hint)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(button).dy),
+      );
+      // Teks EmptyView kembali ke teks lama, tidak dobel dengan petunjuk.
+      expect(
+        find.text('Tambahkan langganan untuk melihat total pengeluaranmu.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hilang setelah langganan pertama tersimpan', (tester) async {
+      await pumpWithForm(tester);
+      await emit(tester, []);
+      expect(find.text(hint), findsOneWidget);
+
+      await saveFirstSubscription(tester);
+
+      expect(find.byType(SubscriptionFormScreen), findsNothing);
+      expect(await storedFlag(), isTrue);
+      await emit(tester, repo.added);
+      expect(find.text(hint), findsNothing);
+      expect(find.text('Langganan aktif'), findsOneWidget);
+    });
+
+    testWidgets('tetap hilang setelah semua langganan dihapus', (tester) async {
+      await pumpWithForm(tester);
+      await emit(tester, []);
+      await saveFirstSubscription(tester);
+      await emit(tester, repo.added);
+
+      // Langganan satu-satunya dihapus.
+      await emit(tester, []);
+
+      expect(find.text('Belum ada langganan'), findsOneWidget);
+      expect(find.text(hint), findsNothing);
+    });
+
+    testWidgets('penanda sudah ada sejak awal → petunjuk tidak tampil', (
+      tester,
+    ) async {
+      await pumpScreen(tester, sharedPreferences: {key: true});
+      await emit(tester, []);
+
+      expect(find.text('Belum ada langganan'), findsOneWidget);
+      expect(find.text(hint), findsNothing);
+    });
+
+    testWidgets('penanda gagal dibaca → ringkasan tampil tanpa petunjuk', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        settings: FakeSettingsService()
+          ..hasSavedReadError = StateError('prefs rusak'),
+      );
+      await emit(tester, []);
+
+      expect(find.byType(ErrorView), findsNothing);
+      expect(find.text('Rp0'), findsOneWidget);
+      expect(find.text('Belum ada langganan'), findsOneWidget);
+      expect(find.text(hint), findsNothing);
     });
   });
 }

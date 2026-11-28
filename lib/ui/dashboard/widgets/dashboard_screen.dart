@@ -41,7 +41,9 @@ class DashboardScreen extends ConsumerWidget {
               _SummarySection(summary: summary)
             else ...[
               const SizedBox(height: 8),
-              const _AddFirstSubscription(),
+              _AddFirstSubscription(
+                showHint: summary.showFirstSubscriptionHint,
+              ),
             ],
           ],
         ),
@@ -103,19 +105,34 @@ class _SummarySection extends StatelessWidget {
   }
 }
 
-/// Ajakan menambah langganan saat belum ada data sama sekali.
+/// Ajakan menambah langganan saat belum ada data sama sekali, dengan
+/// petunjuk satu kali bila pengguna belum pernah menyimpan langganan (tugas
+/// 7.5b).
 class _AddFirstSubscription extends StatelessWidget {
-  const _AddFirstSubscription();
+  const _AddFirstSubscription({required this.showHint});
+
+  final bool showHint;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       children: [
         const EmptyView(
           icon: Icons.receipt_long_outlined,
           title: 'Belum ada langganan',
-          message: 'Mulai dari sini: catat langganan pertamamu lewat tombol di bawah.',
+          message: 'Tambahkan langganan untuk melihat total pengeluaranmu.',
         ),
+        if (showHint) ...[
+          Text(
+            'Mulai dari sini: catat langganan pertamamu.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+        ],
         FilledButton.icon(
           onPressed: () => context.push(AppRoutes.subscriptionNew),
           icon: const Icon(Icons.add),

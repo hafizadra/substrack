@@ -80,7 +80,17 @@ AppScenario _scenario(
 final appScenarios = <AppScenario>[
   // Izin notifikasi mati di [pumpScenario], jadi banner izin ikut tampil.
   _scenario('Dashboard dengan data dan banner izin', AppRoutes.dashboard),
-  _scenario('Dashboard kosong', AppRoutes.dashboard, data: const []),
+  // Tugas 7.5b: shared_preferences palsu kosong, jadi petunjuk langganan
+  // pertama ikut tampil dan ikut diperiksa kontras serta ukuran hurufnya.
+  _scenario(
+    'Dashboard kosong',
+    AppRoutes.dashboard,
+    data: const [],
+    action: (tester) async => expect(
+      find.text('Mulai dari sini: catat langganan pertamamu.'),
+      findsOneWidget,
+    ),
+  ),
   _scenario('Dashboard error', AppRoutes.dashboard, error: true),
   _scenario('Langganan tab Aktif', AppRoutes.subscriptions),
   _scenario(

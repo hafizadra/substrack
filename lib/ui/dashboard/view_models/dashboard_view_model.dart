@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/providers.dart';
+import '../../../data/services/settings_service.dart';
 import '../../../domain/logic/cost_calculator.dart';
 import '../../../domain/models/subscription.dart';
 import '../../../domain/models/subscription_status.dart';
@@ -37,6 +38,7 @@ class DashboardSummary {
     required this.hasSubscriptions,
     required this.activeCount,
     this.nearestTrial,
+    this.showFirstSubscriptionHint = false,
   });
 
   /// Menyusun ringkasan dari semua langganan relatif terhadap [today].
@@ -48,9 +50,12 @@ class DashboardSummary {
   ///   field trial, karena field itu tetap tersimpan setelah konversi
   ///   (BR-06). TRIAL tanpa `trialEndDate` (data rusak) dilewati, supaya
   ///   total dan ringkasan lain tetap tampil.
+  /// - Petunjuk langganan pertama hanya tampil bila daftar kosong dan
+  ///   [hasSavedSubscription] `false` (tugas 7.5b).
   factory DashboardSummary.from(
     List<Subscription> subscriptions, {
     required DateTime today,
+    bool hasSavedSubscription = true,
   }) {
     final totals = CostCalculator.totals(subscriptions);
     return DashboardSummary(
@@ -61,6 +66,7 @@ class DashboardSummary {
           .where((s) => s.status == SubscriptionStatus.active)
           .length,
       nearestTrial: _nearestTrial(subscriptions, today: today),
+      showFirstSubscriptionHint: subscriptions.isEmpty && !hasSavedSubscription,
     );
   }
 
@@ -115,6 +121,11 @@ class DashboardSummary {
 
   /// `null` bila tidak ada TRIAL yang punya tanggal berakhir.
   final NearestTrial? nearestTrial;
+
+  /// `true` bila daftar kosong dan pengguna belum pernah menyimpan
+  /// langganan; layar lalu menampilkan petunjuk "Mulai dari sini" (tugas
+  /// 7.5b).
+  final bool showFirstSubscriptionHint;
 }
 
 /// ViewModel tab Dashboard (US-07).
@@ -122,17 +133,50 @@ class DashboardSummary {
 /// Sama seperti daftar langganan, `build` mengembalikan Stream dari
 /// `watchAll()`, jadi total ikut berubah setiap kali langganan ditambah,
 /// diubah, atau dihapus (US-07 AC3).
+///
+/// Setiap daftar baru juga membaca penanda "pernah menyimpan langganan" dari
+/// [SettingsService] untuk petunjuk Dashboard kosong (tugas 7.5b).
 @riverpod
 class DashboardViewModel extends _$DashboardViewModel {
   @override
   Stream<DashboardSummary> build() {
     final today = ref.watch(todayProvider);
+    final settings = ref.watch(settingsServiceProvider);
+    // asyncMap = map yang boleh menunggu Future; daftar berikutnya baru
+    // diproses setelah penanda untuk daftar ini selesai dibaca.
     return ref
         .watch(subscriptionRepositoryProvider)
         .watchAll()
-        .map(
-          (subscriptions) => DashboardSummary.from(subscriptions, today: today),
+        .asyncMap(
+          (subscriptions) async => DashboardSummary.from(
+            subscriptions,
+            today: today,
+            hasSavedSubscription: await _hasSavedSubscription(
+              settings,
+              hasSubscriptions: subscriptions.isNotEmpty,
+            ),
+          ),
         );
+  }
+
+  /// Penanda petunjuk Dashboard kosong (tugas 7.5b).
+  ///
+  /// - Ada langganan tetapi penanda belum ada: pengguna dari versi sebelum
+  ///   penanda dibuat. Penanda diisi sekarang, supaya petunjuk tidak muncul
+  ///   setelah semua langganannya dihapus.
+  /// - Gagal membaca atau menulis: dianggap sudah pernah menyimpan. Petunjuk
+  ///   hanya pelengkap, jadi ringkasan tetap tampil, bukan ErrorView.
+  Future<bool> _hasSavedSubscription(
+    SettingsService settings, {
+    required bool hasSubscriptions,
+  }) async {
+    final result = await AsyncValue.guard(() async {
+      final hasSaved = await settings.hasSavedSubscription();
+      if (hasSaved || !hasSubscriptions) return hasSaved;
+      await settings.markSubscriptionSaved();
+      return true;
+    });
+    return result.value ?? true;
   }
 
   /// Membangun ulang ringkasan setelah error.

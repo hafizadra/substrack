@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:subscription_tracker/data/services/settings_service.dart';
 
 /// [SettingsService] palsu untuk kasus yang tidak bisa dibuat dengan
-/// shared_preferences palsu: pembacaan yang tertunda dan penyimpanan gagal.
+/// shared_preferences palsu: pembacaan yang tertunda, pembacaan gagal, dan
+/// penyimpanan gagal.
 /// Test lain memakai service asli lewat parameter `sharedPreferences` helper.
 class FakeSettingsService implements SettingsService {
   FakeSettingsService({this.days = SettingsService.fallbackReminderDays});
@@ -21,6 +22,15 @@ class FakeSettingsService implements SettingsService {
   /// Bila diisi, [defaultReminderDays] melempar error ini.
   Object? readError;
 
+  /// Penanda pernah menyimpan langganan (tugas 7.5b).
+  bool hasSaved = false;
+
+  /// Bila diisi, [hasSavedSubscription] melempar error ini.
+  Object? hasSavedReadError;
+
+  /// Bila diisi, [markSubscriptionSaved] melempar error ini.
+  Object? markSavedError;
+
   @override
   Future<int?> defaultReminderDays() async {
     await readGate?.future;
@@ -32,5 +42,17 @@ class FakeSettingsService implements SettingsService {
   Future<void> setDefaultReminderDays(int? days) async {
     if (saveError case final error?) throw error;
     this.days = days;
+  }
+
+  @override
+  Future<bool> hasSavedSubscription() async {
+    if (hasSavedReadError case final error?) throw error;
+    return hasSaved;
+  }
+
+  @override
+  Future<void> markSubscriptionSaved() async {
+    if (markSavedError case final error?) throw error;
+    hasSaved = true;
   }
 }

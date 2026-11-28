@@ -507,6 +507,15 @@ class SubscriptionFormViewModel extends _$SubscriptionFormViewModel {
           // Repository menjadwalkan ulang pengingat (US-05 AC4).
           : repository.update(subscription),
     );
+    if (original == null && result.hasValue) {
+      // Penanda petunjuk Dashboard kosong (tugas 7.5b). Langganan sudah
+      // tersimpan, jadi kegagalan menulis penanda diabaikan: simpan tetap
+      // berhasil dan pengguna tidak tertahan di form. Dashboard mengisi
+      // penanda lagi saat melihat ada langganan.
+      await AsyncValue.guard(
+        () => ref.read(settingsServiceProvider).markSubscriptionSaved(),
+      );
+    }
     if (ref.mounted) state = AsyncData(form.copyWith(isSaving: false));
     return result.hasValue;
   }

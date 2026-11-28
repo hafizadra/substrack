@@ -17,6 +17,42 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-28 — Tugas 7.5b: R4 petunjuk langganan pertama
+- Yang dibuat/diubah:
+  - `settings_service.dart`: kunci bool `has_saved_subscription`, `hasSavedSubscription()`,
+    `markSubscriptionSaved()`. Penanda hanya pernah diisi `true`, tidak pernah dihapus.
+  - `subscription_form_view_model.dart`: `save` mengisi penanda setelah `add` berhasil (mode
+    tambah saja). Gagal menulis penanda diabaikan lewat `AsyncValue.guard`: simpan tetap
+    `true` dan form tetap ditutup.
+  - `dashboard_view_model.dart`: `.map` → `.asyncMap` untuk membaca penanda;
+    `DashboardSummary.showFirstSubscriptionHint` = daftar kosong dan penanda belum ada.
+    Penanda gagal dibaca/ditulis dianggap sudah ada, jadi ringkasan tetap tampil (bukan
+    ErrorView).
+  - `dashboard_screen.dart`: petunjuk di atas tombol "Tambah langganan" (`bodyMedium`, warna
+    `primary`); teks EmptyView kembali ke "Tambahkan langganan untuk melihat total
+    pengeluaranmu." supaya tidak dobel.
+  - Test: `settings_service_test`, `subscription_form_view_model_test` (grup penanda),
+    `dashboard_view_model_test` (grup petunjuk, termasuk pengguna lama dan error),
+    `dashboard_screen_test` (tampil, hilang setelah simpan lewat form asli, tetap hilang setelah
+    semua dihapus, penanda gagal dibaca), `fake_settings_service.dart` (penanda dan error),
+    skenario "Dashboard kosong" di `app_scenarios.dart` memastikan petunjuk ikut tampil.
+- Keputusan penting dan alasannya:
+  - Pengguna lama: Dashboard mengisi penanda saat melihat daftar tidak kosong tanpa penanda.
+    Dashboard tab pertama, jadi terjadi saat aplikasi pertama dibuka setelah update. Pengguna
+    lama yang sudah menghapus semua data sebelum update tetap melihat petunjuk sampai simpan.
+  - Petunjuk hanya pelengkap, jadi error penanda tidak boleh menjatuhkan Dashboard atau
+    menahan pengguna di form (diminta saat persetujuan).
+- Uji manual (Simulator kedua yang bersih, iPhone 16 iOS 18.6, data iPhone 16e tidak
+  disentuh): pemasangan pertama, simpan pertama, hapus semua, tutup-buka lagi, dan mode gelap
+  lulus. Uji pengguna lama dilewati karena sudah ditutup unit test.
+- Catatan untuk sesi berikutnya:
+  - Setelah `asyncMap`, ringkasan baru bisa tiba satu frame kemudian di widget test; test
+    petunjuk memakai `pumpAndSettle()` setelah `emit`. Test Dashboard lama tetap lulus dengan
+    satu `pump()`. Waktu: `dashboard_screen_test` ±3,9 s; seluruh `flutter test` ±18 s; test
+    yang sengaja gagal selesai dalam ±5,5 s (tidak menggantung).
+  - `text_scale_test` hanya berjalan di mode terang; mode gelap hanya di
+    `accessibility_test` (kontras, area sentuh).
+
 ### 2026-11-28 — Catatan tugas lanjutan (di luar 7.5, belum dijadwalkan)
 - Proses test menggantung di teardown bila ada test yang gagal. Terlihat di 7.5: "alur trial:
   tambah → detail → Ubah → simpan" gagal dalam ±4 detik, tetapi proses `flutter test` tidak

@@ -99,8 +99,8 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   - [x] R1 Sakelar Free trial di baris paling atas form, keterangan baru, latar tonal
   - [x] R2 Chip pilihan cepat tanggal (tagihan dan trial berakhir) memakai validasi yang ada
   - [x] R3 Teks keterangan kartu total Dashboard diperbesar
-  - [x] R4 tidak dikerjakan: EmptyView Dashboard kosong sudah berisi ajakan serupa; hanya
-    teksnya diperbaiki
+  - [x] R4 (7.5b) Petunjuk satu kali "Mulai dari sini: catat langganan pertamamu." di Dashboard
+    kosong; penanda `has_saved_subscription` di shared_preferences, teks EmptyView dikembalikan
 - [ ] 7.4 Uji di perangkat asli
   - [ ] (a) Persiapan iPhone: signing dengan Apple ID gratis (Personal Team), Developer Mode,
     percayai profil developer. Perubahan `ios/` dari signing tidak di-commit

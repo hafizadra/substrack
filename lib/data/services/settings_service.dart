@@ -4,9 +4,12 @@ import '../../domain/logic/reminder_planner.dart';
 
 /// Pengaturan ringan aplikasi yang disimpan di shared_preferences.
 ///
-/// Saat ini hanya jarak pengingat bawaan (tugas 6.4b): nilai awal pilihan
-/// pengingat di form tambah langganan. Langganan yang sudah ada tidak ikut
-/// berubah saat pengaturan ini diganti.
+/// Isinya:
+/// - jarak pengingat bawaan (tugas 6.4b): nilai awal pilihan pengingat di
+///   form tambah langganan. Langganan yang sudah ada tidak ikut berubah saat
+///   pengaturan ini diganti;
+/// - penanda "pernah menyimpan langganan" untuk petunjuk satu kali di
+///   Dashboard kosong (tugas 7.5b).
 class SettingsService {
   /// Kunci jarak pengingat bawaan, berisi `int`.
   ///
@@ -51,5 +54,24 @@ class SettingsService {
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(defaultReminderDaysKey, days ?? reminderOffValue);
+  }
+
+  /// Kunci penanda pengguna pernah menyimpan langganan, berisi `bool`.
+  ///
+  /// Hanya pernah diisi `true` dan tidak pernah dihapus, jadi petunjuk di
+  /// Dashboard kosong tidak muncul lagi meski semua langganan dihapus.
+  static const hasSavedSubscriptionKey = 'has_saved_subscription';
+
+  /// `true` bila pengguna pernah menyimpan langganan; `false` bila kunci
+  /// belum ada.
+  Future<bool> hasSavedSubscription() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(hasSavedSubscriptionKey) ?? false;
+  }
+
+  /// Mencatat bahwa pengguna sudah pernah menyimpan langganan.
+  Future<void> markSubscriptionSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(hasSavedSubscriptionKey, true);
   }
 }

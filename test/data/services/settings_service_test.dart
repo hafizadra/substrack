@@ -60,4 +60,19 @@ void main() {
       expect(await stored(), isNull);
     });
   });
+
+  group('penanda langganan pertama (tugas 7.5b)', () {
+    const flagKey = SettingsService.hasSavedSubscriptionKey;
+
+    test('belum pernah diisi → false', () async {
+      expect(await service.hasSavedSubscription(), isFalse);
+    });
+
+    test('markSubscriptionSaved menyimpan true lalu terbaca lagi', () async {
+      await service.markSubscriptionSaved();
+
+      expect((await SharedPreferences.getInstance()).getBool(flagKey), isTrue);
+      expect(await service.hasSavedSubscription(), isTrue);
+    });
+  });
 }

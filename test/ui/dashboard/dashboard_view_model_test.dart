@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/services/settings_service.dart';
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/dashboard/view_models/dashboard_view_model.dart';
 
+import '../../fakes/fake_settings_service.dart';
 import '../../fakes/fake_subscription_repository.dart';
 import '../../helpers/test_providers.dart';
 
@@ -296,5 +299,97 @@ void main() {
         expect(repo.watchAllCount, 2);
       },
     );
+  });
+
+  group('petunjuk langganan pertama (tugas 7.5b)', () {
+    const key = SettingsService.hasSavedSubscriptionKey;
+    late FakeSubscriptionRepository repo;
+    late ProviderContainer container;
+
+    tearDown(() async {
+      container.dispose();
+      await repo.close();
+    });
+
+    /// [settings] menggantikan service asli; tanpa itu shared_preferences
+    /// palsu diisi [prefs].
+    void createContainer({
+      Map<String, Object> prefs = const {},
+      SettingsService? settings,
+    }) {
+      repo = FakeSubscriptionRepository();
+      container = createTestContainer(
+        sharedPreferences: prefs,
+        overrides: [
+          subscriptionRepositoryProvider.overrideWithValue(repo),
+          todayProvider.overrideWithValue(today),
+          if (settings != null)
+            settingsServiceProvider.overrideWithValue(settings),
+        ],
+        retry: (_, _) => null,
+      );
+      container.listen(dashboardViewModelProvider, (_, _) {});
+    }
+
+    Future<DashboardSummary> emit(List<Subscription> subscriptions) async {
+      repo.emit(subscriptions);
+      await Future<void>.delayed(Duration.zero);
+      return container.read(dashboardViewModelProvider).requireValue;
+    }
+
+    Future<bool?> storedFlag() async =>
+        (await SharedPreferences.getInstance()).getBool(key);
+
+    test('kosong dan belum pernah menyimpan → petunjuk tampil', () async {
+      createContainer();
+
+      expect((await emit([])).showFirstSubscriptionHint, isTrue);
+    });
+
+    test('kosong tetapi penanda sudah ada → petunjuk tidak tampil', () async {
+      createContainer(prefs: {key: true});
+
+      expect((await emit([])).showFirstSubscriptionHint, isFalse);
+    });
+
+    test('pengguna lama: ada langganan tanpa penanda → penanda diisi, '
+        'petunjuk tidak tampil setelah semua dihapus', () async {
+      createContainer();
+
+      expect(
+        (await emit([testSubscription()])).showFirstSubscriptionHint,
+        isFalse,
+      );
+      expect(await storedFlag(), isTrue);
+      expect((await emit([])).showFirstSubscriptionHint, isFalse);
+    });
+
+    test(
+      'penanda gagal dibaca → ringkasan tetap tampil tanpa petunjuk',
+      () async {
+        createContainer(
+          settings: FakeSettingsService()
+            ..hasSavedReadError = StateError('prefs rusak'),
+        );
+
+        final summary = await emit([]);
+
+        expect(container.read(dashboardViewModelProvider).hasError, isFalse);
+        expect(summary.showFirstSubscriptionHint, isFalse);
+        expect(summary.monthlyLabel, 'Rp0');
+      },
+    );
+
+    test('penanda gagal ditulis → ringkasan tetap tampil', () async {
+      final settings = FakeSettingsService()
+        ..markSavedError = StateError('prefs penuh');
+      createContainer(settings: settings);
+
+      final summary = await emit([testSubscription(priceIdr: 100000)]);
+
+      expect(container.read(dashboardViewModelProvider).hasError, isFalse);
+      expect(summary.monthlyIdr, 100000);
+      expect(settings.hasSaved, isFalse);
+    });
   });
 }
