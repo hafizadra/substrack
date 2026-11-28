@@ -11,7 +11,9 @@ import '../../core/widgets/adaptive_date_picker.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/subscription_form_view_model.dart';
 import 'subscription_not_found_view.dart';
+import 'date_quick_picks.dart';
 import 'trial_period_fields.dart';
+import 'trial_toggle_row.dart';
 
 /// Form tambah langganan (US-02), dibuka dari tombol + di daftar, atau form
 /// ubah (US-05 AC1) bila [id] diisi, dibuka dari tombol Ubah di detail.
@@ -99,25 +101,20 @@ class _SubscriptionFormScreenState
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // US-12 AC1, tugas 7.5 R1: elemen pertama form supaya terbaca
+          // sebagai jenis langganan. Di mode ubah terkunci mengikuti status
+          // asli: ACTIVE ↔ TRIAL tidak diganti lewat form.
+          TrialToggleRow(
+            isTrial: form.isTrial,
+            onChanged: form.isEditing ? null : viewModel.setTrial,
+          ),
+          gap,
           TextFormField(
             controller: _nameController,
             decoration: const InputDecoration(labelText: 'Nama langganan'),
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             validator: validateSubscriptionName,
-          ),
-          // US-12 AC1. Di mode ubah terkunci mengikuti status asli: ACTIVE ↔
-          // TRIAL tidak diganti lewat form.
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Free trial'),
-            subtitle: Text(
-              form.isEditing
-                  ? 'Tidak bisa diganti saat mengubah'
-                  : 'Catat trial dan harga setelah trial',
-            ),
-            value: form.isTrial,
-            onChanged: form.isEditing ? null : viewModel.setTrial,
           ),
           TextFormField(
             controller: _priceController,
@@ -167,6 +164,11 @@ class _SubscriptionFormScreenState
               lastDate: form.lastPaymentDate,
               needsRepick: form.paymentDateNeedsRepick,
               onChanged: viewModel.setNextPaymentDate,
+            ),
+            DateQuickPicks(
+              picks: form.paymentQuickPicks,
+              label: (days) => '$days hari lagi',
+              onSelected: viewModel.setNextPaymentDate,
             ),
           ],
           gap,

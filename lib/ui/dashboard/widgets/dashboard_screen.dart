@@ -114,7 +114,7 @@ class _AddFirstSubscription extends StatelessWidget {
         const EmptyView(
           icon: Icons.receipt_long_outlined,
           title: 'Belum ada langganan',
-          message: 'Tambahkan langganan untuk melihat total pengeluaranmu.',
+          message: 'Mulai dari sini: catat langganan pertamamu lewat tombol di bawah.',
         ),
         FilledButton.icon(
           onPressed: () => context.push(AppRoutes.subscriptionNew),

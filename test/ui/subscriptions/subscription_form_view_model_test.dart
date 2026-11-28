@@ -986,6 +986,143 @@ void main() {
     });
   });
 
+  group('pilihan cepat tanggal (tugas 7.5 R2)', () {
+    group('tanggal tagihan (BR-13)', () {
+      test('dihitung dari hari ini: 27 Nov 2026 + 7 = 4 Des 2026', () async {
+        useToday(DateTime.utc(2026, 11, 27));
+        final state = await loaded();
+
+        expect(state.paymentQuickPicks, [
+          (days: 7, date: DateTime.utc(2026, 12, 4)),
+          (days: 30, date: DateTime.utc(2026, 12, 27)),
+        ]);
+      });
+
+      test('mingguan: "30 hari lagi" disembunyikan', () async {
+        await loaded();
+        viewModel().setBillingPeriod(BillingPeriod.weekly);
+
+        // BR-13: batas mingguan hari ini + 7, jadi 7 tepat di batas.
+        expect(form().paymentQuickPicks, [
+          (days: 7, date: DateTime.utc(2026, 11, 24)),
+        ]);
+      });
+
+      // BR-13 dengan potongan akhir bulan BR-03: 31 Jan + 1 bulan = 28 Feb.
+      test('Februari: + 30 melewati 28 Feb disembunyikan', () async {
+        useToday(DateTime.utc(2027, 1, 31));
+        final state = await loaded();
+
+        expect(state.lastPaymentDate, DateTime.utc(2027, 2, 28));
+        expect(state.paymentQuickPicks, [
+          (days: 7, date: DateTime.utc(2027, 2, 7)),
+        ]);
+      });
+
+      test('Februari: + 30 tepat 28 Feb tetap tampil', () async {
+        useToday(DateTime.utc(2027, 1, 29));
+        final state = await loaded();
+
+        expect(state.paymentQuickPicks.last, (
+          days: 30,
+          date: DateTime.utc(2027, 2, 28),
+        ));
+      });
+
+      test('setiap pilihan bisa dipilih lewat setNextPaymentDate', () async {
+        await loaded();
+        for (final pick in form().paymentQuickPicks) {
+          viewModel().setNextPaymentDate(pick.date);
+          expect(form().nextPaymentDate, pick.date);
+        }
+      });
+    });
+
+    group('tanggal berakhir trial (BR-06)', () {
+      test(
+        'dihitung dari tanggal mulai: 27 Nov 2026 + 14 = 11 Des 2026',
+        () async {
+          useToday(DateTime.utc(2026, 11, 27));
+          await loaded();
+          viewModel().setTrial(true);
+
+          expect(form().trialEndQuickPicks, [
+            (days: 7, date: DateTime.utc(2026, 12, 4)),
+            (days: 14, date: DateTime.utc(2026, 12, 11)),
+            (days: 30, date: DateTime.utc(2026, 12, 27)),
+          ]);
+        },
+      );
+
+      test(
+        'mulai 10 hari lalu: "7 hari" (sudah lewat) disembunyikan',
+        () async {
+          await loaded();
+          viewModel()
+            ..setTrial(true)
+            ..setTrialStartDate(DateTime.utc(2026, 11, 7));
+
+          expect(form().trialEndQuickPicks.map((pick) => pick.days), [14, 30]);
+        },
+      );
+
+      test('mulai jauh di masa lalu: semua disembunyikan', () async {
+        await loaded();
+        viewModel()
+          ..setTrial(true)
+          ..setTrialStartDate(DateTime.utc(2026, 1, 21));
+
+        expect(form().trialEndQuickPicks, isEmpty);
+      });
+
+      test('mode ubah: trial lama memakai batas yang diperlebar', () async {
+        repo.stored.add(
+          testSubscription(
+            id: 9,
+            status: SubscriptionStatus.trial,
+            trialStartDate: DateTime.utc(2025, 1, 1),
+            trialEndDate: DateTime.utc(2026, 11, 5),
+            priceAfterTrialIdr: 54990,
+          ),
+        );
+        final state = await loaded(9);
+
+        // Batas awal 5 Nov 2026; 1 Jan 2025 + 30 hari masih jauh sebelumnya.
+        expect(state.trialEndQuickPicks, isEmpty);
+      });
+
+      test('setiap pilihan bisa dipilih lewat setTrialEndDate', () async {
+        await loaded();
+        viewModel().setTrial(true);
+        for (final pick in form().trialEndQuickPicks) {
+          viewModel().setTrialEndDate(pick.date);
+          expect(form().trialEndDate, pick.date);
+          expect(form().isTrialPeriodValid, isTrue);
+        }
+      });
+    });
+
+    group('tanggal mulai trial terisi otomatis', () {
+      test('sakelar dinyalakan: tanggal mulai hari ini', () async {
+        await loaded();
+        viewModel().setTrial(true);
+
+        expect(form().trialStartDate, today);
+      });
+
+      test('tanggal mulai yang sudah dipilih tidak diganti', () async {
+        await loaded();
+        viewModel()
+          ..setTrial(true)
+          ..setTrialStartDate(DateTime.utc(2026, 11, 1))
+          ..setTrial(false)
+          ..setTrial(true);
+
+        expect(form().trialStartDate, DateTime.utc(2026, 11, 1));
+      });
+    });
+  });
+
   group('izin notifikasi (BR-07)', () {
     test('pengingat aktif → izin diminta sebelum disimpan', () async {
       await loaded();

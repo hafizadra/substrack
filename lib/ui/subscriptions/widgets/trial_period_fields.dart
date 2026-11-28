@@ -4,6 +4,7 @@ import '../../../utils/date_format.dart';
 import '../../../utils/display_labels.dart';
 import '../../core/widgets/adaptive_date_picker.dart';
 import '../view_models/subscription_form_view_model.dart';
+import 'date_quick_picks.dart';
 
 /// Kolom tanggal mulai dan berakhir free trial di form (US-12 AC1, BR-06).
 ///
@@ -49,6 +50,12 @@ class TrialPeriodFields extends StatelessWidget {
           isValid: form.isTrialPeriodValid,
           invalidText: 'Tanggal berakhir tidak boleh sebelum tanggal mulai',
           onChanged: onEndChanged,
+        ),
+        // Tugas 7.5 R2: dihitung dari tanggal mulai, bukan dari hari ini.
+        DateQuickPicks(
+          picks: form.trialEndQuickPicks,
+          label: (days) => '$days hari',
+          onSelected: onEndChanged,
         ),
       ],
     );

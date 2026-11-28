@@ -97,7 +97,19 @@ final appScenarios = <AppScenario>[
     AppRoutes.subscriptionNew,
     action: (tester) => tester.tap(find.text('Free trial')),
   ),
+  // Tugas 7.5: chip "30 hari lagi" tersembunyi di siklus mingguan.
+  _scenario(
+    'Form tambah mingguan',
+    AppRoutes.subscriptionNew,
+    action: (tester) async {
+      await tester.tap(find.text('Bulanan'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Mingguan').last);
+    },
+  ),
   _scenario('Form ubah', AppRoutes.subscriptionEdit(1)),
+  // Tugas 7.5 R1: baris status trial tanpa sakelar, dan chip trial berakhir.
+  _scenario('Form ubah trial', AppRoutes.subscriptionEdit(2)),
   _scenario('Pengaturan', AppRoutes.settings),
   _scenario(
     'Dialog hapus',
@@ -163,9 +175,13 @@ Future<void> pumpScenario(WidgetTester tester, AppScenario scenario) async {
   }
 }
 
-/// Ukuran layar iPhone 15 (393 × 852 dp).
-void setPhoneSize(WidgetTester tester, {double heightDp = 852}) {
+/// Ukuran layar iPhone 15 (393 × 852 dp). [widthDp] 360 = HP Android kecil.
+void setPhoneSize(
+  WidgetTester tester, {
+  double widthDp = 393,
+  double heightDp = 852,
+}) {
   tester.view.devicePixelRatio = 3;
-  tester.view.physicalSize = Size(393 * 3, heightDp * 3);
+  tester.view.physicalSize = Size(widthDp * 3, heightDp * 3);
   addTearDown(tester.view.reset);
 }

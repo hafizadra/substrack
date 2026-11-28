@@ -17,6 +17,56 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-28 — Catatan tugas lanjutan (di luar 7.5, belum dijadwalkan)
+- Proses test menggantung di teardown bila ada test yang gagal. Terlihat di 7.5: "alur trial:
+  tambah → detail → Ubah → simpan" gagal dalam ±4 detik, tetapi proses `flutter test` tidak
+  selesai (±10 menit di run penuh). Dugaan, belum dibuktikan: `addTearDown(db.close)` menunggu
+  stream Drift yang masih punya pendengar karena aplikasi masih terpasang saat test berhenti di
+  tengah (pola yang sama tercatat di `test/helpers/app_scenarios.dart`). Langkah berikutnya:
+  sengaja gagalkan test itu, pastikan penyebabnya, lalu perbaiki teardown supaya test yang
+  gagal langsung dilaporkan gagal, bukan menggantung.
+- Usulan: tombol Simpan di test form dicapai dengan `tester.scrollUntilVisible`, bukan dengan
+  menaikkan tinggi layar test (7.5 menaikkan 1000 → 1200 dp). Tinggi layar harus dinaikkan
+  lagi setiap form bertambah panjang; scroll juga lebih mirip cara pengguna mencapai tombol.
+
+### 2026-11-27 — Tugas 7.5: refinement hasil usability testing
+- Yang dibuat/diubah:
+  - R1: `trial_toggle_row.dart` baru (baris Free trial berlatar `surfaceContainerLow`, sudut
+    12), dipasang sebagai elemen pertama form di `subscription_form_screen.dart`; keterangan
+    "Nyalakan bila layanan ini masih dalam masa free trial".
+  - R2: getter `paymentQuickPicks` dan `trialEndQuickPicks` di `SubscriptionFormState`
+    (`subscription_form_view_model.dart`), widget chip `date_quick_picks.dart` baru, dipasang
+    di bawah kolom tanggal tagihan dan kolom Trial berakhir (`trial_period_fields.dart`).
+  - R3: `dashboard_totals_card.dart` — "setara … per tahun" `bodyLarge`, "Dari langganan
+    yang aktif saat ini" `bodyMedium`.
+  - R4: hanya teks EmptyView Dashboard kosong di `dashboard_screen.dart`.
+  - Test: `subscription_form_view_model_test.dart` (grup pilihan cepat),
+    `subscription_form_screen_test.dart` (baris trial, chip, mode ubah), `app_scenarios.dart`
+    (skenario "Form tambah mingguan" dan "Form ubah trial"; `setPhoneSize` diberi `widthDp`),
+    `text_scale_test.dart` (lebar 360 dp, huruf 130%).
+- Keputusan penting dan alasannya:
+  - Mode ubah (disetujui, pilihan A): sakelar diganti baris status tanpa sakelar ("Free
+    trial" / "Langganan berbayar" + "Tidak bisa diganti saat mengubah"). Kunci BR-06 tetap;
+    sakelar mati di posisi paling atas terlihat seperti tombol rusak.
+  - Chip tidak menambah aturan: tanggal = dasar + N hari lewat `dateOnly`, lalu disaring
+    `isPaymentDateAllowed` (BR-13, `nextPaymentDateRange`) atau `isTrialEndDateAllowed` +
+    `TrialResolver.isValidTrialPeriod` (BR-06). Chip tidak valid tidak ditampilkan.
+  - Chip di bawah teks bantuan/pesan error (disetujui), bukan di antaranya: teks bantuan di
+    dalam `InputDecorator` diganti pesan error, jadi chip akan hilang saat tanggal kosong.
+  - R2 butir 4 (Trial mulai otomatis hari ini) ternyata sudah berjalan sejak 5.1
+    (`trialStartDate: today` di `build`); hanya ditambah test.
+  - R4 tidak dikerjakan: tanpa penanda baru di penyimpanan.
+  - Tinggi layar `pumpForm` dan test alur trial 1000 → 1200 dp, karena form trial lebih
+    tinggi dan tombol Simpan tidak dibangun `ListView` di luar layar. Test "TRIAL: toggle
+    terkunci" kini memeriksa baris status, bukan `Switch` (perilaku sengaja diubah).
+- Tangkapan layar sebelum/sesudah (iPhone 16e, iOS 26, 1170 × 2532): `docs/screenshots/7.5/`
+  `before/` dan `after/`, masing-masing 4 foto (form tambah sakelar mati, sakelar nyala, Dashboard
+  berisi, form ubah trial), total 1,7 MB.
+- Catatan untuk sesi berikutnya: `flutter run` dari worktree lain dengan bundle ID sama tidak
+  mengganti aplikasi yang terpasang di Simulator; untuk berganti versi pakai
+  `flutter build ios --simulator --debug` lalu `xcrun simctl install booted <Runner.app>`
+  (data tetap ada). Tugas berikutnya 7.4.
+
 ### 2026-11-22 — Keputusan urutan setelah MVP dan lingkungan backend (docs)
 - Yang dibuat/diubah: `docs/roadmap.md` — bagian baru "Urutan setelah MVP" di bawah Fase 7,
   catatan lingkungan backend di Tahap 2, catatan R2.1 disesuaikan (sebelumnya "dikerjakan

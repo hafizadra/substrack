@@ -44,14 +44,14 @@ class DashboardTotalsCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'setara $annualLabel per tahun',
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodyLarge?.copyWith(
                 color: colors.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               'Dari langganan yang aktif saat ini',
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onPrimaryContainer,
               ),
             ),

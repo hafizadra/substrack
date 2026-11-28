@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/providers.dart';
+import '../../../domain/date_only.dart';
 import '../../../domain/logic/billing_date_calculator.dart';
 import '../../../domain/logic/reminder_planner.dart';
 import '../../../domain/logic/trial_resolver.dart';
@@ -25,6 +26,16 @@ String? validateSubscriptionName(String? input) {
   }
   return null;
 }
+
+/// Satu pilihan cepat tanggal di form (tugas 7.5 R2): [date] = tanggal dasar
+/// + [days] hari.
+typedef DateQuickPick = ({int days, DateTime date});
+
+/// Jarak pilihan cepat tanggal tagihan berikutnya, dari hari ini.
+const paymentQuickPickDays = [7, 30];
+
+/// Jarak pilihan cepat tanggal berakhir trial, dari tanggal mulai trial.
+const trialEndQuickPickDays = [7, 14, 30];
 
 /// Pilihan di form tambah/ubah langganan, selain teks nama dan biaya.
 ///
@@ -173,6 +184,28 @@ class SubscriptionFormState {
   bool isPaymentDateAllowed(DateTime date) =>
       !date.isBefore(firstPaymentDate) && !date.isAfter(lastPaymentDate);
 
+  /// Pilihan cepat tanggal tagihan: hari ini + [paymentQuickPickDays].
+  /// Hanya yang lolos [isPaymentDateAllowed] (BR-13), jadi di siklus
+  /// mingguan "30 hari lagi" tidak ada.
+  List<DateQuickPick> get paymentQuickPicks =>
+      _quickPicks(today, paymentQuickPickDays, isPaymentDateAllowed);
+
+  /// Pilihan cepat tanggal berakhir trial: tanggal mulai +
+  /// [trialEndQuickPickDays]. Hanya yang lolos [isTrialEndDateAllowed] dan
+  /// tidak sebelum tanggal mulai (BR-06, US-12 AC5); kosong bila tanggal
+  /// mulai belum dipilih.
+  List<DateQuickPick> get trialEndQuickPicks {
+    final start = trialStartDate;
+    if (start == null) return const [];
+    return _quickPicks(
+      start,
+      trialEndQuickPickDays,
+      (date) =>
+          isTrialEndDateAllowed(date) &&
+          TrialResolver.isValidTrialPeriod(start, date),
+    );
+  }
+
   /// Isi awal kolom nama; kosong di mode tambah.
   String get initialName => original?.name ?? '';
 
@@ -244,6 +277,17 @@ class SubscriptionFormState {
       date.day > lastDay ? lastDay : date.day,
     );
   }
+
+  static List<DateQuickPick> _quickPicks(
+    DateTime from,
+    List<int> daysList,
+    bool Function(DateTime date) isAllowed,
+  ) => [
+    for (final days in daysList)
+      if (dateOnly(from.add(Duration(days: days))) case final date
+          when isAllowed(date))
+        (days: days, date: date),
+  ];
 
   static DateTime _earlier(DateTime date, DateTime? other) =>
       other != null && other.isBefore(date) ? other : date;

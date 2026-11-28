@@ -23,6 +23,7 @@ import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_totals_card.
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_form_screen.dart';
+import 'package:subscription_tracker/ui/subscriptions/widgets/trial_toggle_row.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/settings_service.dart';
 
@@ -54,6 +55,15 @@ Future<void> _choose(WidgetTester tester, String label, String item) async {
   await tester.pumpAndSettle();
 }
 
+/// Elemen pertama di daftar form.
+Widget _firstFormChild(WidgetTester tester) {
+  final list = tester.widget<ListView>(find.byType(ListView));
+  return (list.childrenDelegate as SliverChildListDelegate).children.first;
+}
+
+/// Chip pilihan cepat tanggal berlabel [label] (tugas 7.5 R2).
+Finder _chip(String label) => find.widgetWithText(ActionChip, label);
+
 /// Membuka date picker dan menerima tanggal awalnya (hari ini).
 Future<void> _pickToday(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.calendar_today_outlined));
@@ -84,8 +94,9 @@ void main() {
       SettingsService? settings,
       bool settle = true,
     }) async {
-      // Layar tinggi supaya tombol Simpan ikut terlihat tanpa scroll.
-      await tester.binding.setSurfaceSize(const Size(400, 1000));
+      // Layar tinggi supaya tombol Simpan ikut terlihat tanpa scroll, juga
+      // di form trial yang memuat baris trial dan chip tanggal (tugas 7.5).
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         testProviderScope(
@@ -463,9 +474,29 @@ void main() {
         expect(find.text('10 Nov 2026'), findsOneWidget);
         expect(find.text('24 Nov 2026'), findsOneWidget);
         expect(find.text('Ditagih berikutnya pada'), findsNothing);
-        final toggle = tester.widget<Switch>(find.byType(Switch));
-        expect(toggle.value, isTrue);
-        expect(toggle.onChanged, isNull);
+        // Tugas 7.5 R1 (pilihan A): status tanpa sakelar mati.
+        expect(find.byType(Switch), findsNothing);
+        expect(
+          find.text(
+            'Masih dalam masa free trial. Tidak bisa diganti saat mengubah.',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('ACTIVE: baris "Langganan berbayar" tanpa sakelar', (
+        tester,
+      ) async {
+        repo.stored.add(testSubscription());
+        await pumpForm(tester, id: 1);
+
+        expect(find.byType(Switch), findsNothing);
+        expect(find.text('Langganan berbayar'), findsOneWidget);
+        expect(
+          find.text('Bukan free trial. Tidak bisa diganti saat mengubah.'),
+          findsOneWidget,
+        );
+        expect(_firstFormChild(tester), isA<TrialToggleRow>());
       });
 
       testWidgets('pesan gagal bila update gagal', (tester) async {
@@ -557,6 +588,97 @@ void main() {
           findsOneWidget,
         );
         expect(repo.updated, isEmpty);
+      });
+
+      // Tugas 7.5 R2: trial mulai 17 Nov 2026 + 14 hari.
+      testWidgets('chip "14 hari" mengisi tanggal berakhir', (tester) async {
+        await pumpForm(tester);
+        await turnOnTrial(tester);
+        expect(_chip('7 hari'), findsOneWidget);
+        expect(_chip('30 hari'), findsOneWidget);
+
+        await tester.tap(_chip('14 hari'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 Des 2026'), findsOneWidget);
+      });
+
+      // BR-06: trial lama (mulai 1 Jan 2025) + 30 hari sudah lewat batas.
+      testWidgets('trial mulai jauh di masa lalu: chip tidak muncul', (
+        tester,
+      ) async {
+        repo.stored.add(
+          testSubscription(
+            status: SubscriptionStatus.trial,
+            trialStartDate: DateTime.utc(2025, 1, 1),
+            trialEndDate: DateTime.utc(2026, 11, 5),
+            priceAfterTrialIdr: 54990,
+          ),
+        );
+        await pumpForm(tester, id: 1);
+
+        expect(find.byType(ActionChip), findsNothing);
+      });
+    });
+
+    group('baris Free trial (tugas 7.5 R1)', () {
+      testWidgets('elemen pertama form, di atas nama', (tester) async {
+        await pumpForm(tester);
+
+        expect(_firstFormChild(tester), isA<TrialToggleRow>());
+        expect(
+          tester.getTopLeft(find.text('Free trial')).dy,
+          lessThan(tester.getTopLeft(_field('Nama langganan')).dy),
+        );
+        expect(
+          find.text('Nyalakan bila layanan ini masih dalam masa free trial'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('nama tidak hilang saat sakelar dinyalakan dan dimatikan', (
+        tester,
+      ) async {
+        await pumpForm(tester);
+        await tester.enterText(_field('Nama langganan'), 'Netflix');
+
+        await tester.tap(find.text('Free trial'));
+        await tester.pumpAndSettle();
+        expect(_textOf(tester, 'Nama langganan'), 'Netflix');
+        expect(find.text('Trial berakhir'), findsOneWidget);
+
+        await tester.tap(find.text('Free trial'));
+        await tester.pumpAndSettle();
+        expect(_textOf(tester, 'Nama langganan'), 'Netflix');
+        expect(find.text('Ditagih berikutnya pada'), findsOneWidget);
+      });
+    });
+
+    group('chip tanggal tagihan (tugas 7.5 R2, BR-13)', () {
+      testWidgets('"7 hari lagi" mengisi hari ini + 7', (tester) async {
+        await pumpForm(tester);
+
+        await tester.tap(_chip('7 hari lagi'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('24 Nov 2026'), findsOneWidget);
+      });
+
+      testWidgets('"30 hari lagi" mengisi hari ini + 30', (tester) async {
+        await pumpForm(tester);
+
+        await tester.tap(_chip('30 hari lagi'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('17 Des 2026'), findsOneWidget);
+      });
+
+      testWidgets('mingguan: "30 hari lagi" tidak muncul', (tester) async {
+        await pumpForm(tester);
+        await _choose(tester, 'Bulanan', 'Mingguan');
+
+        expect(_chip('7 hari lagi'), findsOneWidget);
+        expect(_chip('30 hari lagi'), findsNothing);
       });
     });
 
@@ -841,7 +963,7 @@ void main() {
   // US-12 AC1, BR-06 dengan router asli dan database in-memory: tambah
   // TRIAL dari daftar, lalu ubah lewat tombol Ubah di detail.
   testWidgets('alur trial: tambah → detail → Ubah → simpan', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 1000));
+    await tester.binding.setSurfaceSize(const Size(400, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final db = AppDatabase(
       DatabaseConnection(
