@@ -17,6 +17,20 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-11-28 — Persiapan repo publik (tugas MVVM, di luar roadmap)
+- Yang dibuat/diubah:
+  - Riwayat ditulis ulang dengan `git filter-repo`: `docs/source/` dihapus dari semua commit,
+    email penulis diganti ke noreply GitHub. Hash commit lama tidak berlaku lagi.
+  - `.gitignore`: `/docs/source/`. `AGENTS.md` dan `requirements.md`: catatan bahwa PDF asal
+    hanya lokal.
+  - `README.md`: ganti template Flutter dengan penjelasan MVVM, padanan provider → Riverpod,
+    entitas/repository, layar, dan cara menjalankan. Bagian Reflection masih placeholder.
+- Keputusan penting dan alasannya: PDF di `docs/source/` memuat nama dan NIM orang lain, jadi
+  repo publik dibuat baru (`substrack`); repo lama tetap privat sebagai cadangan, ditambah
+  mirror lokal di `~/Documents/project/_arsip_docs_source/`.
+- Catatan untuk sesi berikutnya: jangan push dari cadangan lama ke repo publik. Email repo ini
+  diatur lokal ke noreply GitHub.
+
 ### 2026-11-28 — Tugas 7.5b: R4 petunjuk langganan pertama
 - Yang dibuat/diubah:
   - `settings_service.dart`: kunci bool `has_saved_subscription`, `hasSavedSubscription()`,
