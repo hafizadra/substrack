@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.6
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.7
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -17,6 +17,35 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.6: layar Daftar
+- Yang dibuat/diubah:
+  - Baru: `lib/ui/auth/view_models/register_view_model.dart` (`RegisterViewModel`,
+    `RegisterState`, `RegisterField`, enum `RegisterResult`), `lib/ui/auth/widgets/register_screen.dart`,
+    `auth_prefill.dart` (`AuthPrefill`: email dan pemberitahuan antar layar lewat `extra`);
+    `*.g.dart` hasil build_runner (hash `auth_session_view_model.g.dart` ikut diperbarui).
+  - Diubah: `lib/utils/auth_validators.dart` (`validateRegisterEmail`,
+    `validateRegisterPassword`), `login_screen.dart` (parameter `prefill`, pemberitahuan,
+    tautan "Belum punya akun? Daftar"), `app_router.dart` (rute `/register`, `extra` →
+    `AuthPrefill`), `test/fakes/fake_auth_repository.dart` (`register` berhasil secara
+    bawaan; `registerError`, `registerGate`, `registerCalls`).
+  - Test: 50 baru (991 total); 941 test lama lulus tanpa diubah.
+- Keputusan penting dan alasannya:
+  - D1: daftar → login otomatis → Dashboard. Login otomatis gagal (apa pun sebabnya) →
+    layar Masuk dengan email terisi, password kosong, pemberitahuan "Akun berhasil dibuat.
+    Silakan masuk."; daftar tidak diulang karena akan dijawab `EmailTaken`.
+  - D3: tautan Masuk ⇄ Daftar memakai `pushReplacement` dan membawa email yang sudah diketik,
+    jadi layar auth tidak menumpuk dan tombol kembali tetap ke Pengaturan sebelum B.2.7.
+    Tautan ini juga jalan keluar bila register kena timeout padahal akun sudah dibuat.
+  - Validasi daftar: aplikasi **tidak boleh lebih ketat dari server**. Email: wajib (definisi
+    kosong `isBlank` Java), maks 254 karakter setelah trim, dan ada `@`; selebihnya server
+    (`errors.email` di bawah kolom), termasuk spasi (`"a b"@c.com` sah di server). Password: sama persis dengan server (NotBlank Java, 8–64 unit UTF-16, 72 byte
+    UTF-8 versi Java, urutan dan teks pesan sama). Perilaku Java (`isBlank`, `trim`,
+    `getBytes(UTF_8)`) dicek dengan jshell terhadap Hibernate Validator 9.1.6.
+- Catatan untuk sesi berikutnya: B.2.7 menghapus `context.go('/')` di `LoginScreen._submit`
+  dan `RegisterScreen._submit` (redirect yang memindahkan pengguna). Login validator
+  (`validateEmail`) tetap longgar seperti B.2.5. Uji manual B.2.6 (langkah 1–8) lulus di
+  emulator Android, setelah aturan "tanpa spasi" pada email dihapus; iOS Simulator belum.
 
 ### 2026-12-09 — Tugas B.2.5: layar Masuk, AuthSessionNotifier, cadangan Android
 - Yang dibuat/diubah:

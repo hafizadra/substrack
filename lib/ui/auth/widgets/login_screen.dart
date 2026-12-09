@@ -8,13 +8,17 @@ import '../../../routing/app_router.dart';
 import '../../../utils/auth_validators.dart';
 import '../view_models/login_view_model.dart';
 import 'auth_form_fields.dart';
+import 'auth_prefill.dart';
 
 /// Layar Masuk (US-01, tugas B.2.5).
 ///
 /// Sebelum ada redirect (B.2.7), layar ini dibuka dari alat debug di
-/// Pengaturan.
+/// Pengaturan. [prefill] mengisi email dan pemberitahuan saat datang dari
+/// layar Daftar (tugas B.2.6).
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.prefill});
+
+  final AuthPrefill? prefill;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -22,7 +26,9 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(
+    text: widget.prefill?.email,
+  );
   final _passwordController = TextEditingController();
 
   @override
@@ -43,6 +49,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     final banner = state.bannerMessage;
+    // Pemberitahuan dari layar Daftar hilang setelah percobaan masuk pertama.
+    final notice = state.failure == null ? widget.prefill?.notice : null;
     return Scaffold(
       appBar: AppBar(title: const Text('Masuk')),
       body: SafeArea(
@@ -75,6 +83,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onSubmitted: () => _submit(viewModel),
                 ),
                 const SizedBox(height: 24),
+                if (notice != null) ...[
+                  Text(
+                    notice,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (banner != null) ...[
                   Text(
                     banner,
@@ -96,6 +113,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         )
                       : const Text('Masuk'),
+                ),
+                const SizedBox(height: 8),
+                // pushReplacement: layar ini diganti, jadi bolak-balik
+                // Masuk ⇄ Daftar tidak menumpuk (tugas B.2.6).
+                TextButton(
+                  onPressed: state.isSubmitting
+                      ? null
+                      : () => context.pushReplacement(
+                          AppRoutes.register,
+                          extra: AuthPrefill(email: _emailController.text),
+                        ),
+                  child: const Text('Belum punya akun? Daftar'),
                 ),
               ],
             ),

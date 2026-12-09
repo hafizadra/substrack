@@ -10,7 +10,12 @@ import 'package:subscription_tracker/domain/models/auth_session.dart';
 /// itu, helper tetap memakai `RemoteAuthRepository` dengan penyimpanan palsu
 /// kosong dan jaringan palsu yang selalu mati.
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({this.storedSession, this.loginResult, this.loginError});
+  FakeAuthRepository({
+    this.storedSession,
+    this.loginResult,
+    this.loginError,
+    this.registerError,
+  });
 
   /// Sesi di "HP"; dikembalikan [restoreSession], diisi [login] yang
   /// berhasil, dan dihapus [logout].
@@ -26,11 +31,31 @@ class FakeAuthRepository implements AuthRepository {
   /// "sedang mengirim" bisa diperiksa.
   Completer<void>? loginGate;
 
+  /// Bila diisi, [register] melempar kegagalan ini. Tanpa itu [register]
+  /// berhasil tanpa mengubah apa pun (tugas B.2.6).
+  AuthFailure? registerError;
+
+  /// Bila diisi, [register] menunggu completer ini selesai.
+  Completer<void>? registerGate;
+
   /// Bila diisi, [restoreSession] menunggu completer ini selesai.
   Completer<void>? restoreGate;
 
   /// Email dan password setiap panggilan [login], persis seperti diterima.
   final List<({String email, String password})> loginCalls = [];
+
+  /// Email dan password setiap panggilan [register], persis seperti diterima.
+  final List<({String email, String password})> registerCalls = [];
+
+  @override
+  Future<void> register({
+    required String email,
+    required String password,
+  }) async {
+    registerCalls.add((email: email, password: password));
+    if (registerGate case final gate?) await gate.future;
+    if (registerError case final error?) throw error;
+  }
 
   @override
   Future<AuthSession> login({
@@ -57,11 +82,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> logout() async => storedSession = null;
 
-  // Dibentuk saat dibutuhkan: register di B.2.6, fetchProfile di B.2.8.
-  @override
-  Future<void> register({required String email, required String password}) =>
-      throw UnimplementedError('FakeAuthRepository.register (B.2.6)');
-
+  // Dibentuk saat dibutuhkan di B.2.8.
   @override
   Future<AuthSession> fetchProfile(AuthSession session) =>
       throw UnimplementedError('FakeAuthRepository.fetchProfile (B.2.8)');

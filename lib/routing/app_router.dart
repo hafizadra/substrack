@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../ui/auth/widgets/auth_prefill.dart';
 import '../ui/auth/widgets/login_screen.dart';
+import '../ui/auth/widgets/register_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/dashboard/widgets/dashboard_screen.dart';
 import '../ui/settings/widgets/settings_screen.dart';
@@ -22,6 +24,7 @@ abstract final class AppRoutes {
   static String subscriptionEdit(int id) => '/subscriptions/$id/edit';
   static const String settings = '/settings';
   static const String login = '/login';
+  static const String register = '/register';
 }
 
 /// Router aplikasi. Dibuat lewat provider supaya tahap 2 bisa menambah
@@ -39,7 +42,14 @@ GoRouter appRouter(Ref ref) {
       // ini dibuka dari alat debug Pengaturan (tugas B.2.5).
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) =>
+            LoginScreen(prefill: _prefillFrom(state.extra)),
+      ),
+      // Dibuka dari tautan di layar Masuk (tugas B.2.6).
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (context, state) =>
+            RegisterScreen(prefill: _prefillFrom(state.extra)),
       ),
       // Tiap branch = satu tab dengan riwayat navigasinya sendiri.
       StatefulShellRoute.indexedStack(
@@ -116,3 +126,9 @@ GoRouter appRouter(Ref ref) {
   ref.onDispose(router.dispose);
   return router;
 }
+
+/// `extra` hanya dipakai bila memang [AuthPrefill]; isi lain diabaikan.
+AuthPrefill? _prefillFrom(Object? extra) => switch (extra) {
+  final AuthPrefill prefill => prefill,
+  _ => null,
+};

@@ -495,6 +495,26 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   server (`LoginRequest`). Sebelum redirect B.2.7, rute `/login` dibuka dari baris debug
   "Layar Masuk (sementara)" di Pengaturan (`kDebugMode`), yang juga menampilkan sesi
   tersimpan; berhasil masuk → `context.go('/')` sementara, dihapus di B.2.7.
+- **Layar Daftar (B.2.6):** `RegisterViewModel` (`Notifier<RegisterState>`, autoDispose)
+  memanggil `register` lalu `login` dengan email dan password yang sama, dan mengembalikan
+  `RegisterResult` (`ignored`, `failed`, `signedIn`, `accountCreated`). Repository dan
+  notifier sesi diambil sebelum `await` pertama supaya login otomatis tetap selesai walau
+  layar ditutup. Login otomatis gagal → `accountCreated` → layar Masuk lewat
+  `pushReplacement` dengan `AuthPrefill` (email + "Akun berhasil dibuat. Silakan masuk.");
+  daftar tidak diulang. Penempatan pesan: `EmailTaken` → "Email sudah digunakan" di bawah
+  kolom email (dicatat sebagai pesan kolom, hilang saat diketik); `ValidationFailed` per
+  kolom seperti layar Masuk; selain itu di atas tombol. Tautan Masuk ⇄ Daftar memakai
+  `pushReplacement` dan membawa email lewat `extra` (bukan query, supaya tidak tercatat di
+  alamat). Password tidak pernah dibawa antar layar.
+  **Validasi di HP tidak boleh lebih ketat dari server** (`RegisterRequest.java`).
+  Validasi email penuh (`@Email` Hibernate: label domain, tanda kutip, IDN) hanya ada di
+  server; aplikasi hanya mencegah kesalahan yang jelas: wajib diisi (kosong menurut
+  `isBlank` Java), maks 254 karakter setelah trim, dan ada `@`. Spasi tidak dicek, karena
+  server menerima bagian lokal berkutip seperti `"a b"@c.com`. Kasus lain (misalnya `a@b.`)
+  dikirim, dan `errors.email` dari server tampil di bawah kolom. Password sama persis dengan
+  server: NotBlank (`isBlank` Java, spasi tak-putus U+00A0 bukan spasi), 8–64 unit UTF-16,
+  maks 72 byte UTF-8 dihitung seperti `getBytes` Java (surrogate tunggal = 1 byte), dengan
+  urutan dan teks pesan yang sama (NotBlank → Size → MaxUtf8Bytes).
 - **Saat start:** bila ada token, `GET /auth/me` berjalan di latar belakang tanpa menahan
   layar. 200 → tetap masuk; 401 → keluar dengan banner; gagal jaringan → diabaikan, tetap
   masuk.

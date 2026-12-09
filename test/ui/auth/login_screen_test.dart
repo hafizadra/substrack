@@ -8,6 +8,7 @@ import 'package:subscription_tracker/domain/models/auth_failure.dart';
 import 'package:subscription_tracker/domain/models/auth_session.dart';
 import 'package:subscription_tracker/routing/app_router.dart';
 import 'package:subscription_tracker/ui/auth/view_models/auth_session_view_model.dart';
+import 'package:subscription_tracker/ui/auth/widgets/auth_prefill.dart';
 import 'package:subscription_tracker/ui/auth/widgets/login_screen.dart';
 import 'package:subscription_tracker/ui/dashboard/widgets/dashboard_screen.dart';
 
@@ -227,6 +228,44 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.loginCalls, hasLength(1));
+  });
+
+  testWidgets('tautan "Belum punya akun? Daftar" tampil (tugas B.2.6)', (
+    tester,
+  ) async {
+    await _pump(tester, FakeAuthRepository());
+
+    expect(find.text('Belum punya akun? Daftar'), findsOneWidget);
+  });
+
+  testWidgets('prefill dari layar Daftar: email terisi, pemberitahuan tampil '
+      'dan hilang setelah percobaan masuk (tugas B.2.6)', (tester) async {
+    await tester.pumpWidget(
+      testProviderScope(
+        authRepository: FakeAuthRepository(
+          loginError: const InvalidCredentials(),
+        ),
+        child: const MaterialApp(
+          home: LoginScreen(
+            prefill: AuthPrefill(
+              email: 'budi@mail.com',
+              notice: 'Akun berhasil dibuat. Silakan masuk.',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(_textOf(tester, _emailField), 'budi@mail.com');
+    expect(_textOf(tester, _passwordField), isEmpty);
+    expect(find.text('Akun berhasil dibuat. Silakan masuk.'), findsOneWidget);
+
+    await tester.enterText(_passwordField, 'salah1234');
+    await tester.tap(_loginButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Akun berhasil dibuat. Silakan masuk.'), findsNothing);
+    expect(find.text('Email atau password salah'), findsOneWidget);
   });
 
   group('lewat router aplikasi', () {
