@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.2
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.3
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -51,6 +51,41 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   - Model freemium menyebut sinkronisasi banyak perangkat, ekspor, dan analisis per kategori
     sebagai Premium, tetapi di aplikasi tidak ada pembatasan; cakupan US-09 dan US-11 tidak
     berubah. Ini dijelaskan saat presentasi.
+
+### 2026-12-09 — Tugas B.2.2: ApiError, AuthFailure, dan pemetaannya
+- Yang dibuat/diubah:
+  - `lib/data/api/api_error.dart`: `sealed class ApiError` + `ApiError.fromDioException`.
+    Jaringan (`connectionError`, semua timeout, `unknown` + `SocketException`/`HttpException`)
+    → `ApiUnreachable`; `badResponse` → `ApiProblem` (ProblemDetail dibaca toleran: kolom
+    bertipe salah dianggap tidak ada); `unknown` + `FormatException` dan `transformTimeout` →
+    `ApiInvalidResponse`; `cancel` → `ApiCancelled`; `badCertificate` dan `HandshakeException`
+    → `ApiBadCertificate`.
+  - `lib/domain/models/auth_failure.dart`: `sealed class AuthFailure` (7 varian, termasuk
+    `ServerFailure` baru untuk 5xx) dengan getter `message`.
+  - `lib/data/api/auth_failure_mapping.dart`: `authFailureFrom(ApiError)`, mencocokkan pasangan
+    status + `code`.
+  - `test/fakes/fake_http_adapter.dart`: `FakeHttpResponse.raw` untuk body HTML/JSON rusak;
+    test lama tidak berubah.
+  - Test baru: `test/data/api/api_error_test.dart`, `test/data/api/auth_failure_mapping_test.dart`,
+    `test/domain/models/auth_failure_test.dart` (51 test). Total 830 (sebelumnya 779).
+  - `docs/architecture.md`: daftar folder B.2 dan 7.3 (pemetaan error, sumber teks pesan).
+- Keputusan penting dan alasannya (disetujui 9 Des 2026):
+  - `ServerFailure` dipisah dari `UnexpectedFailure` karena teksnya berbeda.
+  - Teks milik aplikasi untuk semua `code`; hanya pesan per kolom `errors` dari server
+    (alasan di architecture.md 7.3).
+  - `ApiCancelled` dan `ApiBadCertificate` → `UnexpectedFailure`.
+  - Temuan di source dio 5.11.1: body ber-header JSON yang rusak membuat status hilang
+    (`unknown` + `FormatException`), sedangkan body `text/html` tetap membawa status.
+- Catatan untuk sesi berikutnya:
+  - B.2.4: body 2xx yang bentuknya tidak sesuai kontrak (misalnya halaman login Wi-Fi publik
+    yang menjawab 200 HTML) dilempar sebagai `ApiInvalidResponse`.
+  - B.2.6: `receiveTimeout` saat register bisa terjadi padahal akun sudah dibuat di server;
+    mendaftar ulang lalu dijawab `EmailTaken`. Pertimbangkan pesan atau login otomatis untuk
+    kasus ini.
+  - `authFailureFrom` tidak tahu endpoint mana yang dipanggil. Bila login dijawab 401
+    `UNAUTHORIZED` (seharusnya tidak terjadi karena server mengabaikan token di login),
+    hasilnya `SessionExpired`; B.2.4/B.2.8 perlu memastikan ini tidak mengeluarkan pengguna
+    secara keliru.
 
 ### 2026-12-09 — Tugas B.2.1: dio, alamat server, izin HTTP lokal, cek server
 - Yang dibuat/diubah:

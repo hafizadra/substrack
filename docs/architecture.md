@@ -135,11 +135,14 @@ lib/
 ├── domain/models/
 │   ├── auth_session.dart             # AuthSession: accessToken, userId, email (immutable, copyWith)
 │   └── auth_failure.dart             # sealed AuthFailure: EmailTaken, InvalidCredentials, ValidationFailed,
-│                                     #   SessionExpired, ServerUnreachable, UnexpectedFailure
+│                                     #   SessionExpired, ServerUnreachable, ServerFailure (5xx),
+│                                     #   UnexpectedFailure; getter `message` = teks milik aplikasi
 ├── data/
 │   ├── api/
 │   │   ├── api_client.dart           # Dio: baseUrl + /api/v1, timeout koneksi 5 dtk, terima 10 dtk
-│   │   ├── api_error.dart            # ProblemDetail → ApiError; DioException jaringan → ServerUnreachable
+│   │   ├── api_error.dart            # sealed ApiError dari DioException: ApiUnreachable, ApiProblem
+│   │   │                             #   (ProblemDetail), ApiInvalidResponse, ApiCancelled, ApiBadCertificate
+│   │   ├── auth_failure_mapping.dart # ApiError → AuthFailure (pasangan status + code)
 │   │   └── auth_interceptor.dart     # tempel Bearer token; 401 UNAUTHORIZED → sesi berakhir
 │   ├── repositories/
 │   │   ├── auth_repository.dart      # interface: register, login, restoreSession, fetchProfile, logout
@@ -433,6 +436,24 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Async
   backend) → "Keluar". Di B.2.7 hanya email dan "Keluar".
 - **Keluar:** dialog `AlertDialog.adaptive`, token dihapus, tanpa request ke server. Data Drift
   dan pengingat tidak diubah (K3).
+- **Pemetaan error (B.2.2):** `DioException` → `ApiError` → `AuthFailure`. Yang dicocokkan
+  pasangan status + `code`: 409 `EMAIL_TAKEN`, 401 `INVALID_CREDENTIALS`, 401 `UNAUTHORIZED`,
+  400 `VALIDATION`. Pasangan lain jatuh ke aturan status: 5xx → `ServerFailure`, selain itu
+  `UnexpectedFailure` (termasuk 401 tanpa `code`, sehingga hanya `UNAUTHORIZED` yang
+  mengeluarkan pengguna). Body bukan ProblemDetail (HTML proxy, `/error` bawaan Spring) tetap
+  memakai status-nya. Body ber-header JSON yang rusak kehilangan status di dio
+  (`unknown` + `FormatException`) → `UnexpectedFailure`. Dibatalkan dan sertifikat ditolak →
+  `UnexpectedFailure`, bukan `ServerUnreachable`, supaya masalah keamanan tidak tersamar
+  sebagai server mati.
+- **Sumber teks pesan:** teks milik aplikasi (`AuthFailure.message`), bukan `detail` dari
+  server, juga untuk `code` yang tidak dikenal. Alasannya: kalimat atau bahasa server bisa
+  berubah tanpa rilis aplikasi, body bisa berasal dari proxy atau `/error` Spring yang
+  berbahasa Inggris, dan teks aplikasi bisa diuji tanpa server. `detail` hanya disimpan untuk
+  debug. Pengecualian: pesan per kolom `errors` dipakai apa adanya, karena server tidak
+  mengirim nama aturan yang dilanggar (misalnya batas 72 byte UTF-8) sehingga aplikasi tidak
+  bisa menyusun kalimatnya sendiri. Risikonya bahasa berbeda bila server berganti bahasa;
+  dampaknya kecil karena form memvalidasi email dan 8–64 karakter di HP. Bila server kelak
+  mengirim kode aturan per kolom, aplikasi beralih ke teks sendiri.
 - **Server mati:** `connectionError`, `connectionTimeout`, `receiveTimeout`, `sendTimeout` →
   `ServerUnreachable`, ditampilkan sebagai pesan, tidak crash. 5xx → "Terjadi kesalahan di
   server. Coba lagi nanti." Pengguna yang sudah masuk tetap bisa memakai data lokal seperti

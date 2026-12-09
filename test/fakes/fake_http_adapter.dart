@@ -8,12 +8,27 @@ typedef FakeHttpHandler = FakeHttpResponse Function(RequestOptions options);
 
 /// Isi jawaban [FakeHttpAdapter]: status dan body JSON.
 class FakeHttpResponse {
-  const FakeHttpResponse(this.statusCode, [this.json]);
+  const FakeHttpResponse(this.statusCode, [this.json])
+    : rawBody = null,
+      contentType = Headers.jsonContentType;
+
+  /// Body teks apa adanya, misalnya halaman HTML dari proxy atau JSON yang
+  /// rusak (tugas B.2.2).
+  const FakeHttpResponse.raw(
+    this.statusCode,
+    String this.rawBody, {
+    this.contentType = 'text/html; charset=utf-8',
+  }) : json = null;
 
   final int statusCode;
 
   /// Body yang dikirim sebagai `application/json`; `null` = body kosong.
   final Object? json;
+
+  /// Bila tidak `null`, dikirim apa adanya menggantikan [json].
+  final String? rawBody;
+
+  final String contentType;
 }
 
 /// Pengganti jaringan untuk Dio di test: setiap request dijawab [handler]
@@ -35,12 +50,12 @@ class FakeHttpAdapter implements HttpClientAdapter {
   ) async {
     requests.add(options);
     final response = handler(options);
-    final body = response.json;
+    final json = response.json;
     return ResponseBody.fromString(
-      body == null ? '' : jsonEncode(body),
+      response.rawBody ?? (json == null ? '' : jsonEncode(json)),
       response.statusCode,
       headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
+        Headers.contentTypeHeader: [response.contentType],
       },
     );
   }

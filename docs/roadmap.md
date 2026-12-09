@@ -162,7 +162,7 @@ Penilaian lewat presentasi. Konsekuensinya:
     `NSLocalNetworkUsageDescription`, Android `network_security_config` di source set debug);
     `ServerHealthService` + baris "Server … [Cek server]" di alat debug Pengaturan;
     `scripts/run_device.sh` (membaca IP Mac saat dijalankan)
-  - [ ] B.2.2 `ApiError` dari ProblemDetail, `DioException` jaringan → `ServerUnreachable`;
+  - [x] B.2.2 `ApiError` dari ProblemDetail, `DioException` jaringan → `ServerUnreachable`;
     `sealed class AuthFailure`
   - [ ] B.2.3 `flutter_secure_storage`; `TokenStorage` + `SecureTokenStorage` + penanda instal
     ulang (`auth_installed` di shared_preferences); `FakeTokenStorage` di helper test
