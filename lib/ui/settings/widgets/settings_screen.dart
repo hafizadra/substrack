@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../view_models/settings_view_model.dart';
 import 'default_reminder_section.dart';
+import 'login_debug_tile.dart';
 import 'pending_notifications_dialog.dart';
 import 'server_check_tile.dart';
 
 /// Tab Pengaturan: pengingat bawaan (tugas 6.4b), ditambah alat uji
-/// pengembang di mode debug (notifikasi, dan cek server sejak B.2.1).
+/// pengembang di mode debug (notifikasi, cek server sejak B.2.1, dan layar
+/// Masuk sementara sejak B.2.5).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.showDebugTools = kDebugMode});
 
@@ -28,6 +30,7 @@ class SettingsScreen extends StatelessWidget {
             _TestNotificationTile(),
             _PendingNotificationsTile(),
             ServerCheckTile(),
+            LoginDebugTile(),
           ],
         ],
       ),

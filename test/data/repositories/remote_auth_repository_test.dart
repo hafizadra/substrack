@@ -425,6 +425,23 @@ void main() {
       expect(storage.session, session);
       expect(logs.single, isNot(contains(token)));
     });
+
+    test('gagal membaca sesi sebelum menyimpan email baru → '
+        'UnexpectedFailure, dicatat tanpa token, sesi tidak ditulis', () async {
+      storage
+        ..session = session
+        ..readError = storageError;
+
+      await expectLater(
+        repoWith(answer(200, {...userJson, 'email': 'baru@mail.com'}))
+            .fetchProfile(session),
+        throwsA(isA<UnexpectedFailure>()),
+      );
+      expect(storage.writeCount, 0);
+      expect(storage.session, session);
+      expect(logs.single, contains('Membaca sesi gagal'));
+      expect(logs.single, isNot(contains(token)));
+    });
   });
 
   group('logout', () {

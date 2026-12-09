@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/data/api/api_client.dart';
 import 'package:subscription_tracker/data/api/api_error.dart';
 import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/repositories/remote_auth_repository.dart';
 import 'package:subscription_tracker/domain/models/auth_session.dart';
 
+import '../fakes/fake_auth_repository.dart';
 import '../fakes/fake_http_adapter.dart';
 import '../fakes/fake_token_storage.dart';
 import '../fakes/offline_http_adapter.dart';
@@ -78,6 +80,27 @@ void main() {
       addTearDown(container.dispose);
 
       expect(container.read(apiClientProvider), same(client));
+    });
+  });
+
+  // Tugas B.2.5.
+  group('authRepositoryProvider', () {
+    test('bawaan: RemoteAuthRepository asli (tidak di-override)', () {
+      final container = createTestContainer();
+      addTearDown(container.dispose);
+
+      expect(
+        container.read(authRepositoryProvider),
+        isA<RemoteAuthRepository>(),
+      );
+    });
+
+    test('parameter authRepository dipakai', () {
+      final fake = FakeAuthRepository();
+      final container = createTestContainer(authRepository: fake);
+      addTearDown(container.dispose);
+
+      expect(container.read(authRepositoryProvider), same(fake));
     });
   });
 }

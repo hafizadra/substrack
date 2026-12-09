@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:subscription_tracker/data/database/app_database.dart';
 import 'package:subscription_tracker/data/providers.dart';
+import 'package:subscription_tracker/data/repositories/auth_repository.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/notification_service.dart';
 import 'package:subscription_tracker/data/services/token_storage.dart';
@@ -41,6 +42,9 @@ import '../fakes/offline_http_adapter.dart';
 ///   [OfflineHttpAdapter] (setiap request gagal seperti server mati). Test
 ///   lama yang meng-override `apiClientProvider` lewat [overrides] tetap
 ///   berlaku.
+/// - [authRepository]: bawaan tidak di-override, yaitu `RemoteAuthRepository`
+///   asli di atas [tokenStorage] dan [httpAdapter] (belum masuk, server mati).
+///   Test layar Masuk memberi `FakeAuthRepository`.
 /// - [overrides]: override lain, misalnya repository atau `todayProvider`.
 /// - [retry]: diteruskan ke Riverpod, misalnya `(_, _) => null` untuk
 ///   mematikan retry otomatis.
@@ -51,6 +55,7 @@ ProviderContainer createTestContainer({
   Map<String, Object> sharedPreferences = const {},
   TokenStorage? tokenStorage,
   HttpClientAdapter? httpAdapter,
+  AuthRepository? authRepository,
   List<Override> overrides = const [],
   Duration? Function(int retryCount, Object error)? retry,
 }) => ProviderContainer(
@@ -62,6 +67,7 @@ ProviderContainer createTestContainer({
     sharedPreferences: sharedPreferences,
     tokenStorage: tokenStorage,
     httpAdapter: httpAdapter,
+    authRepository: authRepository,
     overrides: overrides,
   ),
 );
@@ -76,6 +82,7 @@ ProviderScope testProviderScope({
   Map<String, Object> sharedPreferences = const {},
   TokenStorage? tokenStorage,
   HttpClientAdapter? httpAdapter,
+  AuthRepository? authRepository,
   List<Override> overrides = const [],
   Duration? Function(int retryCount, Object error)? retry,
 }) => ProviderScope(
@@ -87,6 +94,7 @@ ProviderScope testProviderScope({
     sharedPreferences: sharedPreferences,
     tokenStorage: tokenStorage,
     httpAdapter: httpAdapter,
+    authRepository: authRepository,
     overrides: overrides,
   ),
   child: child,
@@ -114,6 +122,7 @@ List<Override> _testOverrides({
   required Map<String, Object> sharedPreferences,
   required TokenStorage? tokenStorage,
   required HttpClientAdapter? httpAdapter,
+  required AuthRepository? authRepository,
   required List<Override> overrides,
 }) {
   setTestSharedPreferences(sharedPreferences);
@@ -128,6 +137,9 @@ List<Override> _testOverrides({
     apiHttpAdapterProvider.overrideWithValue(
       httpAdapter ?? OfflineHttpAdapter(),
     ),
+    // Hanya bila diberi: tanpa parameter ini perilaku test lama tidak berubah.
+    if (authRepository != null)
+      authRepositoryProvider.overrideWithValue(authRepository),
     if (database != null)
       appDatabaseProvider.overrideWithValue(database)
     else

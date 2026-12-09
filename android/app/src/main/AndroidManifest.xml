@@ -7,7 +7,11 @@
          jadwal tidak tepat (BR-07). USE_EXACT_ALARM sengaja tidak dipakai:
          Play Store membatasinya untuk aplikasi jam alarm dan kalender. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Sesi login tidak ikut dicadangkan (tugas B.2.5); lihat
+         res/xml/data_extraction_rules.xml dan backup_rules.xml. -->
     <application
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:label="SubsTrack"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

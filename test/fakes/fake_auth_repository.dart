@@ -1,0 +1,68 @@
+import 'dart:async';
+
+import 'package:subscription_tracker/data/repositories/auth_repository.dart';
+import 'package:subscription_tracker/domain/models/auth_failure.dart';
+import 'package:subscription_tracker/domain/models/auth_session.dart';
+
+/// [AuthRepository] palsu untuk test ViewModel dan widget (tugas B.2.5).
+///
+/// Diberikan lewat parameter `authRepository` di helper test. Tanpa parameter
+/// itu, helper tetap memakai `RemoteAuthRepository` dengan penyimpanan palsu
+/// kosong dan jaringan palsu yang selalu mati.
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.storedSession, this.loginResult, this.loginError});
+
+  /// Sesi di "HP"; dikembalikan [restoreSession], diisi [login] yang
+  /// berhasil, dan dihapus [logout].
+  AuthSession? storedSession;
+
+  /// Sesi yang dikembalikan [login] bila [loginError] kosong.
+  AuthSession? loginResult;
+
+  /// Bila diisi, [login] melempar kegagalan ini.
+  AuthFailure? loginError;
+
+  /// Bila diisi, [login] menunggu completer ini selesai, supaya keadaan
+  /// "sedang mengirim" bisa diperiksa.
+  Completer<void>? loginGate;
+
+  /// Bila diisi, [restoreSession] menunggu completer ini selesai.
+  Completer<void>? restoreGate;
+
+  /// Email dan password setiap panggilan [login], persis seperti diterima.
+  final List<({String email, String password})> loginCalls = [];
+
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
+    loginCalls.add((email: email, password: password));
+    if (loginGate case final gate?) await gate.future;
+    if (loginError case final error?) throw error;
+    final session = loginResult;
+    if (session == null) {
+      throw StateError('FakeAuthRepository: loginResult belum diisi');
+    }
+    storedSession = session;
+    return session;
+  }
+
+  @override
+  Future<AuthSession?> restoreSession() async {
+    if (restoreGate case final gate?) await gate.future;
+    return storedSession;
+  }
+
+  @override
+  Future<void> logout() async => storedSession = null;
+
+  // Dibentuk saat dibutuhkan: register di B.2.6, fetchProfile di B.2.8.
+  @override
+  Future<void> register({required String email, required String password}) =>
+      throw UnimplementedError('FakeAuthRepository.register (B.2.6)');
+
+  @override
+  Future<AuthSession> fetchProfile(AuthSession session) =>
+      throw UnimplementedError('FakeAuthRepository.fetchProfile (B.2.8)');
+}

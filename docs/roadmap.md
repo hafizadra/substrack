@@ -168,7 +168,7 @@ Penilaian lewat presentasi. Konsekuensinya:
     ulang (`auth_installed` di shared_preferences); `FakeTokenStorage` di helper test
   - [x] B.2.4 `AuthRepository` + `RemoteAuthRepository` (register, login, restoreSession,
     fetchProfile, logout)
-  - [ ] B.2.5 `AuthSessionNotifier`, `LoginViewModel`, `LoginScreen`, rute `/login` (belum
+  - [x] B.2.5 `AuthSessionNotifier`, `LoginViewModel`, `LoginScreen`, rute `/login` (belum
     ada redirect); kecualikan file `shared_prefs` milik flutter_secure_storage dari Auto Backup
     Android (`data_extraction_rules.xml` + `backup_rules.xml`) setelah nama filenya dipastikan
     di emulator sesudah login pertama (ditunda dari B.2.3); `test/fakes/fake_auth_repository.dart`

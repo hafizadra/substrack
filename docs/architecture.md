@@ -20,7 +20,9 @@ Repository ──► NotificationService ──► flutter_local_notifications
 - **ViewModel** menyimpan state layar (`AsyncValue`: loading, error, data) dan memanggil repository.
   `AsyncNotifier` untuk data yang dimuat sekali (`build()` mengembalikan `Future`);
   `StreamNotifier` untuk data yang terus berubah dari `watchAll()` (`build()` mengembalikan
-  `Stream`), sehingga layar diperbarui otomatis saat data berubah. ViewModel menyiapkan teks
+  `Stream`), sehingga layar diperbarui otomatis saat data berubah. Layar yang tidak memuat
+  data saat dibuka (form Masuk/Daftar, tombol "Cek server") memakai `Notifier` biasa dengan
+  field `isSubmitting`/`isChecking` di state. ViewModel menyiapkan teks
   tampilan (contoh `SubscriptionListItem`), jadi widget hanya menampilkan.
 - **"Hari ini"** dibaca dari `todayProvider`, bukan `DateTime.now()` di widget atau ViewModel,
   supaya test bisa memakai tanggal tetap lewat override.
@@ -398,7 +400,7 @@ Prefix `/api/v1`. Error berbentuk ProblemDetail: `{"status", "title", "detail", 
 ### 7.3 Aplikasi di B.2
 
 ```text
-LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (AsyncNotifier, autoDispose)
+LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notifier, autoDispose)
                                         │           AuthSessionNotifier (keepAlive) ◄── redirect router
                                         ▼                    ▲
                                  AuthRepository (interface) ─┘
@@ -437,7 +439,14 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Async
   - Android: `AndroidOptions` bawaan. Kunci di Keystore tidak bisa keluar dari perangkat; data
     yang dipulihkan tanpa kuncinya dihapus plugin (`resetOnError`) sehingga terbaca kosong.
     `allowBackup="false"` tidak dipakai karena akan ikut menghentikan cadangan database
-    Drift. Pengecualian file plugin dari Auto Backup ditambahkan di B.2.5.
+    Drift. Sebagai gantinya (B.2.5), file `shared_prefs` plugin dikecualikan dari cadangan:
+    `res/xml/data_extraction_rules.xml` (API 31+, `cloud-backup` dan `device-transfer`) dan
+    `res/xml/backup_rules.xml` (API 30 ke bawah), dipasang di manifest `main` supaya berlaku
+    juga di build release. Isinya hanya `exclude`, jadi file lain tetap dicadangkan. Nama
+    file dipastikan di emulator (plugin 11.2.0): `FlutterSecureStorage.xml`,
+    `FlutterSecureKeyStorage.xml`, `FlutterSecureStorageConfiguration:FlutterSecureStorage.xml`.
+    Bila versi plugin berubah, periksa ulang dengan
+    `adb shell run-as com.hafizadra.subscription_tracker ls shared_prefs`.
   - Penanda instal ulang: iOS menyimpan Keychain walau aplikasi dihapus. Sebelum operasi
     pertama (`read`, `write`, atau `clear`), `SecureTokenStorage` memeriksa `auth_installed` di
     shared_preferences, sekali per proses. Bila belum ada: hapus `auth_session`, baru tulis
@@ -473,6 +482,19 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Async
     (itu tugas interceptor). Email baru ditulis hanya bila sesi tersimpan masih memakai token
     yang sama, sehingga keluar atau ganti akun selama request berjalan tidak dibatalkan. `id`
     yang berbeda dengan sesi → `UnexpectedFailure`.
+- **Layar Masuk (B.2.5):** `AuthSessionNotifier` (keepAlive, `AsyncNotifier<AuthSession?>`)
+  memulihkan sesi lewat `restoreSession` dan diisi `signedIn` setelah login. Login yang
+  selesai sebelum pemulihan dari HP tidak ditimpa hasil pemulihan yang lebih lama.
+  `LoginViewModel` (`Notifier<LoginState>`, autoDispose) mengabaikan kirim kedua selama
+  `isSubmitting` dan hanya menangkap `AuthFailure`. Penempatan pesan: `ValidationFailed`
+  dengan kunci `email`/`password` → di bawah kolomnya (pesan server, hilang saat kolom
+  diketik); selain itu `failure.message` di atas tombol. `InvalidCredentials` mengosongkan
+  password saja. `SessionExpired` saat login hanya ditampilkan, sesi tidak diubah. Validasi
+  di HP: email wajib + format longgar (ada `@`, tanpa spasi, setelah trim), password wajib
+  tanpa cek panjang. Password tidak pernah di-trim; email di-trim oleh repository dan
+  server (`LoginRequest`). Sebelum redirect B.2.7, rute `/login` dibuka dari baris debug
+  "Layar Masuk (sementara)" di Pengaturan (`kDebugMode`), yang juga menampilkan sesi
+  tersimpan; berhasil masuk → `context.go('/')` sementara, dihapus di B.2.7.
 - **Saat start:** bila ada token, `GET /auth/me` berjalan di latar belakang tanpa menahan
   layar. 200 → tetap masuk; 401 → keluar dengan banner; gagal jaringan → diabaikan, tetap
   masuk.

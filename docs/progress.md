@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.5
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.6
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -17,6 +17,62 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.5: layar Masuk, AuthSessionNotifier, cadangan Android
+- Yang dibuat/diubah:
+  - Baru: `lib/ui/auth/view_models/auth_session_view_model.dart` (`AuthSessionNotifier`,
+    provider `authSessionProvider`), `login_view_model.dart` (`LoginViewModel`, `LoginState`,
+    `LoginField`), `lib/ui/auth/widgets/login_screen.dart`, `auth_form_fields.dart`
+    (`EmailField`, `PasswordField` dengan tombol mata), `lib/utils/auth_validators.dart`,
+    `lib/ui/settings/widgets/login_debug_tile.dart`; `*.g.dart` hasil build_runner.
+  - Diubah: `lib/routing/app_router.dart` (rute `/login` di luar shell),
+    `settings_screen.dart` (baris debug "Layar Masuk (sementara)").
+  - Android (hanya tiga file): `res/xml/data_extraction_rules.xml`, `res/xml/backup_rules.xml`
+    (baru), `AndroidManifest.xml` main (`dataExtractionRules` + `fullBackupContent`).
+  - Test: `FakeAuthRepository`; parameter `authRepository` di `createTestContainer` dan
+    `testProviderScope` (bawaan tidak di-override). Baru: `auth_validators_test` (8),
+    `auth_session_view_model_test` (5), `login_view_model_test` (16), `login_screen_test`
+    (12). Tambahan di file lama: `test_providers_test` (+2), `settings_screen_test` (+3),
+    `remote_auth_repository_test` (+1: gagal membaca sesi di `fetchProfile` tidak mencatat
+    token dan tidak menulis sesi).
+  - Dokumen: AGENTS.md (ViewModel boleh `Notifier` biasa), architecture.md bagian 1 dan 7.3,
+    roadmap (B.2.5 dicentang).
+- Keputusan penting dan alasannya (disetujui 9 Des 2026):
+  - `LoginViewModel` = `Notifier<LoginState>`, bukan `AsyncNotifier`: layar tidak memuat data
+    saat dibuka (preseden `ServerCheckViewModel`).
+  - Pintu masuk sementara: rute `/login` permanen + baris debug di Pengaturan (`kDebugMode`).
+    Berhasil masuk → `context.go('/')`, dihapus di B.2.7.
+  - Email login berformat longgar (ada `@`, tanpa spasi, setelah trim). Password tidak pernah
+    di-trim (diuji di ViewModel, layar, validator, dan repository).
+  - Server memangkas dan mengecilkan huruf email saat login: `substrack-api`
+    `src/main/java/com/hafizadra/substrack/api/auth/LoginRequest.java:23-27`
+    (`email.trim().toLowerCase(Locale.ROOT)`), sama dengan `RegisterRequest.java:36-40`.
+    Aplikasi tetap trim di `RemoteAuthRepository._credentials` (B.2.4).
+  - Bug ditemukan lewat test: `restoreSession` yang selesai setelah login menimpa sesi baru
+    dengan hasil lama (Riverpod tetap memakai hasil `build`). Diperbaiki di
+    `AuthSessionNotifier.build`.
+  - Nama file `shared_prefs` plugin (flutter_secure_storage 11.2.0) dipastikan di emulator
+    lewat `adb shell run-as … ls shared_prefs`: `FlutterSecureStorage.xml`,
+    `FlutterSecureKeyStorage.xml`, `FlutterSecureStorageConfiguration:FlutterSecureStorage.xml`.
+    File dibuat saat sesi pertama kali dibaca, bukan baru saat login. `FlutterSecureStorageConfiguration.xml`
+    (nama lama yang hanya dibaca plugin) tidak muncul, jadi tidak dimasukkan. Uji `bmgr` tidak
+    dilakukan (sesuai keputusan); atribut dan isi XML terbukti masuk APK lewat `aapt2 dump`.
+- Hasil: `flutter analyze` bersih; `flutter test` 941 lulus (894 lama tanpa diubah + 47 baru);
+  `git diff ios/` kosong; `android/` hanya tiga file di atas.
+- Uji di emulator Android (oleh agent, server lokal + akun uji `uji.b25@substrack.test` dibuat
+  lewat `curl`): password salah → "Email atau password salah", password dikosongkan, email
+  tetap; benar → Dashboard; aplikasi ditutup dan dibuka lagi → "Masuk sebagai
+  uji.b25@substrack.test"; server dimatikan → "Server tidak dapat dihubungi…", tanpa crash,
+  isian tetap.
+- Uji manual pemilik, 9 Des 2026: lulus semua di emulator Android dan iOS Simulator (iPhone 16,
+  iOS 18.6): validasi kolom kosong dan format email, tombol mata, password salah, masuk
+  berhasil dengan Enter, sesi tetap ada setelah aplikasi ditutup dan dibuka lagi, pesan saat
+  server mati. **Uji B.2.1 yang tertunda di iOS selesai:** "Cek server" di iOS Simulator
+  lulus.
+- Catatan untuk sesi berikutnya: B.2.6 memakai `EmailField`/`PasswordField`
+  (`autofillHints: [AutofillHints.newPassword]`) dan menambah validator 8–64 karakter;
+  `FakeAuthRepository.register` masih `UnimplementedError`. B.2.7 menghapus
+  `context.go('/')` di `LoginScreen._submit` dan baris debug bila sudah ada bagian Akun.
 
 ### 2026-12-09 — Tugas B.2.4: AuthRepository + RemoteAuthRepository
 - Yang dibuat/diubah:
@@ -200,6 +256,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
     crash). **Ketukan "Cek server" di iOS Simulator tertunda**: aplikasi Simulator tidak
     terpasang setelah update Xcode 27 (komponen iOS 27.2, 16,64 GB, sedang diunduh). Ketukan
     itu diverifikasi setelah komponen terpasang; logikanya sudah teruji lewat probe di atas.
+    **Selesai 9 Des 2026 (dicatat di B.2.5):** "Cek server" di iOS Simulator (iPhone 16,
+    iOS 18.6) lulus.
 - Catatan untuk sesi berikutnya:
   - `docs/architecture.md` 7.3 sudah dikoreksi sesuai hasil percobaan (pengaturan tetap
     terpasang sebagai pagar kode platform; alamat koneksi dari `api_config.dart`).

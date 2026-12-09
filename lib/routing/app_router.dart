@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../ui/auth/widgets/login_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/dashboard/widgets/dashboard_screen.dart';
 import '../ui/settings/widgets/settings_screen.dart';
@@ -20,6 +21,7 @@ abstract final class AppRoutes {
   static String subscriptionDetail(int id) => '/subscriptions/$id';
   static String subscriptionEdit(int id) => '/subscriptions/$id/edit';
   static const String settings = '/settings';
+  static const String login = '/login';
 }
 
 /// Router aplikasi. Dibuat lewat provider supaya tahap 2 bisa menambah
@@ -33,6 +35,12 @@ GoRouter appRouter(Ref ref) {
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.dashboard,
     routes: [
+      // Di luar shell: tanpa NavigationBar. Sampai redirect B.2.7 ada, layar
+      // ini dibuka dari alat debug Pengaturan (tugas B.2.5).
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
       // Tiap branch = satu tab dengan riwayat navigasinya sendiri.
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

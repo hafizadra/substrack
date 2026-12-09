@@ -9,8 +9,10 @@ import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/settings_service.dart';
+import 'package:subscription_tracker/domain/models/auth_session.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 
+import '../../fakes/fake_auth_repository.dart';
 import '../../fakes/fake_http_adapter.dart';
 import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_settings_service.dart';
@@ -294,6 +296,59 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Server tidak dapat dihubungi'), findsOneWidget);
+    });
+  });
+
+  // Tugas B.2.5: pintu masuk sementara ke layar Masuk sebelum redirect B.2.7.
+  group('layar Masuk sementara (B.2.5)', () {
+    Future<void> pumpWithSession(
+      WidgetTester tester, {
+      required bool showDebugTools,
+      AuthSession? session,
+    }) async {
+      await tester.pumpWidget(
+        testProviderScope(
+          authRepository: FakeAuthRepository(storedSession: session),
+          child: MaterialApp(
+            home: SettingsScreen(showDebugTools: showDebugTools),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tidak tampil di luar mode debug', (tester) async {
+      await pumpWithSession(tester, showDebugTools: false);
+
+      expect(find.text('Layar Masuk (sementara)'), findsNothing);
+    });
+
+    testWidgets('belum masuk → "Belum masuk"', (tester) async {
+      await pumpWithSession(tester, showDebugTools: true);
+
+      await tester.scrollUntilVisible(
+        find.text('Layar Masuk (sementara)'),
+        100,
+      );
+      expect(find.text('Belum masuk'), findsOneWidget);
+    });
+
+    testWidgets('sesi tersimpan → "Masuk sebagai <email>"', (tester) async {
+      await pumpWithSession(
+        tester,
+        showDebugTools: true,
+        session: const AuthSession(
+          accessToken: 'token-rahasia',
+          userId: 7,
+          email: 'budi@mail.com',
+        ),
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('Layar Masuk (sementara)'),
+        100,
+      );
+      expect(find.text('Masuk sebagai budi@mail.com'), findsOneWidget);
     });
   });
 }
