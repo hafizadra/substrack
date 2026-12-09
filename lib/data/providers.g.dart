@@ -433,3 +433,151 @@ final class SettingsServiceProvider
 }
 
 String _$settingsServiceHash() => r'663ca645ade0bc64dd9e8f646ef438ad55e37949';
+
+/// Alamat server SubsTrack, dari `api_config.apiBaseUrl` (tugas B.2.1). Test
+/// meng-override provider ini, bukan memakai `--dart-define`.
+
+@ProviderFor(apiBaseUrl)
+final apiBaseUrlProvider = ApiBaseUrlProvider._();
+
+/// Alamat server SubsTrack, dari `api_config.apiBaseUrl` (tugas B.2.1). Test
+/// meng-override provider ini, bukan memakai `--dart-define`.
+
+final class ApiBaseUrlProvider
+    extends $FunctionalProvider<String, String, String>
+    with $Provider<String> {
+  /// Alamat server SubsTrack, dari `api_config.apiBaseUrl` (tugas B.2.1). Test
+  /// meng-override provider ini, bukan memakai `--dart-define`.
+  ApiBaseUrlProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'apiBaseUrlProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$apiBaseUrlHash();
+
+  @$internal
+  @override
+  $ProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  String create(Ref ref) {
+    return apiBaseUrl(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$apiBaseUrlHash() => r'1cfb95c74df4c08c6474abb563c91e3a7aac901d';
+
+/// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+
+@ProviderFor(apiClient)
+final apiClientProvider = ApiClientProvider._();
+
+/// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+
+final class ApiClientProvider
+    extends $FunctionalProvider<ApiClient, ApiClient, ApiClient>
+    with $Provider<ApiClient> {
+  /// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+  ApiClientProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'apiClientProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$apiClientHash();
+
+  @$internal
+  @override
+  $ProviderElement<ApiClient> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ApiClient create(Ref ref) {
+    return apiClient(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ApiClient value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ApiClient>(value),
+    );
+  }
+}
+
+String _$apiClientHash() => r'00643f6e557b793bd948cb680e75d2b14d2eb4fb';
+
+/// Pemeriksa `/actuator/health` untuk alat debug di Pengaturan.
+
+@ProviderFor(serverHealthService)
+final serverHealthServiceProvider = ServerHealthServiceProvider._();
+
+/// Pemeriksa `/actuator/health` untuk alat debug di Pengaturan.
+
+final class ServerHealthServiceProvider
+    extends
+        $FunctionalProvider<
+          ServerHealthService,
+          ServerHealthService,
+          ServerHealthService
+        >
+    with $Provider<ServerHealthService> {
+  /// Pemeriksa `/actuator/health` untuk alat debug di Pengaturan.
+  ServerHealthServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'serverHealthServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$serverHealthServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<ServerHealthService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ServerHealthService create(Ref ref) {
+    return serverHealthService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ServerHealthService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ServerHealthService>(value),
+    );
+  }
+}
+
+String _$serverHealthServiceHash() =>
+    r'e69828ae53f442aa983bce9391995927115599ce';

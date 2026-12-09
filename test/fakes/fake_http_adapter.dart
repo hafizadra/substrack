@@ -1,0 +1,50 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+/// Jawaban palsu untuk satu request.
+typedef FakeHttpHandler = FakeHttpResponse Function(RequestOptions options);
+
+/// Isi jawaban [FakeHttpAdapter]: status dan body JSON.
+class FakeHttpResponse {
+  const FakeHttpResponse(this.statusCode, [this.json]);
+
+  final int statusCode;
+
+  /// Body yang dikirim sebagai `application/json`; `null` = body kosong.
+  final Object? json;
+}
+
+/// Pengganti jaringan untuk Dio di test: setiap request dijawab [handler]
+/// tanpa koneksi sungguhan. Untuk meniru server mati, [handler] melempar
+/// `DioException.connectionError(...)` atau `DioException.connectionTimeout(...)`.
+class FakeHttpAdapter implements HttpClientAdapter {
+  FakeHttpAdapter(this.handler);
+
+  FakeHttpHandler handler;
+
+  /// Semua request yang masuk, berurutan.
+  final List<RequestOptions> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final response = handler(options);
+    final body = response.json;
+    return ResponseBody.fromString(
+      body == null ? '' : jsonEncode(body),
+      response.statusCode,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}

@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); lalu B.2.1
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.2
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -17,6 +17,64 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.1: dio, alamat server, izin HTTP lokal, cek server
+- Yang dibuat/diubah:
+  - `pubspec.yaml`/`pubspec.lock`: `dio` 5.11.1 (+ `dio_web_adapter` 2.2.2 sebagai
+    dependensinya); paket lain tidak berubah versi.
+  - `lib/config/api_config.dart`: `apiBaseUrl(platform)` = `--dart-define API_BASE_URL` bila
+    ada, selain itu `http://10.0.2.2:8080` (Android) / `http://localhost:8080` (lainnya);
+    spasi dan `/` di akhir dibuang.
+  - `lib/data/api/api_client.dart`: `ApiClient` (Dio, `baseUrl + /api/v1`, timeout koneksi
+    5 dtk, terima 10 dtk; `serverUrl()` untuk path di luar `/api/v1`).
+  - `lib/data/services/server_health_service.dart`: `GET /actuator/health` → `connected`,
+    `unreachable` (connectionError dan semua timeout jaringan), `unhealthy` (ada jawaban tetapi
+    bukan `UP`, termasuk `transformTimeout` yang baru ada di dio 5.11).
+  - `lib/data/providers.dart`: `apiBaseUrlProvider`, `apiClientProvider`,
+    `serverHealthServiceProvider` (keepAlive). `api_config` di-import dengan prefix karena
+    nama fungsinya sama dengan fungsi provider.
+  - Pengaturan (alat debug): `ServerCheckViewModel` + `ServerCheckTile` "Server: … [Cek
+    server]".
+  - `ios/Runner/Info.plist`: `NSAllowsLocalNetworking` + `NSLocalNetworkUsageDescription`.
+    Android: `src/debug/res/xml/network_security_config.xml` + `networkSecurityConfig` di
+    manifest debug (terbukti masuk ke APK debug lewat `aapt2 dump`).
+  - `scripts/run_device.sh` (belum pernah dijalankan; hanya untuk iPhone asli oleh pemilik).
+  - Test: `api_config_test`, `server_health_service_test` (adapter palsu + socket lokal
+    sungguhan: tipe konten actuator `+json` dan port tertutup), `server_check_view_model_test`,
+    tambahan grup "cek server" di `settings_screen_test`, `test/fakes/fake_http_adapter.dart`.
+    Total 779 test lulus.
+- Hasil percobaan izin HTTP (dio memakai `HttpClient` dari `dart:io`), 9 Des 2026:
+  - Emulator Android (build debug, config terpasang): server mini di dalam aplikasi lewat
+    `127.0.0.1` (ada di daftar) dan lewat `10.0.2.15` (tidak ada) sama-sama tersambung; IP Mac
+    `10.13.254.11:8080` (tidak ada di daftar) tersambung; `http://example.com` dijawab (404
+    dari situsnya). Jadi `network_security_config` **tidak membatasi dio**.
+  - iOS Simulator: `localhost`, IP Mac, dan `http://example.com` (domain internet, yang untuk
+    NSURLSession tetap diblokir ATS walau `NSAllowsLocalNetworking` aktif) semuanya
+    tersambung lewat HTTP. Jadi ATS **tidak berlaku untuk dio**.
+  - Kesimpulan: kedua pengaturan tetap dipasang (keputusan pemilik) sebagai pagar untuk kode
+    platform (WebView, plugin native), bukan pembatas lalu lintas Dart. Pembatas sebenarnya
+    untuk aplikasi: alamat hanya dari `api_config.dart`. `NSLocalNetworkUsageDescription`
+    tetap dibutuhkan di iPhone asli (izin Jaringan Lokal berlaku untuk semua socket); ini
+    belum diuji karena 7.4 belum ditutup.
+  - Cek server di UI: emulator Android diuji lewat ketukan `adb` (server menyala → "Server
+    terhubung"; server mati → "Server tidak dapat dihubungi", tanpa crash). iOS Simulator
+    diuji lewat probe sementara memakai `ServerHealthService` yang sama (menyala →
+    `connected`; mati → `connectionError` "Connection refused" → `unreachable`). Probe sudah
+    dihapus.
+  - Uji manual pemilik, 9 Des 2026: emulator Android lulus ("Server: http://10.0.2.2:8080";
+    Cek server → "Server terhubung"; server dimatikan → "Server tidak dapat dihubungi", tanpa
+    crash). **Ketukan "Cek server" di iOS Simulator tertunda**: aplikasi Simulator tidak
+    terpasang setelah update Xcode 27 (komponen iOS 27.2, 16,64 GB, sedang diunduh). Ketukan
+    itu diverifikasi setelah komponen terpasang; logikanya sudah teruji lewat probe di atas.
+- Catatan untuk sesi berikutnya:
+  - `docs/architecture.md` 7.3 sudah dikoreksi sesuai hasil percobaan (pengaturan tetap
+    terpasang sebagai pagar kode platform; alamat koneksi dari `api_config.dart`).
+  - Usulan untuk B.2.3: `test/helpers/test_providers.dart` memberi bawaan
+    `apiClientProvider` palsu (`ApiClient` dengan `FakeHttpAdapter`), bersama
+    `FakeTokenStorage`, supaya tidak ada test yang tanpa sengaja membuat koneksi sungguhan.
+    Saat ini test yang memakai jaringan meng-override provider itu sendiri.
+  - Saat menguji: bila `/actuator/health` lambat (MySQL mati), hasilnya `receiveTimeout` →
+    "tidak dapat dihubungi" setelah 10 dtk, padahal server Spring hidup.
 
 ### 2026-12-09 — Tugas B.2.0: dokumen B.2 (sekaligus menutup B.1.0)
 - Yang dibuat/diubah (dokumen saja, tanpa kode):

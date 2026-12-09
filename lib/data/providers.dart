@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../config/api_config.dart' as api_config;
 import '../utils/serial_task_queue.dart';
+import 'api/api_client.dart';
 import 'database/app_database.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/local_category_repository.dart';
@@ -11,6 +14,7 @@ import 'repositories/subscription_repository.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_permission_service.dart';
 import 'services/notification_service.dart';
+import 'services/server_health_service.dart';
 import 'services/settings_service.dart';
 import 'services/subscription_maintenance_service.dart';
 
@@ -74,3 +78,21 @@ NotificationPermissionService notificationPermissionService(Ref ref) =>
 /// dari helper test.
 @Riverpod(keepAlive: true)
 SettingsService settingsService(Ref ref) => SettingsService();
+
+/// Alamat server SubsTrack, dari `api_config.apiBaseUrl` (tugas B.2.1). Test
+/// meng-override provider ini, bukan memakai `--dart-define`.
+@Riverpod(keepAlive: true)
+String apiBaseUrl(Ref ref) => api_config.apiBaseUrl(defaultTargetPlatform);
+
+/// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+@Riverpod(keepAlive: true)
+ApiClient apiClient(Ref ref) {
+  final client = ApiClient(ref.watch(apiBaseUrlProvider));
+  ref.onDispose(client.close);
+  return client;
+}
+
+/// Pemeriksa `/actuator/health` untuk alat debug di Pengaturan.
+@Riverpod(keepAlive: true)
+ServerHealthService serverHealthService(Ref ref) =>
+    ServerHealthService(ref.watch(apiClientProvider));

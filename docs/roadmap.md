@@ -151,7 +151,7 @@ Penilaian lewat presentasi. Konsekuensinya:
   emulator Android; iPhone asli hanya oleh pemilik project
   - [x] B.2.0 Dokumen: rincian B.2 di roadmap, architecture.md (nama `substrack-api`, kontrak
     API, folder, rute, package), keputusan K1–K7 dan ringkasan B.1 di progress.md
-  - [ ] B.2.1 `dio`; alamat server dari satu tempat (`api_config.dart` + `--dart-define`
+  - [x] B.2.1 `dio`; alamat server dari satu tempat (`api_config.dart` + `--dart-define`
     `API_BASE_URL`); `ApiClient`; izin HTTP lokal sempit (iOS `NSAllowsLocalNetworking` +
     `NSLocalNetworkUsageDescription`, Android `network_security_config` di source set debug);
     `ServerHealthService` + baris "Server … [Cek server]" di alat debug Pengaturan;

@@ -1,14 +1,17 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:subscription_tracker/data/api/api_client.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/settings_service.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 
+import '../../fakes/fake_http_adapter.dart';
 import '../../fakes/fake_notification_service.dart';
 import '../../fakes/fake_settings_service.dart';
 import '../../helpers/test_providers.dart';
@@ -222,5 +225,75 @@ void main() {
 
     expect(find.text('Gagal memuat notifikasi terjadwal.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  // Tugas B.2.1: baris "Server … [Cek server]" di alat debug.
+  group('cek server (B.2.1)', () {
+    const baseUrl = 'http://server.test:8080';
+
+    Future<FakeHttpAdapter> pumpWithServer(
+      WidgetTester tester, {
+      required bool showDebugTools,
+    }) async {
+      final adapter = FakeHttpAdapter(
+        (_) => const FakeHttpResponse(200, {'status': 'UP'}),
+      );
+      await tester.pumpWidget(
+        testProviderScope(
+          overrides: [
+            apiBaseUrlProvider.overrideWithValue(baseUrl),
+            apiClientProvider.overrideWithValue(
+              ApiClient(baseUrl, adapter: adapter),
+            ),
+          ],
+          child: MaterialApp(
+            home: SettingsScreen(showDebugTools: showDebugTools),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return adapter;
+    }
+
+    testWidgets('tidak tampil di luar mode debug', (tester) async {
+      await pumpWithServer(tester, showDebugTools: false);
+
+      expect(find.text('Server: $baseUrl'), findsNothing);
+      expect(find.text('Cek server'), findsNothing);
+    });
+
+    testWidgets('menampilkan alamat; tanpa request sebelum diketuk', (
+      tester,
+    ) async {
+      final adapter = await pumpWithServer(tester, showDebugTools: true);
+
+      await tester.scrollUntilVisible(find.text('Cek server'), 100);
+      expect(find.text('Server: $baseUrl'), findsOneWidget);
+      expect(adapter.requests, isEmpty);
+    });
+
+    testWidgets('server menyala → "Server terhubung"', (tester) async {
+      await pumpWithServer(tester, showDebugTools: true);
+
+      await tester.scrollUntilVisible(find.text('Cek server'), 100);
+      await tester.tap(find.text('Cek server'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server terhubung'), findsOneWidget);
+    });
+
+    testWidgets('server mati → "Server tidak dapat dihubungi"', (tester) async {
+      final adapter = await pumpWithServer(tester, showDebugTools: true);
+      adapter.handler = (options) => throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'Connection refused',
+      );
+
+      await tester.scrollUntilVisible(find.text('Cek server'), 100);
+      await tester.tap(find.text('Cek server'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server tidak dapat dihubungi'), findsOneWidget);
+    });
   });
 }

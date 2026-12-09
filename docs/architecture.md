@@ -414,6 +414,13 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Async
   di iPhone asli. Android hanya di source set `debug`: `network_security_config.xml` dengan
   `localhost`, `127.0.0.1`, `10.0.2.2`. Android tidak mendukung rentang IP, jadi HP Android
   asli ditambahkan per IP bila benar-benar dipakai (K5).
+  Pengaturan ATS dan `network_security_config` tetap terpasang sebagai pagar untuk kode
+  bawaan platform (misalnya WebView atau plugin native), tetapi terbukti **tidak membatasi
+  dio**: dio memakai `HttpClient` dari `dart:io`, yang membuka socket sendiri, sehingga di
+  emulator Android dan iOS Simulator HTTP ke IP Mac maupun `http://example.com` tetap
+  tersambung (percobaan B.2.1, `docs/progress.md`). Alamat koneksi aplikasi hanya ditentukan
+  oleh `api_config.dart`. `NSLocalNetworkUsageDescription` tetap dibutuhkan, karena izin
+  Jaringan Lokal di iPhone asli berlaku untuk semua socket.
 - **Token:** disimpan di Keychain/Keystore. iOS menyimpan Keychain walau aplikasi dihapus,
   jadi penanda `auth_installed` di shared_preferences menghapus token lama setelah instal ulang.
   Kedaluwarsa token tidak dicek di HP (K4); hanya 401 `UNAUTHORIZED` dari server yang
