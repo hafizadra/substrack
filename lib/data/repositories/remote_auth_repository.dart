@@ -99,7 +99,9 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<AuthSession> fetchProfile(AuthSession session) async {
-    // Header dipasang di sini karena AuthInterceptor baru ada di B.2.8.
+    // Header dipasang sendiri karena yang diperiksa adalah [session], bukan
+    // sesi tersimpan. AuthInterceptor tidak menimpa header yang sudah ada,
+    // tetapi tetap melaporkan 401 UNAUTHORIZED atas token ini.
     final response = await _send(
       () => _client.dio.get<Object?>(
         '/auth/me',

@@ -273,7 +273,12 @@ void main() {
 
       await tester.scrollUntilVisible(find.text('Cek server'), 100);
       expect(find.text('Server: $baseUrl'), findsOneWidget);
-      expect(adapter.requests, isEmpty);
+      // Tugas B.2.8: `GET /auth/me` saat start memang berjalan (helper sudah
+      // masuk); yang diperiksa hanya cek server.
+      expect(
+        adapter.requests.where((r) => r.uri.path == '/actuator/health'),
+        isEmpty,
+      );
     });
 
     testWidgets('server menyala → "Server terhubung"', (tester) async {

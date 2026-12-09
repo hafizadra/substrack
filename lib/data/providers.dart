@@ -6,6 +6,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../config/api_config.dart' as api_config;
 import '../utils/serial_task_queue.dart';
 import 'api/api_client.dart';
+import 'api/auth_interceptor.dart';
+import 'api/session_rejection_signal.dart';
 import 'database/app_database.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/category_repository.dart';
@@ -14,6 +16,7 @@ import 'repositories/local_subscription_repository.dart';
 import 'repositories/remote_auth_repository.dart';
 import 'repositories/scheduling_subscription_repository.dart';
 import 'repositories/subscription_repository.dart';
+import 'services/cached_token_storage.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_permission_service.dart';
 import 'services/notification_service.dart';
@@ -98,14 +101,33 @@ String apiBaseUrl(Ref ref) => api_config.apiBaseUrl(defaultTargetPlatform);
 HttpClientAdapter? apiHttpAdapter(Ref ref) => null;
 
 /// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+///
+/// [AuthInterceptor] (tugas B.2.8) menempelkan token dari
+/// [tokenStorageProvider] dan melaporkan 401 `UNAUTHORIZED` ke
+/// [sessionRejectionSignalProvider].
 @Riverpod(keepAlive: true)
 ApiClient apiClient(Ref ref) {
   final client = ApiClient(
     ref.watch(apiBaseUrlProvider),
     adapter: ref.watch(apiHttpAdapterProvider),
   );
+  client.dio.interceptors.add(
+    AuthInterceptor(
+      ref.watch(tokenStorageProvider),
+      ref.watch(sessionRejectionSignalProvider).reject,
+    ),
+  );
   ref.onDispose(client.close);
   return client;
+}
+
+/// Kabar token ditolak server, dari [AuthInterceptor] ke
+/// `AuthSessionNotifier` (tugas B.2.8).
+@Riverpod(keepAlive: true)
+SessionRejectionSignal sessionRejectionSignal(Ref ref) {
+  final signal = SessionRejectionSignal();
+  ref.onDispose(signal.close);
+  return signal;
 }
 
 /// Pemeriksa `/actuator/health` untuk alat debug di Pengaturan.
@@ -116,8 +138,12 @@ ServerHealthService serverHealthService(Ref ref) =>
 /// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
 /// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
 /// `FakeTokenStorage` dari helper test.
+///
+/// Dibungkus [CachedTokenStorage] (tugas B.2.8), supaya `AuthInterceptor`
+/// tidak membaca Keychain di setiap request. Repository dan interceptor
+/// memakai objek yang sama, jadi masuk dan keluar langsung terlihat.
 @Riverpod(keepAlive: true)
-TokenStorage tokenStorage(Ref ref) => SecureTokenStorage();
+TokenStorage tokenStorage(Ref ref) => CachedTokenStorage(SecureTokenStorage());
 
 /// Repository akun (tugas B.2.4): server SubsTrack + sesi di [TokenStorage].
 @Riverpod(keepAlive: true)

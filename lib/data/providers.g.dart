@@ -548,16 +548,28 @@ final class ApiHttpAdapterProvider
 String _$apiHttpAdapterHash() => r'4bf044e67fd70d38d11495d5f3c71c550891e85a';
 
 /// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+///
+/// [AuthInterceptor] (tugas B.2.8) menempelkan token dari
+/// [tokenStorageProvider] dan melaporkan 401 `UNAUTHORIZED` ke
+/// [sessionRejectionSignalProvider].
 
 @ProviderFor(apiClient)
 final apiClientProvider = ApiClientProvider._();
 
 /// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+///
+/// [AuthInterceptor] (tugas B.2.8) menempelkan token dari
+/// [tokenStorageProvider] dan melaporkan 401 `UNAUTHORIZED` ke
+/// [sessionRejectionSignalProvider].
 
 final class ApiClientProvider
     extends $FunctionalProvider<ApiClient, ApiClient, ApiClient>
     with $Provider<ApiClient> {
   /// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
+  ///
+  /// [AuthInterceptor] (tugas B.2.8) menempelkan token dari
+  /// [tokenStorageProvider] dan melaporkan 401 `UNAUTHORIZED` ke
+  /// [sessionRejectionSignalProvider].
   ApiClientProvider._()
     : super(
         from: null,
@@ -591,7 +603,63 @@ final class ApiClientProvider
   }
 }
 
-String _$apiClientHash() => r'e238382147937aa2b6d7c042506d070fd9eaf516';
+String _$apiClientHash() => r'5cf0bd1557a24680cfc8e46469c4613ae2859251';
+
+/// Kabar token ditolak server, dari [AuthInterceptor] ke
+/// `AuthSessionNotifier` (tugas B.2.8).
+
+@ProviderFor(sessionRejectionSignal)
+final sessionRejectionSignalProvider = SessionRejectionSignalProvider._();
+
+/// Kabar token ditolak server, dari [AuthInterceptor] ke
+/// `AuthSessionNotifier` (tugas B.2.8).
+
+final class SessionRejectionSignalProvider
+    extends
+        $FunctionalProvider<
+          SessionRejectionSignal,
+          SessionRejectionSignal,
+          SessionRejectionSignal
+        >
+    with $Provider<SessionRejectionSignal> {
+  /// Kabar token ditolak server, dari [AuthInterceptor] ke
+  /// `AuthSessionNotifier` (tugas B.2.8).
+  SessionRejectionSignalProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sessionRejectionSignalProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sessionRejectionSignalHash();
+
+  @$internal
+  @override
+  $ProviderElement<SessionRejectionSignal> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SessionRejectionSignal create(Ref ref) {
+    return sessionRejectionSignal(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SessionRejectionSignal value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SessionRejectionSignal>(value),
+    );
+  }
+}
+
+String _$sessionRejectionSignalHash() =>
+    r'4e79671dc4a31b7e42383446c8eb4f180039ab8a';
 
 /// Pemeriksa `/actuator/health` untuk alat debug di Pengaturan.
 
@@ -649,6 +717,10 @@ String _$serverHealthServiceHash() =>
 /// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
 /// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
 /// `FakeTokenStorage` dari helper test.
+///
+/// Dibungkus [CachedTokenStorage] (tugas B.2.8), supaya `AuthInterceptor`
+/// tidak membaca Keychain di setiap request. Repository dan interceptor
+/// memakai objek yang sama, jadi masuk dan keluar langsung terlihat.
 
 @ProviderFor(tokenStorage)
 final tokenStorageProvider = TokenStorageProvider._();
@@ -656,6 +728,10 @@ final tokenStorageProvider = TokenStorageProvider._();
 /// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
 /// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
 /// `FakeTokenStorage` dari helper test.
+///
+/// Dibungkus [CachedTokenStorage] (tugas B.2.8), supaya `AuthInterceptor`
+/// tidak membaca Keychain di setiap request. Repository dan interceptor
+/// memakai objek yang sama, jadi masuk dan keluar langsung terlihat.
 
 final class TokenStorageProvider
     extends $FunctionalProvider<TokenStorage, TokenStorage, TokenStorage>
@@ -663,6 +739,10 @@ final class TokenStorageProvider
   /// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
   /// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
   /// `FakeTokenStorage` dari helper test.
+  ///
+  /// Dibungkus [CachedTokenStorage] (tugas B.2.8), supaya `AuthInterceptor`
+  /// tidak membaca Keychain di setiap request. Repository dan interceptor
+  /// memakai objek yang sama, jadi masuk dan keluar langsung terlihat.
   TokenStorageProvider._()
     : super(
         from: null,
@@ -696,7 +776,7 @@ final class TokenStorageProvider
   }
 }
 
-String _$tokenStorageHash() => r'dd46faaf319c003e67245b3421a841d3c20ae63a';
+String _$tokenStorageHash() => r'33c50de65efeb36f8edd8e95475b7075c5b035e4';
 
 /// Repository akun (tugas B.2.4): server SubsTrack + sesi di [TokenStorage].
 

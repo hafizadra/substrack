@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.8
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.9
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -17,6 +17,39 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.8: AuthInterceptor dan penanganan 401
+- Yang dibuat/diubah:
+  - Baru: `lib/data/api/auth_interceptor.dart` (`AuthInterceptor`),
+    `lib/data/api/session_rejection_signal.dart` (`SessionRejectionSignal`),
+    `lib/data/services/cached_token_storage.dart` (`CachedTokenStorage`).
+  - Diubah: `lib/data/providers.dart` (interceptor di `apiClientProvider`,
+    `sessionRejectionSignalProvider`, `tokenStorageProvider` dibungkus cache),
+    `auth_session_view_model.dart` (`GET /auth/me` di latar belakang setelah sesi dipulihkan,
+    menerima token ditolak, `SessionNotice`/`sessionNoticeProvider`), `login_screen.dart`
+    (pemberitahuan sesi berakhir), `remote_auth_repository.dart` (komentar saja),
+    `test/fakes/fake_auth_repository.dart` (`fetchProfile` palsu, `logoutGate`); `*.g.dart`.
+  - Test: 1061 total. 1018 test lama: 1017 lulus tanpa diubah; **1 diubah** (disetujui):
+    `settings_screen_test` "cek server: tanpa request sebelum diketuk" sekarang hanya
+    memeriksa tidak ada request `/actuator/health`, karena `/auth/me` saat start memang
+    berjalan. 43 baru: interceptor 16, cache 8, sesi berakhir 19 (termasuk layar dan K3).
+    Teks `SessionExpired.message` tidak diubah.
+- Keputusan penting dan alasannya (disetujui 9 Des 2026):
+  - P1: `/auth/me` saat start sesuai roadmap; P2: satu kalimat, `SessionExpired().message`.
+  - Token dibaca dari cache memori, bukan Keychain per request. Sesi tidak terbaca → request
+    tidak dikirim (bukan dikirim tanpa token).
+  - Interceptor → sinyal → `AuthSessionNotifier`, supaya lapisan data tidak mengenal UI.
+    Token yang ditolak dibandingkan dengan token sesi saat ini: penolakan token lama
+    diabaikan, dan beberapa 401 bersamaan hanya menghapus sekali.
+  - 401 tetap mengeluarkan pengguna walau sesi gagal dihapus (alasan di architecture.md 7.3).
+- Catatan untuk sesi berikutnya:
+  - Uji manual lulus di emulator Android dan iOS Simulator (oleh pemilik project): secret
+    sementara → keluar saat dibuka dengan pemberitahuan; password salah → pesan login,
+    pemberitahuan hilang; server normal → masuk lagi, data langganan tetap ada; offline →
+    Dashboard tanpa pemberitahuan, CRUD lokal berjalan. iPhone asli belum (sampai 7.4).
+  - Cara aman membuat token tidak berlaku tanpa membuka `.env`: jalankan server dengan
+    `SUBSTRACK_JWT_SECRET="$(openssl rand -base64 48)"` (environment menang atas `.env`).
+  - B.3: request sinkronisasi otomatis mendapat token dan aturan 401 yang sama.
 
 ### 2026-12-09 — Tugas B.2.7: login wajib dan bagian Akun di Pengaturan
 - Yang dibuat/diubah:

@@ -89,12 +89,32 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> logout() async {
     logoutCount++;
+    if (logoutGate case final gate?) await gate.future;
     if (logoutError case final error?) throw error;
     storedSession = null;
   }
 
-  // Dibentuk saat dibutuhkan di B.2.8.
+  /// Sesi yang dikembalikan [fetchProfile]; bawaan: sesi yang diperiksa,
+  /// tanpa perubahan (tugas B.2.8).
+  AuthSession? profileResult;
+
+  /// Bila diisi, [fetchProfile] melempar kegagalan ini.
+  AuthFailure? profileError;
+
+  /// Bila diisi, [fetchProfile] menunggu completer ini selesai.
+  Completer<void>? profileGate;
+
+  /// Sesi yang diperiksa setiap panggilan [fetchProfile].
+  final List<AuthSession> profileCalls = [];
+
+  /// Bila diisi, [logout] menunggu completer ini selesai (tugas B.2.8).
+  Completer<void>? logoutGate;
+
   @override
-  Future<AuthSession> fetchProfile(AuthSession session) =>
-      throw UnimplementedError('FakeAuthRepository.fetchProfile (B.2.8)');
+  Future<AuthSession> fetchProfile(AuthSession session) async {
+    profileCalls.add(session);
+    if (profileGate case final gate?) await gate.future;
+    if (profileError case final error?) throw error;
+    return profileResult ?? session;
+  }
 }

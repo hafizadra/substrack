@@ -177,7 +177,7 @@ Penilaian lewat presentasi. Konsekuensinya:
   - [x] B.2.6 `RegisterViewModel`, `RegisterScreen`, rute `/register`, daftar → login otomatis
   - [x] B.2.7 Redirect go_router + `/loading`; pemulihan sesi saat start; bagian "Akun" +
     "Keluar" di Pengaturan; helper test bawaan **sudah masuk** (test lama lulus tanpa diubah)
-  - [ ] B.2.8 `AuthInterceptor` (token + 401 `UNAUTHORIZED`); `GET /auth/me` di latar
+  - [x] B.2.8 `AuthInterceptor` (token + 401 `UNAUTHORIZED`); `GET /auth/me` di latar
     belakang saat start; banner "Sesi … berakhir" di layar login. Interceptor **tidak boleh
     menimpa header `Authorization` yang sudah ada**: `fetchProfile` (B.2.4) memasang token
     sesinya sendiri lewat `Options`

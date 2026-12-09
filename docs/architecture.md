@@ -466,6 +466,11 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
     memakai `setTestSecureStorage()` (penyimpanan di memori milik plugin).
   Kedaluwarsa token tidak dicek di HP (K4); hanya 401 `UNAUTHORIZED` dari server yang
   mengeluarkan pengguna, lewat `AuthInterceptor`.
+  - Cache memori (B.2.8): `tokenStorageProvider` = `CachedTokenStorage(SecureTokenStorage())`.
+    Hanya pembacaan pertama yang menyentuh Keychain/Keystore; `read` bersamaan menunggu satu
+    pembacaan. `write`/`clear` mengosongkan memori dulu dan mengisinya hanya bila berhasil;
+    bila gagal, pembacaan berikutnya kembali ke Keychain. `read` yang gagal tidak diingat.
+    Repository dan interceptor memakai objek yang sama, jadi masuk/keluar langsung terlihat.
 - **AuthRepository (B.2.4):** interface `AuthRepository`, implementasi `RemoteAuthRepository`
   (`ApiClient` + `TokenStorage`), provider `authRepositoryProvider`. Kegagalan dilempar sebagai
   `AuthFailure`; semua `DioException` lewat `authFailureFrom(ApiError.fromDioException(e))`
@@ -484,8 +489,8 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   - `restoreSession` hanya membaca HP dan tidak pernah melempar: gagal baca → `null`
     (dianggap belum masuk), dicatat, sesi **tidak** dihapus.
   - `fetchProfile(session)` memasang `Authorization: Bearer` sendiri lewat `Options`, karena
-    interceptor baru ada di B.2.8; **`AuthInterceptor` tidak boleh menimpa header
-    `Authorization` yang sudah ada.** 401 `UNAUTHORIZED` → `SessionExpired` tanpa menghapus sesi
+    yang diperiksa adalah sesi yang diberikan, bukan sesi tersimpan; **`AuthInterceptor`
+    tidak menimpa header `Authorization` yang sudah ada.** 401 `UNAUTHORIZED` → `SessionExpired` tanpa menghapus sesi
     (itu tugas interceptor). Email baru ditulis hanya bila sesi tersimpan masih memakai token
     yang sama, sehingga keluar atau ganti akun selama request berjalan tidak dibatalkan. `id`
     yang berbeda dengan sesi → `UnexpectedFailure`.
@@ -522,9 +527,49 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   server: NotBlank (`isBlank` Java, spasi tak-putus U+00A0 bukan spasi), 8–64 unit UTF-16,
   maks 72 byte UTF-8 dihitung seperti `getBytes` Java (surrogate tunggal = 1 byte), dengan
   urutan dan teks pesan yang sama (NotBlank → Size → MaxUtf8Bytes).
-- **Saat start:** bila ada token, `GET /auth/me` berjalan di latar belakang tanpa menahan
-  layar. 200 → tetap masuk; 401 → keluar dengan banner; gagal jaringan → diabaikan, tetap
-  masuk.
+- **`AuthInterceptor` (B.2.8)**, dipasang di `apiClientProvider`:
+  - Request: `Authorization: Bearer <token>` dari `TokenStorage` hanya untuk alamat
+    `/api/v1/…` selain `/auth/login` dan `/auth/register`. Alamat di luar `/api/v1`
+    (`/actuator/health`) dan request yang sudah membawa `Authorization` (huruf besar-kecil
+    tidak dibedakan; misalnya `fetchProfile`) tidak diubah. Belum masuk → tanpa header.
+    Sesi tidak terbaca (Keychain terkunci) → request **tidak dikirim** (`DioException` →
+    `UnexpectedFailure`), karena request tanpa token akan dijawab 401 dan mengeluarkan
+    pengguna yang sesinya masih sah.
+  - Error: 401 dengan `code: UNAUTHORIZED` atas request yang membawa token (dan bukan
+    login/register) → token itu dikirim ke `SessionRejectionSignal`, lalu error diteruskan
+    apa adanya (pemanggil tetap menerima `SessionExpired`). 401 `INVALID_CREDENTIALS`, 401
+    tanpa `code`, 403, 5xx, dan server mati tidak dilaporkan.
+  - Interceptor tidak mencetak apa pun dan tidak ada `LogInterceptor`, supaya token tidak
+    masuk log.
+- **Sinyal sesi ditolak (B.2.8):** `SessionRejectionSignal` (stream broadcast, provider
+  keepAlive) memisahkan lapisan: interceptor hanya menulis token yang ditolak,
+  `AuthSessionNotifier` membacanya. Lapisan data tidak mengenal ViewModel, dan tidak ada
+  lingkaran repository → ApiClient → interceptor → repository.
+- **Sesi berakhir (B.2.8):** `AuthSessionNotifier` menerima token yang ditolak:
+  - Diabaikan bila token itu bukan token sesi saat ini (sudah keluar, atau sudah masuk lagi
+    dengan token baru) atau sedang dikeluarkan. Beberapa 401 hampir bersamaan → `logout()`
+    sekali.
+  - Selain itu `AuthRepository.logout()` → state `null` → `sessionNoticeProvider` diisi
+    `SessionExpired().message` ("Sesi tidak valid atau sudah berakhir. Silakan masuk
+    kembali."). Redirect B.2.7 membawa ke `/login`, yang menampilkan pemberitahuan itu di
+    slot pemberitahuan (urutan: pesan error login → pemberitahuan sesi → `prefill.notice`).
+    Pemberitahuan berupa satu nilai, bukan antrean, jadi tidak muncul berkali-kali; dikosongkan
+    saat `signedIn` dan `signOut`.
+  - Login baru selama penghapusan berjalan tidak dibatalkan.
+  - **Bila sesi gagal dihapus, pengguna tetap dikeluarkan** (berbeda dengan "Keluar" manual).
+    Alasannya: server sudah menyatakan token itu tidak sah, jadi tetap masuk hanya
+    menghasilkan 401 berulang tanpa jalan keluar. Pada "Keluar" manual token masih sah, jadi
+    terlihat keluar padahal token tersimpan akan menyesatkan. Kegagalannya dicatat
+    repository tanpa token. Token mati yang tertinggal ditimpa login berikutnya, atau dipulihkan
+    saat aplikasi dibuka lalu ditolak lagi oleh `GET /auth/me` sehingga penghapusan dicoba
+    ulang.
+  - Data Drift dan pengingat tidak disentuh (K3).
+- **Saat start (B.2.8):** sesi yang dipulihkan dari HP (bukan sesi dari login yang baru
+  terjadi) diperiksa dengan `GET /auth/me` di latar belakang setelah `build` selesai, tanpa
+  menahan layar. 200 → email di state diperbarui (bila token masih sama); 401
+  `UNAUTHORIZED` → keluar lewat sinyal di atas; gagal jaringan, 5xx, atau jawaban rusak →
+  diabaikan, tetap masuk (K4). Container yang dibuang selama request berjalan tidak
+  menyentuh state (`ref.mounted`).
 - **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian), urutan dari atas:
   email yang sedang dipakai → "Profil" (setelah US-17) → "SubsTrack Premium" (prototipe, tanpa
   backend) → "Keluar". Di B.2.7 hanya email dan "Keluar", tanpa tempat kosong untuk Profil
@@ -543,6 +588,9 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
 - **Test (B.2.7):** helper bawaan **sudah masuk** (`FakeTokenStorage(testSession)`), sehingga
   test lama yang membuka aplikasi tidak tertahan di layar Masuk. Keadaan belum masuk:
   `tokenStorage: FakeTokenStorage()` atau `authRepository: FakeAuthRepository()`.
+  Sejak B.2.8 setiap test yang membaca sesi dengan bawaan helper mengirim satu `GET
+  /auth/me` ke `OfflineHttpAdapter` (gagal diam-diam, tetap masuk); test yang menghitung
+  request perlu memperhitungkannya.
 - **Pemetaan error (B.2.2):** `DioException` → `ApiError` → `AuthFailure`. Yang dicocokkan
   pasangan status + `code`: 409 `EMAIL_TAKEN`, 401 `INVALID_CREDENTIALS`, 401 `UNAUTHORIZED`,
   400 `VALIDATION`. Pasangan lain jatuh ke aturan status: 5xx → `ServerFailure`, selain itu

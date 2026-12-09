@@ -6,15 +6,17 @@ import 'package:go_router/go_router.dart';
 import '../../../domain/models/auth_failure.dart';
 import '../../../routing/app_router.dart';
 import '../../../utils/auth_validators.dart';
+import '../view_models/auth_session_view_model.dart';
 import '../view_models/login_view_model.dart';
 import 'auth_form_fields.dart';
 import 'auth_prefill.dart';
 
 /// Layar Masuk (US-01, tugas B.2.5).
 ///
-/// Sebelum ada redirect (B.2.7), layar ini dibuka dari alat debug di
-/// Pengaturan. [prefill] mengisi email dan pemberitahuan saat datang dari
-/// layar Daftar (tugas B.2.6).
+/// Dibuka oleh redirect bagi yang belum masuk (B.2.7). [prefill] mengisi
+/// email dan pemberitahuan saat datang dari layar Daftar (tugas B.2.6).
+/// Setelah sesi berakhir, pemberitahuan dari `sessionNoticeProvider` tampil
+/// di tempat yang sama (tugas B.2.8).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.prefill});
 
@@ -49,8 +51,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     final banner = state.bannerMessage;
-    // Pemberitahuan dari layar Daftar hilang setelah percobaan masuk pertama.
-    final notice = state.failure == null ? widget.prefill?.notice : null;
+    // Pemberitahuan sesi berakhir (tugas B.2.8) atau dari layar Daftar;
+    // keduanya hilang setelah percobaan masuk yang gagal.
+    final sessionNotice = ref.watch(sessionNoticeProvider);
+    final notice = state.failure == null
+        ? sessionNotice ?? widget.prefill?.notice
+        : null;
     return Scaffold(
       appBar: AppBar(title: const Text('Masuk')),
       body: SafeArea(

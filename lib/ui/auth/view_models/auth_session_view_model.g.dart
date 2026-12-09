@@ -14,8 +14,14 @@ part of 'auth_session_view_model.dart';
 /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
 /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
 ///
-/// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
-/// (sesi berakhir) ditambahkan di B.2.8.
+/// Router membaca sesi ini untuk redirect login wajib (B.2.7).
+///
+/// Tugas B.2.8:
+/// - Sesi yang dipulihkan diperiksa ke server (`GET /auth/me`) di latar
+///   belakang, tanpa menahan layar. 200 → email diperbarui; gagal jaringan
+///   atau 5xx → diabaikan, tetap masuk (K4).
+/// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
+///   pengguna dan mengisi [sessionNoticeProvider].
 
 @ProviderFor(AuthSessionNotifier)
 final authSessionProvider = AuthSessionNotifierProvider._();
@@ -26,8 +32,14 @@ final authSessionProvider = AuthSessionNotifierProvider._();
 /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
 /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
 ///
-/// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
-/// (sesi berakhir) ditambahkan di B.2.8.
+/// Router membaca sesi ini untuk redirect login wajib (B.2.7).
+///
+/// Tugas B.2.8:
+/// - Sesi yang dipulihkan diperiksa ke server (`GET /auth/me`) di latar
+///   belakang, tanpa menahan layar. 200 → email diperbarui; gagal jaringan
+///   atau 5xx → diabaikan, tetap masuk (K4).
+/// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
+///   pengguna dan mengisi [sessionNoticeProvider].
 final class AuthSessionNotifierProvider
     extends $AsyncNotifierProvider<AuthSessionNotifier, AuthSession?> {
   /// Sesi yang sedang aktif di aplikasi (US-01, tugas B.2.5).
@@ -36,8 +48,14 @@ final class AuthSessionNotifierProvider
   /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
   /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
   ///
-  /// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
-  /// (sesi berakhir) ditambahkan di B.2.8.
+  /// Router membaca sesi ini untuk redirect login wajib (B.2.7).
+  ///
+  /// Tugas B.2.8:
+  /// - Sesi yang dipulihkan diperiksa ke server (`GET /auth/me`) di latar
+  ///   belakang, tanpa menahan layar. 200 → email diperbarui; gagal jaringan
+  ///   atau 5xx → diabaikan, tetap masuk (K4).
+  /// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
+  ///   pengguna dan mengisi [sessionNoticeProvider].
   AuthSessionNotifierProvider._()
     : super(
         from: null,
@@ -58,7 +76,7 @@ final class AuthSessionNotifierProvider
 }
 
 String _$authSessionNotifierHash() =>
-    r'b0f5a4d9a80ffc433b498f0c97c576fcf6198602';
+    r'4fb12b5789d2d9c6a2bae0c98a3cdd3953de0c30';
 
 /// Sesi yang sedang aktif di aplikasi (US-01, tugas B.2.5).
 ///
@@ -66,8 +84,14 @@ String _$authSessionNotifierHash() =>
 /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
 /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
 ///
-/// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
-/// (sesi berakhir) ditambahkan di B.2.8.
+/// Router membaca sesi ini untuk redirect login wajib (B.2.7).
+///
+/// Tugas B.2.8:
+/// - Sesi yang dipulihkan diperiksa ke server (`GET /auth/me`) di latar
+///   belakang, tanpa menahan layar. 200 → email diperbarui; gagal jaringan
+///   atau 5xx → diabaikan, tetap masuk (K4).
+/// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
+///   pengguna dan mengisi [sessionNoticeProvider].
 
 abstract class _$AuthSessionNotifier extends $AsyncNotifier<AuthSession?> {
   FutureOr<AuthSession?> build();
@@ -80,6 +104,76 @@ abstract class _$AuthSessionNotifier extends $AsyncNotifier<AuthSession?> {
             as $ClassProviderElement<
               AnyNotifier<AsyncValue<AuthSession?>, AuthSession?>,
               AsyncValue<AuthSession?>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Pemberitahuan di layar Masuk setelah sesi berakhir (tugas B.2.8).
+///
+/// Satu nilai, bukan antrean: beberapa 401 bersamaan tetap menghasilkan
+/// satu pemberitahuan. Dikosongkan saat berhasil masuk atau keluar.
+
+@ProviderFor(SessionNotice)
+final sessionNoticeProvider = SessionNoticeProvider._();
+
+/// Pemberitahuan di layar Masuk setelah sesi berakhir (tugas B.2.8).
+///
+/// Satu nilai, bukan antrean: beberapa 401 bersamaan tetap menghasilkan
+/// satu pemberitahuan. Dikosongkan saat berhasil masuk atau keluar.
+final class SessionNoticeProvider
+    extends $NotifierProvider<SessionNotice, String?> {
+  /// Pemberitahuan di layar Masuk setelah sesi berakhir (tugas B.2.8).
+  ///
+  /// Satu nilai, bukan antrean: beberapa 401 bersamaan tetap menghasilkan
+  /// satu pemberitahuan. Dikosongkan saat berhasil masuk atau keluar.
+  SessionNoticeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sessionNoticeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sessionNoticeHash();
+
+  @$internal
+  @override
+  SessionNotice create() => SessionNotice();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+}
+
+String _$sessionNoticeHash() => r'1d40da8bf6283de67903f628187170373f9fac8f';
+
+/// Pemberitahuan di layar Masuk setelah sesi berakhir (tugas B.2.8).
+///
+/// Satu nilai, bukan antrean: beberapa 401 bersamaan tetap menghasilkan
+/// satu pemberitahuan. Dikosongkan saat berhasil masuk atau keluar.
+
+abstract class _$SessionNotice extends $Notifier<String?> {
+  String? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String?, String?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String?, String?>,
+              String?,
               Object?,
               Object?
             >;
