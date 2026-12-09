@@ -126,6 +126,46 @@ test/                                 # mencerminkan lib/
 └── ui/                               # unit test ViewModel + widget test layar penting
 ```
 
+### Tambahan Tahap 2 (B.2, login)
+
+```text
+lib/
+├── config/
+│   └── api_config.dart               # apiBaseUrl(): --dart-define API_BASE_URL, atau bawaan per platform
+├── domain/models/
+│   ├── auth_session.dart             # AuthSession: accessToken, userId, email (immutable, copyWith)
+│   └── auth_failure.dart             # sealed AuthFailure: EmailTaken, InvalidCredentials, ValidationFailed,
+│                                     #   SessionExpired, ServerUnreachable, UnexpectedFailure
+├── data/
+│   ├── api/
+│   │   ├── api_client.dart           # Dio: baseUrl + /api/v1, timeout koneksi 5 dtk, terima 10 dtk
+│   │   ├── api_error.dart            # ProblemDetail → ApiError; DioException jaringan → ServerUnreachable
+│   │   └── auth_interceptor.dart     # tempel Bearer token; 401 UNAUTHORIZED → sesi berakhir
+│   ├── repositories/
+│   │   ├── auth_repository.dart      # interface: register, login, restoreSession, fetchProfile, logout
+│   │   └── remote_auth_repository.dart # implementasi lewat ApiClient + TokenStorage
+│   └── services/
+│       ├── token_storage.dart        # interface TokenStorage: read, write, clear
+│       ├── secure_token_storage.dart # flutter_secure_storage (Keychain / Keystore)
+│       └── server_health_service.dart # GET /actuator/health untuk alat debug
+├── ui/auth/
+│   ├── view_models/
+│   │   ├── auth_session_view_model.dart # AuthSessionNotifier (keepAlive): sesi + alasan keluar terakhir
+│   │   ├── login_view_model.dart
+│   │   └── register_view_model.dart  # daftar → login otomatis
+│   └── widgets/
+│       ├── login_screen.dart
+│       ├── register_screen.dart
+│       └── auth_form_fields.dart     # kolom email + password (tombol mata), dipakai kedua layar
+└── utils/
+    └── auth_validators.dart          # email wajib + format sederhana, password 8–64 karakter
+
+scripts/run_device.sh                 # iPhone asli: baca IP Mac saat itu → flutter run --dart-define
+test/fakes/                           # + fake_http_adapter, fake_token_storage, fake_auth_repository
+```
+
+Repository langganan, Drift, dan pengingat tidak berubah di B.2; sinkronisasi baru di B.3.
+
 Override provider di test:
 
 - Widget test satu layar: ganti repository dengan versi palsu
@@ -154,7 +194,27 @@ menggabungkan beberapa repository atau dipakai banyak ViewModel. Tahap 1 tidak m
 Rute di bawah `/subscriptions` (form tambah, detail, form ubah) ditumpuk di navigator root
 (`parentNavigatorKey`), jadi tampil di atas tab tanpa NavigationBar.
 
-Tahap 2 menambah `/login`, `/register`, dan redirect go_router bagi pengguna yang belum masuk.
+Tahap 2 (B.2) menambah rute di luar `StatefulShellRoute`, tanpa NavigationBar:
+
+| Rute | Layar | Catatan |
+| --- | --- | --- |
+| `/loading` | LoadingView adaptif | Sekejap, selama token dibaca dari Keychain/Keystore |
+| `/login` | Masuk | Banner "Sesi … berakhir" bila keluar karena 401 |
+| `/register` | Daftar | Berhasil → login otomatis → Dashboard |
+
+Login wajib (K2). Aturan `redirect`, diperiksa ulang lewat `refreshListenable` setiap sesi
+berubah:
+
+| Keadaan sesi | Membuka | Diarahkan ke |
+| --- | --- | --- |
+| sedang dibaca | apa saja | `/loading` |
+| belum masuk | selain `/login`, `/register` | `/login` |
+| sudah masuk | `/login`, `/register`, `/loading` | `/` |
+| lainnya | — | tidak dialihkan |
+
+Router tetap satu objek `keepAlive`. Ia tidak `ref.watch` sesi (router baru = riwayat tab
+hilang), tetapi `ref.listen` sesi lalu menyentuh `ValueNotifier` yang dipasang sebagai
+`refreshListenable`.
 
 ## 4. Skema Drift (tahap 1)
 
@@ -224,7 +284,17 @@ Konversi ke/dari `DateTime` lokal hanya di repository.
 | intl | Format rupiah dan tanggal Indonesia | BR-12 |
 | **dev:** build_runner, drift_dev, riverpod_generator | Code generation | Drift sudah wajib build_runner, jadi Riverpod ikut memakai generator |
 
-Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializable.
+Tahap 2 menambah (disetujui 9 Des 2026, K1):
+
+| Package | Untuk | Alasan |
+| --- | --- | --- |
+| dio | Klien HTTP | Interceptor (token dan 401 di satu tempat), timeout per request, error bertipe untuk membedakan server mati dari jawaban error. Test memakai `HttpClientAdapter` palsu, tanpa package mock |
+| flutter_secure_storage | Token JWT | Keychain (iOS) dan Keystore (Android), bukan file teks shared_preferences. Di test diganti `FakeTokenStorage` lewat helper |
+
+json_annotation + json_serializable ditunda ke B.3: B.2 hanya punya tiga bentuk JSON kecil
+(`LoginResponse`, `UserProfile`, ProblemDetail), cukup `fromJson` manual. Versi dipasang lewat
+`flutter pub add` dan dilaporkan sebelum lanjut; bila flutter_secure_storage meminta minSdk
+Android lebih tinggi, dilaporkan dulu.
 
 ## 6. Pengingat: alur
 
@@ -273,16 +343,98 @@ Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializab
    (`openNotificationSettings`, dari flutter_local_notifications) dibuka hanya bila hasilnya
    `previouslyDenied`. *(tugas 6.4a)*
 
-## 7. Tahap 2 (ringkas, belum dikerjakan)
+## 7. Tahap 2: backend `substrack-api` dan login
 
-- Backend terpisah: folder/repo `subscription-tracker-api`, Spring Boot (Controller → Service →
-  Repository) + Spring Security JWT + MySQL, skema dari proyek Software Engineering ditambah
-  `users.role`, `catalog_services`, `status_changed_at`, `billing_day`.
-- Endpoint minimal: `POST /auth/register`, `POST /auth/login`, `GET/POST /subscriptions`,
-  `PUT/DELETE /subscriptions/{id}`, `GET /categories`, `GET /catalog-services`.
-- Harga dikirim sebagai integer rupiah di JSON.
-- Flutter: `SyncedSubscriptionRepository` menulis ke server dulu, lalu memperbarui Drift
-  dengan `remoteId`; Drift tetap dibaca saat offline.
+### 7.1 Backend (B.1, selesai)
+
+Repo terpisah `substrack-api` (publik, `~/Documents/project/substrack-api`). README di repo itu
+adalah rujukan lengkap: cara menjalankan, daftar endpoint, contoh `curl`, Swagger, demo.
+
+- Java 21, Spring Boot 4.2.0, Maven Wrapper; package per fitur (`auth`, `user`, `category`,
+  `catalog`, `subscription`, `common`, `config`): Controller → Service → Repository.
+- MySQL 9.5 lokal (Homebrew), skema lewat Flyway (V1 skema, V2 seed 6 kategori + 25 layanan
+  dengan ID sama dengan seed Drift). Test memakai database `substrack_test`, tanpa Docker.
+- Spring Security + OAuth2 Resource Server, JWT HS256 dari env `SUBSTRACK_JWT_SECRET`, berlaku
+  7 hari, tanpa refresh token. Stateless: keluar cukup menghapus token di HP.
+- Aturan sederhana ditegakkan dua kali: di Service (pesan bahasa Indonesia) dan sebagai CHECK
+  tabel (YEARLY wajib `billing_month`, BR-04 tanpa pengingat 7 hari untuk WEEKLY, BR-06, BR-08).
+- Langganan milik pengguna lain dijawab 404. `clientRef` (UUID dari HP) membuat POST
+  idempoten untuk migrasi B.3; `version` untuk deteksi bentrok (409). Hapus = hard delete.
+- JSON: harga integer rupiah, tanggal `YYYY-MM-DD` (kolom `DATE`, zona waktu dikunci UTC),
+  enum huruf besar, sama dengan aturan data aplikasi.
+- 330 test lulus di akhir B.1.9.
+
+Perbedaan skema dengan proposal AFL 1 (rincian di README `substrack-api`, bagian "Perbedaan
+dengan proposal AFL 1"): `free_trials` digabung ke `subscriptions` (hubungan satu-satu, sama
+dengan Drift); `catalog_services` ditambah untuk US-03; `reminders` dan `notifications` tidak
+dibuat karena pengingat dijadwalkan di HP; `payment_methods` dan `activity_logs` ditunda ke
+Rilis 3. Normalisasi biaya dan konversi TRIAL → ACTIVE tetap dihitung di aplikasi karena harus
+benar walaupun server mati.
+
+### 7.2 Kontrak API yang dipakai B.2
+
+Prefix `/api/v1`. Error berbentuk ProblemDetail: `{"status", "title", "detail", "instance",
+"code", "errors"?}`, `detail` berbahasa Indonesia.
+
+| Endpoint | Berhasil | Gagal yang ditangani aplikasi |
+| --- | --- | --- |
+| `POST /auth/register` `{email, password}` | 201 `{id, email, role, createdAt}` | 409 `EMAIL_TAKEN` "Email sudah digunakan"; 400 `VALIDATION` + `errors.email` / `errors.password` |
+| `POST /auth/login` `{email, password}` | 200 `{accessToken, tokenType, expiresIn, user{…}}` | 401 `INVALID_CREDENTIALS` "Email atau password salah"; 400 `VALIDATION` |
+| `GET /auth/me` (token) | 200 `{id, email, role, createdAt}` | 401 `UNAUTHORIZED` "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali." |
+| `GET /actuator/health` (tanpa prefix) | 200 `{"status":"UP"}` | — (alat cek server versi debug) |
+
+- 401 punya dua arti. `INVALID_CREDENTIALS` = password salah, tetap di layar login.
+  `UNAUTHORIZED` = token tidak sah, keluar. Aplikasi membedakannya lewat `code`.
+- Server mengabaikan header `Authorization` di register/login dan menormalisasi email (trim +
+  huruf kecil). Aplikasi tetap melakukan trim sebelum mengirim.
+- Password di server: 8–64 karakter dan ≤ 72 byte UTF-8. Form daftar memvalidasi 8–64
+  karakter; batas byte ditangani pesan `errors.password` dari server.
+- Endpoint langganan, kategori, dan katalog (lihat README `substrack-api`) baru dipakai B.3.
+
+### 7.3 Aplikasi di B.2
+
+```text
+LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (AsyncNotifier, autoDispose)
+                                        │           AuthSessionNotifier (keepAlive) ◄── redirect router
+                                        ▼                    ▲
+                                 AuthRepository (interface) ─┘
+                                        │ RemoteAuthRepository
+                                        ├──► ApiClient (Dio + AuthInterceptor) ──► substrack-api
+                                        └──► TokenStorage ──► SecureTokenStorage
+```
+
+- **Alamat server dari satu tempat:** `apiBaseUrl()` di `lib/config/api_config.dart` memakai
+  `--dart-define=API_BASE_URL=…` bila ada, selain itu `http://10.0.2.2:8080` (emulator
+  Android) atau `http://localhost:8080` (iOS Simulator). `apiBaseUrlProvider` memanggilnya
+  supaya test bisa meng-override. iPhone asli memakai `scripts/run_device.sh`, yang membaca IP
+  Mac setiap kali dijalankan (`ipconfig getifaddr en0`, lalu `en1`); IP tidak pernah disimpan
+  di repo karena berubah-ubah di hotspot.
+- **HTTP lokal sesempit mungkin:** iOS `NSAllowsLocalNetworking` (bukan
+  `NSAllowsArbitraryLoads`) + `NSLocalNetworkUsageDescription` untuk dialog izin Jaringan Lokal
+  di iPhone asli. Android hanya di source set `debug`: `network_security_config.xml` dengan
+  `localhost`, `127.0.0.1`, `10.0.2.2`. Android tidak mendukung rentang IP, jadi HP Android
+  asli ditambahkan per IP bila benar-benar dipakai (K5).
+- **Token:** disimpan di Keychain/Keystore. iOS menyimpan Keychain walau aplikasi dihapus,
+  jadi penanda `auth_installed` di shared_preferences menghapus token lama setelah instal ulang.
+  Kedaluwarsa token tidak dicek di HP (K4); hanya 401 `UNAUTHORIZED` dari server yang
+  mengeluarkan pengguna, lewat `AuthInterceptor`.
+- **Saat start:** bila ada token, `GET /auth/me` berjalan di latar belakang tanpa menahan
+  layar. 200 → tetap masuk; 401 → keluar dengan banner; gagal jaringan → diabaikan, tetap
+  masuk.
+- **Keluar:** dialog `AlertDialog.adaptive`, token dihapus, tanpa request ke server. Data Drift
+  dan pengingat tidak diubah (K3).
+- **Server mati:** `connectionError`, `connectionTimeout`, `receiveTimeout`, `sendTimeout` →
+  `ServerUnreachable`, ditampilkan sebagai pesan, tidak crash. 5xx → "Terjadi kesalahan di
+  server. Coba lagi nanti." Pengguna yang sudah masuk tetap bisa memakai data lokal seperti
+  tahap 1; pengguna yang belum pernah masuk tertahan di layar login sampai server menyala
+  (harga dari K2).
+
+### 7.4 B.3 (belum dikerjakan)
+
+`SyncedSubscriptionRepository` menulis ke server dulu, lalu memperbarui Drift dengan
+`remoteId`; Drift tetap dibaca saat offline. Data lokal dimigrasikan ke akun saat login
+pertama (`clientRef` mencegah duplikat). Keputusan menghapus data lokal saat keluar dibuat di
+B.3. Sampai saat itu, semua akun di HP yang sama melihat data lokal yang sama.
 
 ## 8. Keputusan
 
@@ -294,3 +446,7 @@ Tahap 2 menambah: dio, flutter_secure_storage, json_annotation + json_serializab
 | Uang sebagai int rupiah | Hindari error pembulatan double |
 | Tanggal sebagai teks ISO | Hindari pergeseran zona waktu |
 | Riverpod dengan generator | build_runner sudah wajib untuk Drift |
+| Backend lokal di MacBook, tanpa hosting | Penilaian lewat presentasi; alamat server diatur per target saat run |
+| Login wajib di B.2 (K2) | Sesuai redirect di bagian 3; cocok dengan migrasi data lokal ke akun di B.3 |
+| Data lokal tidak dihapus saat keluar (K3) | Data belum ada di server sebelum B.3; menghapusnya = kehilangan data |
+| Kedaluwarsa token tidak dicek di HP (K4) | Pengguna yang offline lebih dari 7 hari tidak terkunci dari data lokalnya |

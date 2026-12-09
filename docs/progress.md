@@ -4,9 +4,10 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 7 — Penyelesaian MVP
-- Tugas berikutnya: 7.4
-- Blocker: —
+- Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); lalu B.2.1
+- Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
+  B.2 diuji di iOS Simulator dan emulator Android saja
 
 ## Log
 
@@ -16,6 +17,48 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.0: dokumen B.2 (sekaligus menutup B.1.0)
+- Yang dibuat/diubah (dokumen saja, tanpa kode):
+  - `docs/roadmap.md`: nama repo `substrack-api`; B.1 dicentang dengan rincian B.1.0–B.1.9;
+    rincian B.2.0–B.2.9.
+  - `docs/architecture.md`: folder tambahan B.2 (bagian 2), rute `/loading`, `/login`,
+    `/register` dan aturan redirect (bagian 3), package `dio` dan `flutter_secure_storage`
+    (bagian 5), bagian 7 ditulis ulang (backend, kontrak API, rancangan aplikasi B.2, B.3),
+    keputusan K2–K4 (bagian 8).
+  - `docs/manual_test_reminders.md` 1.6: saran build release untuk demo di iPhone.
+- Ringkasan Tahap 2 B.1 (repo `substrack-api`, publik, di luar repo ini): B.1.1–B.1.9 selesai
+  8–9 Des 2026, 330 test lulus. Java 21, Spring Boot 4.2.0, MySQL 9.5 + Flyway, JWT HS256 7
+  hari tanpa refresh token, ProblemDetail + `code` + `errors`, isolasi pemilik (404),
+  `clientRef` idempoten, `version` (409), Swagger UI, `scripts/demo.sh`, akses dari Safari
+  iPhone lewat hotspot sudah teruji. B.1.1 dikerjakan sebelum B.1.0 atas permintaan; B.1.0
+  (dokumen di repo aplikasi) baru ditulis sekarang bersama B.2.0. Perbedaan skema dengan AFL 1
+  dicatat di README `substrack-api` dan diringkas di architecture.md 7.1.
+- Keputusan B.2 (disetujui 9 Des 2026, rencana lengkap di luar repo:
+  `~/Documents/project/_review/b2_rencana.md`):
+  - K1: package `dio` dan `flutter_secure_storage`. `json_annotation`/`json_serializable`
+    ditunda ke B.3; B.2 cukup `fromJson` manual untuk tiga bentuk JSON kecil.
+  - K2: login wajib. Konsekuensi: pengguna yang belum pernah masuk di HP itu tidak bisa membuka
+    data lokalnya selama server mati.
+  - K3: data langganan lokal tidak dihapus saat keluar, karena belum ada di server sebelum B.3.
+    Konsekuensi: sebelum B.3, akun lain yang masuk di HP yang sama melihat data lokal yang
+    sama. Keputusan final dipindah ke B.3.
+  - K4: kedaluwarsa token tidak dicek di HP; hanya 401 `UNAUTHORIZED` dari server yang
+    mengeluarkan pengguna. Pengguna offline lebih dari 7 hari tidak terkunci dari datanya.
+  - K5: izin HTTP Android hanya `localhost`, `127.0.0.1`, `10.0.2.2` (emulator); HP Android
+    asli ditambahkan per IP bila benar-benar dipakai.
+  - K6: form daftar tanpa kolom "Ulangi password"; diganti tombol mata.
+  - K7: hotspot iPhone memberi IP `172.20.10.x`, hotspot Android berubah-ubah. Tidak mengubah
+    rencana karena alamat diatur lewat `--dart-define`.
+- Lingkungan kerja: Mac dan iPhone tersambung lewat hotspot, sehingga IP Mac berubah-ubah
+  setiap tersambung ulang. Karena itu IP tidak pernah disimpan di repo: `scripts/run_device.sh`
+  (B.2.1) membaca IP saat dijalankan, dan IP dicek ulang sebelum setiap demo. Build debug di
+  iPhone iOS 27 tertutup saat pindah ke latar belakang (MTR 1.6), jadi demo di iPhone memakai
+  `./scripts/run_device.sh --release`.
+- Catatan untuk sesi berikutnya: aturan sementara sampai 7.4 ditutup: jangan memasang atau
+  menjalankan build apa pun di iPhone asli; uji B.2 hanya di iOS Simulator dan emulator
+  Android. B.2.1 mengubah `pubspec.yaml`, `ios/Runner/Info.plist`, dan source set debug
+  Android; perubahan signing 7.4(a) tetap tidak di-commit.
 
 ### 2026-12-09 — Tugas 7.4 (berjalan): pengingat sungguhan di build release (7.4 (c))
 - Yang dibuat/diubah: `docs/manual_test_reminders.md` putaran 8 (B6 hasil, B7–B8 disiapkan)

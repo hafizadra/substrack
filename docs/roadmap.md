@@ -121,7 +121,7 @@ Alasan: fitur akun (US-01) adalah target pengumpulan final project dan pekerjaan
 jadi didahulukan. R2.1 kecil, tidak mengubah database, dan bisa disisipkan kapan saja bila
 ada waktu luang di sela Tahap 2.
 
-## Tahap 2 — Backend + login (repo terpisah `subscription-tracker-api`)
+## Tahap 2 — Backend + login (repo terpisah `substrack-api`)
 
 Lingkungan backend: Spring Boot + MySQL hanya berjalan lokal di MacBook, tanpa hosting.
 Penilaian lewat presentasi. Konsekuensinya:
@@ -133,8 +133,46 @@ Penilaian lewat presentasi. Konsekuensinya:
 - Aplikasi tetap berfungsi offline bila server mati: data lokal Drift tetap bisa dibaca dan
   diubah, kegagalan jaringan ditampilkan sebagai pesan, bukan crash.
 
-- [ ] B.1 Spring Boot: skema MySQL, auth JWT, CRUD langganan, kategori, katalog
-- [ ] B.2 Flutter: layar login/register (US-01), flutter_secure_storage, Dio + interceptor
+- [x] B.1 Spring Boot: skema MySQL, auth JWT, CRUD langganan, kategori, katalog
+  (repo `substrack-api`, 330 test; rincian di `docs/architecture.md` bagian 7)
+  - [x] B.1.0 Dokumen: nama repo, kontrak API, perbedaan skema dengan AFL 1 (diselesaikan
+    bersama B.2.0)
+  - [x] B.1.1 Kerangka Spring Boot 4.2.0 (Java 21, Maven Wrapper) + repo GitHub publik
+  - [x] B.1.2 MySQL + Flyway: skema V1, seed V2 (6 kategori, 25 layanan katalog)
+  - [x] B.1.3 Register akun
+  - [x] B.1.4 Login, JWT HS256 (7 hari), `GET /auth/me`
+  - [x] B.1.5 Endpoint kategori dan katalog
+  - [x] B.1.6 Baca langganan dengan isolasi pemilik (milik orang lain = 404)
+  - [x] B.1.7 Tambah langganan: validasi aturan bisnis, `clientRef` idempoten
+  - [x] B.1.8 Ubah dan hapus langganan, deteksi bentrok lewat `version` (409)
+  - [x] B.1.9 Siap demo: README, Swagger UI, `scripts/demo.sh`, akses iPhone lewat hotspot
+- [ ] B.2 Flutter: layar login/register (US-01), flutter_secure_storage, Dio + interceptor.
+  Keputusan K1–K7: `docs/progress.md` (entri B.2.0). Setiap tugas diuji di iOS Simulator dan
+  emulator Android; iPhone asli hanya oleh pemilik project
+  - [x] B.2.0 Dokumen: rincian B.2 di roadmap, architecture.md (nama `substrack-api`, kontrak
+    API, folder, rute, package), keputusan K1–K7 dan ringkasan B.1 di progress.md
+  - [ ] B.2.1 `dio`; alamat server dari satu tempat (`api_config.dart` + `--dart-define`
+    `API_BASE_URL`); `ApiClient`; izin HTTP lokal sempit (iOS `NSAllowsLocalNetworking` +
+    `NSLocalNetworkUsageDescription`, Android `network_security_config` di source set debug);
+    `ServerHealthService` + baris "Server … [Cek server]" di alat debug Pengaturan;
+    `scripts/run_device.sh` (membaca IP Mac saat dijalankan)
+  - [ ] B.2.2 `ApiError` dari ProblemDetail, `DioException` jaringan → `ServerUnreachable`;
+    `sealed class AuthFailure`
+  - [ ] B.2.3 `flutter_secure_storage`; `TokenStorage` + `SecureTokenStorage` + penanda instal
+    ulang (`auth_installed` di shared_preferences); `FakeTokenStorage` di helper test
+  - [ ] B.2.4 `AuthRepository` + `RemoteAuthRepository` (register, login, restoreSession,
+    fetchProfile, logout)
+  - [ ] B.2.5 `AuthSessionNotifier`, `LoginViewModel`, `LoginScreen`, rute `/login` (belum
+    ada redirect)
+  - [ ] B.2.6 `RegisterViewModel`, `RegisterScreen`, rute `/register`, daftar → login otomatis
+  - [ ] B.2.7 Redirect go_router + `/loading`; pemulihan sesi saat start; bagian "Akun" +
+    "Keluar" di Pengaturan; helper test bawaan **sudah masuk** (test lama lulus tanpa diubah)
+  - [ ] B.2.8 `AuthInterceptor` (token + 401 `UNAUTHORIZED`); `GET /auth/me` di latar
+    belakang saat start; banner "Sesi … berakhir" di layar login
+  - [ ] B.2.9 Uji acceptance US-01 + `docs/manual_test_auth.md` (Simulator, emulator Android,
+    iPhone lewat hotspot). Dokumen uji memuat catatan: build debug di iPhone iOS 27 tertutup
+    saat pindah ke latar belakang, jadi demo di iPhone memakai
+    `./scripts/run_device.sh --release`
 - [ ] B.3 `SyncedSubscriptionRepository` + migrasi data lokal ke akun saat login pertama
 
 ## Rilis 2 — Should

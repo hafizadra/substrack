@@ -164,6 +164,9 @@ iOS 27, Xcode 26.0.1 tidak cukup, jadi Xcode harus di-update dulu.
   - Refresh status izin saat kembali dari Settings (BR-07, 6.4a-4, dan 6.4a-5) tidak bisa
     diuji dengan build debug. Uji itu dilakukan dengan build release.
   - Simulator tidak mengalami ini. Di sana aplikasi debug tetap hidup di latar belakang.
+  - Untuk demo di iPhone (Tahap 2) pakai build release: `./scripts/run_device.sh --release`
+    (script dibuat di B.2.1). Build release tidak mendukung hot reload, tetapi tetap hidup
+    saat aplikasi pindah ke latar belakang.
 - **Trust hilang setelah aplikasi dihapus.** Setelah SubsTrack dihapus lalu dipasang ulang,
   pemasangan tertahan di "Installing and launching" sampai developer di-Trust ulang.
 
