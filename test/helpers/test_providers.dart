@@ -1,20 +1,26 @@
+import 'package:dio/dio.dart' show HttpClientAdapter;
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:subscription_tracker/data/database/app_database.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/notification_service.dart';
+import 'package:subscription_tracker/data/services/token_storage.dart';
 
 import '../fakes/fake_notification_permission_service.dart';
 import '../fakes/fake_notification_service.dart';
+import '../fakes/fake_token_storage.dart';
+import '../fakes/offline_http_adapter.dart';
 
 // Semua test yang memakai provider dibuat lewat helper ini, supaya layanan
 // platform (plugin notifikasi, flutter_timezone, path_provider untuk Drift,
-// shared_preferences) tidak pernah ikut dibuat versi aslinya.
+// shared_preferences, Keychain/Keystore) dan jaringan tidak pernah ikut dibuat
+// versi aslinya.
 //
 // Ganti salah satu layanan lewat parameter bernamanya, bukan lewat
 // `overrides`: Riverpod menolak satu provider di-override dua kali.
@@ -30,6 +36,11 @@ import '../fakes/fake_notification_service.dart';
 ///   oleh test itu sendiri.
 /// - [sharedPreferences]: isi awal shared_preferences, lewat
 ///   [setTestSharedPreferences].
+/// - [tokenStorage]: bawaan [FakeTokenStorage] kosong (belum masuk).
+/// - [httpAdapter]: pengganti jaringan untuk `apiClientProvider`; bawaan
+///   [OfflineHttpAdapter] (setiap request gagal seperti server mati). Test
+///   lama yang meng-override `apiClientProvider` lewat [overrides] tetap
+///   berlaku.
 /// - [overrides]: override lain, misalnya repository atau `todayProvider`.
 /// - [retry]: diteruskan ke Riverpod, misalnya `(_, _) => null` untuk
 ///   mematikan retry otomatis.
@@ -38,6 +49,8 @@ ProviderContainer createTestContainer({
   NotificationPermissionService? permission,
   AppDatabase? database,
   Map<String, Object> sharedPreferences = const {},
+  TokenStorage? tokenStorage,
+  HttpClientAdapter? httpAdapter,
   List<Override> overrides = const [],
   Duration? Function(int retryCount, Object error)? retry,
 }) => ProviderContainer(
@@ -47,6 +60,8 @@ ProviderContainer createTestContainer({
     permission: permission,
     database: database,
     sharedPreferences: sharedPreferences,
+    tokenStorage: tokenStorage,
+    httpAdapter: httpAdapter,
     overrides: overrides,
   ),
 );
@@ -59,6 +74,8 @@ ProviderScope testProviderScope({
   NotificationPermissionService? permission,
   AppDatabase? database,
   Map<String, Object> sharedPreferences = const {},
+  TokenStorage? tokenStorage,
+  HttpClientAdapter? httpAdapter,
   List<Override> overrides = const [],
   Duration? Function(int retryCount, Object error)? retry,
 }) => ProviderScope(
@@ -68,6 +85,8 @@ ProviderScope testProviderScope({
     permission: permission,
     database: database,
     sharedPreferences: sharedPreferences,
+    tokenStorage: tokenStorage,
+    httpAdapter: httpAdapter,
     overrides: overrides,
   ),
   child: child,
@@ -81,11 +100,20 @@ ProviderScope testProviderScope({
 void setTestSharedPreferences(Map<String, Object> values) =>
     SharedPreferences.setMockInitialValues(values);
 
+/// Mengganti Keychain/Keystore dengan penyimpanan di memori berisi [values],
+/// untuk test `SecureTokenStorage` (tugas B.2.3). Satu-satunya tempat
+/// `FlutterSecureStorage.setMockInitialValues` dipanggil. Test lain memakai
+/// [FakeTokenStorage] lewat parameter `tokenStorage`.
+void setTestSecureStorage(Map<String, String> values) =>
+    FlutterSecureStorage.setMockInitialValues(values);
+
 List<Override> _testOverrides({
   required NotificationService? notifications,
   required NotificationPermissionService? permission,
   required AppDatabase? database,
   required Map<String, Object> sharedPreferences,
+  required TokenStorage? tokenStorage,
+  required HttpClientAdapter? httpAdapter,
   required List<Override> overrides,
 }) {
   setTestSharedPreferences(sharedPreferences);
@@ -95,6 +123,10 @@ List<Override> _testOverrides({
     ),
     notificationPermissionServiceProvider.overrideWithValue(
       permission ?? FakeNotificationPermissionService(),
+    ),
+    tokenStorageProvider.overrideWithValue(tokenStorage ?? FakeTokenStorage()),
+    apiHttpAdapterProvider.overrideWithValue(
+      httpAdapter ?? OfflineHttpAdapter(),
     ),
     if (database != null)
       appDatabaseProvider.overrideWithValue(database)

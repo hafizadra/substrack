@@ -149,7 +149,7 @@ lib/
 │   │   └── remote_auth_repository.dart # implementasi lewat ApiClient + TokenStorage
 │   └── services/
 │       ├── token_storage.dart        # interface TokenStorage: read, write, clear
-│       ├── secure_token_storage.dart # flutter_secure_storage (Keychain / Keystore)
+│       ├── secure_token_storage.dart # flutter_secure_storage (Keychain / Keystore), item JSON `auth_session`
 │       └── server_health_service.dart # GET /actuator/health untuk alat debug
 ├── ui/auth/
 │   ├── view_models/
@@ -164,7 +164,8 @@ lib/
     └── auth_validators.dart          # email wajib + format sederhana, password 8–64 karakter
 
 scripts/run_device.sh                 # iPhone asli: baca IP Mac saat itu → flutter run --dart-define
-test/fakes/                           # + fake_http_adapter, fake_token_storage, fake_auth_repository
+test/fakes/                           # + fake_http_adapter, offline_http_adapter, fake_token_storage,
+                                      #   fake_auth_repository
 ```
 
 Repository langganan, Drift, dan pengingat tidak berubah di B.2; sinkronisasi baru di B.3.
@@ -424,8 +425,29 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Async
   tersambung (percobaan B.2.1, `docs/progress.md`). Alamat koneksi aplikasi hanya ditentukan
   oleh `api_config.dart`. `NSLocalNetworkUsageDescription` tetap dibutuhkan, karena izin
   Jaringan Lokal di iPhone asli berlaku untuk semua socket.
-- **Token:** disimpan di Keychain/Keystore. iOS menyimpan Keychain walau aplikasi dihapus,
-  jadi penanda `auth_installed` di shared_preferences menghapus token lama setelah instal ulang.
+- **Token (B.2.3):** seluruh sesi (`accessToken`, `userId`, `email`) disimpan sebagai satu
+  item JSON `auth_session` di Keychain/Keystore, supaya email tetap tersedia saat server mati
+  dan token tidak pernah tersimpan tanpa pemiliknya. Isi yang rusak dibaca sebagai belum masuk
+  dan dihapus.
+  - iOS: `KeychainAccessibility.first_unlock_this_device`, `synchronizable: false`. Tidak ikut
+    iCloud Keychain dan tidak dipulihkan ke perangkat lain; tetap terbaca saat layar terkunci
+    setelah HP dibuka sekali sejak dinyalakan. `unlocked_this_device` ditolak karena gagal
+    dibaca saat aplikasi bangun di latar belakang dengan layar terkunci; `passcode` ditolak
+    karena gagal di HP tanpa kode sandi, termasuk Simulator.
+  - Android: `AndroidOptions` bawaan. Kunci di Keystore tidak bisa keluar dari perangkat; data
+    yang dipulihkan tanpa kuncinya dihapus plugin (`resetOnError`) sehingga terbaca kosong.
+    `allowBackup="false"` tidak dipakai karena akan ikut menghentikan cadangan database
+    Drift. Pengecualian file plugin dari Auto Backup ditambahkan di B.2.5.
+  - Penanda instal ulang: iOS menyimpan Keychain walau aplikasi dihapus. Sebelum operasi
+    pertama (`read`, `write`, atau `clear`), `SecureTokenStorage` memeriksa `auth_installed` di
+    shared_preferences, sekali per proses. Bila belum ada: hapus `auth_session`, baru tulis
+    penanda (bila mati di antaranya, penghapusan diulang dan itu aman). Operasi yang dipanggil
+    bersamaan menunggu pemeriksaan yang sama. Bila pemeriksaan gagal, error diteruskan dan
+    pemeriksaan diulang di operasi berikutnya.
+  - Test: helper memberi `FakeTokenStorage` kosong (parameter `tokenStorage`) dan
+    `OfflineHttpAdapter` lewat `apiHttpAdapterProvider` (parameter `httpAdapter`), sehingga
+    tidak ada test yang menyentuh Keychain asli atau membuka socket. Test `SecureTokenStorage`
+    memakai `setTestSecureStorage()` (penyimpanan di memori milik plugin).
   Kedaluwarsa token tidak dicek di HP (K4); hanya 401 `UNAUTHORIZED` dari server yang
   mengeluarkan pengguna, lewat `AuthInterceptor`.
 - **Saat start:** bila ada token, `GET /auth/me` berjalan di latar belakang tanpa menahan

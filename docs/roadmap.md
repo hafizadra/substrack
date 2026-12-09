@@ -164,12 +164,14 @@ Penilaian lewat presentasi. Konsekuensinya:
     `scripts/run_device.sh` (membaca IP Mac saat dijalankan)
   - [x] B.2.2 `ApiError` dari ProblemDetail, `DioException` jaringan → `ServerUnreachable`;
     `sealed class AuthFailure`
-  - [ ] B.2.3 `flutter_secure_storage`; `TokenStorage` + `SecureTokenStorage` + penanda instal
+  - [x] B.2.3 `flutter_secure_storage`; `TokenStorage` + `SecureTokenStorage` + penanda instal
     ulang (`auth_installed` di shared_preferences); `FakeTokenStorage` di helper test
   - [ ] B.2.4 `AuthRepository` + `RemoteAuthRepository` (register, login, restoreSession,
     fetchProfile, logout)
   - [ ] B.2.5 `AuthSessionNotifier`, `LoginViewModel`, `LoginScreen`, rute `/login` (belum
-    ada redirect)
+    ada redirect); kecualikan file `shared_prefs` milik flutter_secure_storage dari Auto Backup
+    Android (`data_extraction_rules.xml` + `backup_rules.xml`) setelah nama filenya dipastikan
+    di emulator sesudah login pertama (ditunda dari B.2.3)
   - [ ] B.2.6 `RegisterViewModel`, `RegisterScreen`, rute `/register`, daftar → login otomatis
   - [ ] B.2.7 Redirect go_router + `/loading`; pemulihan sesi saat start; bagian "Akun" +
     "Keluar" di Pengaturan; helper test bawaan **sudah masuk** (test lama lulus tanpa diubah)

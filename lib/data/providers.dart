@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show HttpClientAdapter;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -14,9 +15,11 @@ import 'repositories/subscription_repository.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_permission_service.dart';
 import 'services/notification_service.dart';
+import 'services/secure_token_storage.dart';
 import 'services/server_health_service.dart';
 import 'services/settings_service.dart';
 import 'services/subscription_maintenance_service.dart';
+import 'services/token_storage.dart';
 
 part 'providers.g.dart';
 
@@ -84,10 +87,21 @@ SettingsService settingsService(Ref ref) => SettingsService();
 @Riverpod(keepAlive: true)
 String apiBaseUrl(Ref ref) => api_config.apiBaseUrl(defaultTargetPlatform);
 
+/// Pengganti jaringan untuk [ApiClient]; `null` = jaringan sungguhan.
+///
+/// Helper test meng-override provider ini dengan adapter tanpa jaringan
+/// (tugas B.2.3), sehingga test tidak pernah membuka socket. Test yang sudah
+/// meng-override [apiClientProvider] sendiri tidak terpengaruh.
+@Riverpod(keepAlive: true)
+HttpClientAdapter? apiHttpAdapter(Ref ref) => null;
+
 /// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
 @Riverpod(keepAlive: true)
 ApiClient apiClient(Ref ref) {
-  final client = ApiClient(ref.watch(apiBaseUrlProvider));
+  final client = ApiClient(
+    ref.watch(apiBaseUrlProvider),
+    adapter: ref.watch(apiHttpAdapterProvider),
+  );
   ref.onDispose(client.close);
   return client;
 }
@@ -96,3 +110,9 @@ ApiClient apiClient(Ref ref) {
 @Riverpod(keepAlive: true)
 ServerHealthService serverHealthService(Ref ref) =>
     ServerHealthService(ref.watch(apiClientProvider));
+
+/// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
+/// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
+/// `FakeTokenStorage` dari helper test.
+@Riverpod(keepAlive: true)
+TokenStorage tokenStorage(Ref ref) => SecureTokenStorage();

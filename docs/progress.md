@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.3
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.4
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -51,6 +51,40 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   - Model freemium menyebut sinkronisasi banyak perangkat, ekspor, dan analisis per kategori
     sebagai Premium, tetapi di aplikasi tidak ada pembatasan; cakupan US-09 dan US-11 tidak
     berubah. Ini dijelaskan saat presentasi.
+
+### 2026-12-09 — Tugas B.2.3: flutter_secure_storage, TokenStorage, penanda instal ulang
+- Yang dibuat/diubah:
+  - `pubspec.yaml`/`pubspec.lock`: `flutter_secure_storage` 11.2.0 (+ `_darwin` 0.4.3,
+    `_platform_interface` 2.1.1, `_linux` 3.0.3, `_web` 2.1.1, `_windows` 4.2.2,
+    `ffi_leak_tracker` 0.1.2, `win32` 6.4.0); tidak ada versi paket lama yang berubah. minSdk
+    plugin 24 = `flutter.minSdkVersion`; iOS plugin 13 < target app 15.0. `git diff ios/
+    android/` kosong setelah `pub add` (Swift Package Manager menulis ke `ephemeral`).
+  - `lib/domain/models/auth_session.dart`: `AuthSession` (dibuat lebih awal dari B.2.4);
+    `toString` tidak mencetak token.
+  - `lib/data/services/token_storage.dart` (interface) dan `secure_token_storage.dart`
+    (item JSON `auth_session`, opsi Keychain/Keystore, penanda `auth_installed`).
+  - `lib/data/providers.dart`: `tokenStorageProvider`, `apiHttpAdapterProvider` (`null` di
+    aplikasi); `apiClientProvider` memakai adapter itu.
+  - Test: `FakeTokenStorage`, `OfflineHttpAdapter`, helper `tokenStorage:`/`httpAdapter:` +
+    `setTestSecureStorage()`. Test baru: `secure_token_storage_test.dart` (16),
+    `auth_session_test.dart` (3), `test_providers_test.dart` (5). Total 854 (sebelumnya 830);
+    test lama tidak diubah.
+  - `docs/architecture.md` 7.3: pengaturan Keychain/Keystore, penanda, helper test.
+- Keputusan penting dan alasannya (disetujui 9 Des 2026):
+  - A: seluruh sesi disimpan sebagai satu item JSON, supaya email tersedia saat server mati.
+  - B: bawaan `FakeTokenStorage` di helper **kosong**; bawaan "sudah masuk" baru di B.2.7
+    sesuai roadmap. Ini berbeda dari catatan lama `~/Documents/project/_review/b2_rencana.md`
+    (tabel tugas B.2.3: "helper test diberi bawaan token palsu"); sebelum B.2.7 belum ada yang
+    membaca token, jadi bawaan kosong tidak mengubah perilaku test.
+  - C: pengecualian cadangan Android ditunda ke B.2.5 (dicatat di roadmap), karena plugin v11
+    memakai beberapa file `shared_prefs` dengan nama turunan yang perlu dipastikan di emulator.
+  - Helper tidak meng-override `apiClientProvider` langsung: dua test lama sudah
+    meng-override-nya, dan Riverpod menolak override ganda. Karena itu dibuat
+    `apiHttpAdapterProvider`.
+- Catatan untuk sesi berikutnya:
+  - Belum ada layar yang memakai `TokenStorage`; pemeriksaan di Simulator/emulator mulai B.2.5.
+  - B.2.4: `PlatformException` dari Keychain/Keystore diteruskan apa adanya oleh
+    `SecureTokenStorage`; repository yang memutuskan penanganannya.
 
 ### 2026-12-09 — Tugas B.2.2: ApiError, AuthFailure, dan pemetaannya
 - Yang dibuat/diubah:

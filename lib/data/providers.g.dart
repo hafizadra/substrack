@@ -483,6 +483,70 @@ final class ApiBaseUrlProvider
 
 String _$apiBaseUrlHash() => r'1cfb95c74df4c08c6474abb563c91e3a7aac901d';
 
+/// Pengganti jaringan untuk [ApiClient]; `null` = jaringan sungguhan.
+///
+/// Helper test meng-override provider ini dengan adapter tanpa jaringan
+/// (tugas B.2.3), sehingga test tidak pernah membuka socket. Test yang sudah
+/// meng-override [apiClientProvider] sendiri tidak terpengaruh.
+
+@ProviderFor(apiHttpAdapter)
+final apiHttpAdapterProvider = ApiHttpAdapterProvider._();
+
+/// Pengganti jaringan untuk [ApiClient]; `null` = jaringan sungguhan.
+///
+/// Helper test meng-override provider ini dengan adapter tanpa jaringan
+/// (tugas B.2.3), sehingga test tidak pernah membuka socket. Test yang sudah
+/// meng-override [apiClientProvider] sendiri tidak terpengaruh.
+
+final class ApiHttpAdapterProvider
+    extends
+        $FunctionalProvider<
+          HttpClientAdapter?,
+          HttpClientAdapter?,
+          HttpClientAdapter?
+        >
+    with $Provider<HttpClientAdapter?> {
+  /// Pengganti jaringan untuk [ApiClient]; `null` = jaringan sungguhan.
+  ///
+  /// Helper test meng-override provider ini dengan adapter tanpa jaringan
+  /// (tugas B.2.3), sehingga test tidak pernah membuka socket. Test yang sudah
+  /// meng-override [apiClientProvider] sendiri tidak terpengaruh.
+  ApiHttpAdapterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'apiHttpAdapterProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$apiHttpAdapterHash();
+
+  @$internal
+  @override
+  $ProviderElement<HttpClientAdapter?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  HttpClientAdapter? create(Ref ref) {
+    return apiHttpAdapter(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(HttpClientAdapter? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<HttpClientAdapter?>(value),
+    );
+  }
+}
+
+String _$apiHttpAdapterHash() => r'4bf044e67fd70d38d11495d5f3c71c550891e85a';
+
 /// Satu klien HTTP untuk seluruh aplikasi; ditutup saat container dibuang.
 
 @ProviderFor(apiClient)
@@ -527,7 +591,7 @@ final class ApiClientProvider
   }
 }
 
-String _$apiClientHash() => r'00643f6e557b793bd948cb680e75d2b14d2eb4fb';
+String _$apiClientHash() => r'e238382147937aa2b6d7c042506d070fd9eaf516';
 
 /// Pemeriksa `/actuator/health` untuk alat debug di Pengaturan.
 
@@ -581,3 +645,55 @@ final class ServerHealthServiceProvider
 
 String _$serverHealthServiceHash() =>
     r'e69828ae53f442aa983bce9391995927115599ce';
+
+/// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
+/// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
+/// `FakeTokenStorage` dari helper test.
+
+@ProviderFor(tokenStorage)
+final tokenStorageProvider = TokenStorageProvider._();
+
+/// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
+/// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
+/// `FakeTokenStorage` dari helper test.
+
+final class TokenStorageProvider
+    extends $FunctionalProvider<TokenStorage, TokenStorage, TokenStorage>
+    with $Provider<TokenStorage> {
+  /// Penyimpanan sesi masuk di Keychain/Keystore (tugas B.2.3). `keepAlive`
+  /// agar pemeriksaan penanda instal ulang hanya sekali; test memakai
+  /// `FakeTokenStorage` dari helper test.
+  TokenStorageProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'tokenStorageProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$tokenStorageHash();
+
+  @$internal
+  @override
+  $ProviderElement<TokenStorage> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TokenStorage create(Ref ref) {
+    return tokenStorage(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TokenStorage value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TokenStorage>(value),
+    );
+  }
+}
+
+String _$tokenStorageHash() => r'dd46faaf319c003e67245b3421a841d3c20ae63a';
