@@ -12,6 +12,7 @@ import 'package:subscription_tracker/data/repositories/auth_repository.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/notification_service.dart';
 import 'package:subscription_tracker/data/services/token_storage.dart';
+import 'package:subscription_tracker/domain/models/auth_session.dart';
 
 import '../fakes/fake_notification_permission_service.dart';
 import '../fakes/fake_notification_service.dart';
@@ -26,6 +27,14 @@ import '../fakes/offline_http_adapter.dart';
 // Ganti salah satu layanan lewat parameter bernamanya, bukan lewat
 // `overrides`: Riverpod menolak satu provider di-override dua kali.
 
+/// Sesi bawaan helper (tugas B.2.7): test yang membuka aplikasi sudah masuk,
+/// sehingga redirect login wajib tidak mengubah test lama.
+const testSession = AuthSession(
+  accessToken: 'token-test',
+  userId: 1,
+  email: 'pengguna@test.com',
+);
+
 /// [ProviderContainer] untuk test ViewModel dan provider.
 ///
 /// - [notifications]: bawaan [FakeNotificationService] baru.
@@ -37,13 +46,15 @@ import '../fakes/offline_http_adapter.dart';
 ///   oleh test itu sendiri.
 /// - [sharedPreferences]: isi awal shared_preferences, lewat
 ///   [setTestSharedPreferences].
-/// - [tokenStorage]: bawaan [FakeTokenStorage] kosong (belum masuk).
+/// - [tokenStorage]: bawaan [FakeTokenStorage] berisi [testSession] (sudah
+///   masuk). Test yang butuh keadaan belum masuk memberi `FakeTokenStorage()`
+///   (atau `authRepository: FakeAuthRepository()`).
 /// - [httpAdapter]: pengganti jaringan untuk `apiClientProvider`; bawaan
 ///   [OfflineHttpAdapter] (setiap request gagal seperti server mati). Test
 ///   lama yang meng-override `apiClientProvider` lewat [overrides] tetap
 ///   berlaku.
 /// - [authRepository]: bawaan tidak di-override, yaitu `RemoteAuthRepository`
-///   asli di atas [tokenStorage] dan [httpAdapter] (belum masuk, server mati).
+///   asli di atas [tokenStorage] dan [httpAdapter] (sudah masuk, server mati).
 ///   Test layar Masuk memberi `FakeAuthRepository`.
 /// - [overrides]: override lain, misalnya repository atau `todayProvider`.
 /// - [retry]: diteruskan ke Riverpod, misalnya `(_, _) => null` untuk
@@ -133,7 +144,9 @@ List<Override> _testOverrides({
     notificationPermissionServiceProvider.overrideWithValue(
       permission ?? FakeNotificationPermissionService(),
     ),
-    tokenStorageProvider.overrideWithValue(tokenStorage ?? FakeTokenStorage()),
+    tokenStorageProvider.overrideWithValue(
+      tokenStorage ?? FakeTokenStorage(testSession),
+    ),
     apiHttpAdapterProvider.overrideWithValue(
       httpAdapter ?? OfflineHttpAdapter(),
     ),

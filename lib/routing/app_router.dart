@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../ui/auth/view_models/auth_session_view_model.dart';
 import '../ui/auth/widgets/auth_prefill.dart';
 import '../ui/auth/widgets/login_screen.dart';
 import '../ui/auth/widgets/register_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
+import '../ui/core/widgets/state_views.dart';
 import '../ui/dashboard/widgets/dashboard_screen.dart';
 import '../ui/settings/widgets/settings_screen.dart';
 import '../ui/subscriptions/widgets/subscription_detail_screen.dart';
 import '../ui/subscriptions/widgets/subscription_form_screen.dart';
 import '../ui/subscriptions/widgets/subscription_list_screen.dart';
 import '../ui/subscriptions/widgets/subscription_not_found_view.dart';
+import 'auth_redirect.dart';
 
 part 'app_router.g.dart';
 
@@ -25,21 +28,36 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String login = '/login';
   static const String register = '/register';
+  static const String loading = '/loading';
 }
 
-/// Router aplikasi. Dibuat lewat provider supaya tahap 2 bisa menambah
-/// redirect login yang membaca provider auth.
+/// Router aplikasi, dengan login wajib (K2, tugas B.2.7).
+///
+/// Router dibuat sekali (`keepAlive`). Sesi tidak di-`watch`, karena itu
+/// membuat router baru dan riwayat tab hilang. Sebagai gantinya, perubahan
+/// sesi menyentuh [ValueNotifier] yang dipasang sebagai `refreshListenable`,
+/// sehingga router memeriksa ulang `redirect`.
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
+  final sessionChanged = ValueNotifier<int>(0);
+  ref.listen(authSessionProvider, (_, _) => sessionChanged.value++);
+
   // Navigator paling luar, di atas AppShell. Rute yang ditumpuk di sini
   // menutupi NavigationBar.
   final rootNavigatorKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.dashboard,
+    refreshListenable: sessionChanged,
+    redirect: (context, state) =>
+        authRedirect(ref.read(authSessionProvider), state.uri),
     routes: [
-      // Di luar shell: tanpa NavigationBar. Sampai redirect B.2.7 ada, layar
-      // ini dibuka dari alat debug Pengaturan (tugas B.2.5).
+      // Di luar shell: tanpa NavigationBar. Sekejap saat aplikasi dibuka,
+      // selama sesi dibaca dari Keychain/Keystore.
+      GoRoute(
+        path: AppRoutes.loading,
+        builder: (context, state) => const Scaffold(body: LoadingView()),
+      ),
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) =>
@@ -123,7 +141,10 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    router.dispose();
+    sessionChanged.dispose();
+  });
   return router;
 }
 

@@ -16,13 +16,15 @@ import 'test_providers.dart';
 // jaringan (architecture.md 7.3).
 void main() {
   group('tokenStorageProvider', () {
-    test('bawaan: FakeTokenStorage kosong (belum masuk)', () async {
+    // Tugas B.2.7: bawaan sudah masuk, supaya test lama yang membuka
+    // aplikasi tidak tertahan di layar Masuk.
+    test('bawaan: FakeTokenStorage berisi testSession (sudah masuk)', () async {
       final container = createTestContainer();
       addTearDown(container.dispose);
 
       final storage = container.read(tokenStorageProvider);
       expect(storage, isA<FakeTokenStorage>());
-      expect(await storage.read(), isNull);
+      expect(await storage.read(), testSession);
     });
 
     test('parameter tokenStorage dipakai', () async {

@@ -14,7 +14,8 @@ part of 'auth_session_view_model.dart';
 /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
 /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
 ///
-/// Keluar, redirect router, dan alasan keluar ditambahkan di B.2.7 dan B.2.8.
+/// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
+/// (sesi berakhir) ditambahkan di B.2.8.
 
 @ProviderFor(AuthSessionNotifier)
 final authSessionProvider = AuthSessionNotifierProvider._();
@@ -25,7 +26,8 @@ final authSessionProvider = AuthSessionNotifierProvider._();
 /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
 /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
 ///
-/// Keluar, redirect router, dan alasan keluar ditambahkan di B.2.7 dan B.2.8.
+/// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
+/// (sesi berakhir) ditambahkan di B.2.8.
 final class AuthSessionNotifierProvider
     extends $AsyncNotifierProvider<AuthSessionNotifier, AuthSession?> {
   /// Sesi yang sedang aktif di aplikasi (US-01, tugas B.2.5).
@@ -34,7 +36,8 @@ final class AuthSessionNotifierProvider
   /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
   /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
   ///
-  /// Keluar, redirect router, dan alasan keluar ditambahkan di B.2.7 dan B.2.8.
+  /// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
+  /// (sesi berakhir) ditambahkan di B.2.8.
   AuthSessionNotifierProvider._()
     : super(
         from: null,
@@ -55,7 +58,7 @@ final class AuthSessionNotifierProvider
 }
 
 String _$authSessionNotifierHash() =>
-    r'dec41d51ce70ad13cee0ad0f5d81058d27a1b8d2';
+    r'b0f5a4d9a80ffc433b498f0c97c576fcf6198602';
 
 /// Sesi yang sedang aktif di aplikasi (US-01, tugas B.2.5).
 ///
@@ -63,7 +66,8 @@ String _$authSessionNotifierHash() =>
 /// `restoreSession` (tanpa request ke server, tidak pernah melempar).
 /// `keepAlive`: sesi tetap diingat walaupun tidak ada layar yang membacanya.
 ///
-/// Keluar, redirect router, dan alasan keluar ditambahkan di B.2.7 dan B.2.8.
+/// Router membaca sesi ini untuk redirect login wajib (B.2.7). Alasan keluar
+/// (sesi berakhir) ditambahkan di B.2.8.
 
 abstract class _$AuthSessionNotifier extends $AsyncNotifier<AuthSession?> {
   FutureOr<AuthSession?> build();

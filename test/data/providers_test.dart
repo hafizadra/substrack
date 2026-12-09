@@ -114,8 +114,9 @@ void main() {
       );
     });
 
-    test('bawaan helper: belum masuk dan server dianggap mati, tanpa socket '
-        'maupun Keychain', () async {
+    // Tugas B.2.7: bawaan helper sekarang sudah masuk.
+    test('bawaan helper: sudah masuk sebagai testSession dan server dianggap '
+        'mati, tanpa socket maupun Keychain', () async {
       final adapter = OfflineHttpAdapter();
       final scoped = createTestContainer(
         notifications: notifications,
@@ -125,7 +126,7 @@ void main() {
       addTearDown(scoped.dispose);
       final repo = scoped.read(authRepositoryProvider);
 
-      expect(await repo.restoreSession(), isNull);
+      expect(await repo.restoreSession(), testSession);
       await expectLater(
         repo.login(email: 'budi@mail.com', password: 'rahasia123'),
         throwsA(const ServerUnreachable()),

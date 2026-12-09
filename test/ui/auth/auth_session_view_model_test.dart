@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:subscription_tracker/domain/models/auth_failure.dart';
 import 'package:subscription_tracker/domain/models/auth_session.dart';
 import 'package:subscription_tracker/ui/auth/view_models/auth_session_view_model.dart';
 
@@ -62,5 +64,60 @@ void main() {
     await pumpEventQueue();
 
     expect(container.read(authSessionProvider).value, session);
+  });
+
+  // Tugas B.2.7: keluar. K3: hanya sesi yang dihapus.
+  group('signOut', () {
+    test('berhasil → sesi di HP dihapus, state null', () async {
+      final repository = FakeAuthRepository(storedSession: session);
+      final container = createTestContainer(authRepository: repository);
+      addTearDown(container.dispose);
+      await container.read(authSessionProvider.future);
+
+      final result = await container
+          .read(authSessionProvider.notifier)
+          .signOut();
+
+      expect(result, isTrue);
+      expect(repository.logoutCount, 1);
+      expect(repository.storedSession, isNull);
+      expect(
+        container.read(authSessionProvider),
+        const AsyncData<AuthSession?>(null),
+      );
+    });
+
+    test('gagal menghapus sesi → false, tetap masuk', () async {
+      final repository = FakeAuthRepository(storedSession: session)
+        ..logoutError = const UnexpectedFailure();
+      final container = createTestContainer(authRepository: repository);
+      addTearDown(container.dispose);
+      await container.read(authSessionProvider.future);
+
+      final result = await container
+          .read(authSessionProvider.notifier)
+          .signOut();
+
+      expect(result, isFalse);
+      expect(container.read(authSessionProvider).value, session);
+      expect(repository.storedSession, session);
+    });
+
+    test('selama proses keluar state tidak menjadi loading', () async {
+      final repository = FakeAuthRepository(storedSession: session);
+      final container = createTestContainer(authRepository: repository);
+      addTearDown(container.dispose);
+      await container.read(authSessionProvider.future);
+      final states = <AsyncValue<AuthSession?>>[];
+      final subscription = container.listen(
+        authSessionProvider,
+        (_, next) => states.add(next),
+      );
+      addTearDown(subscription.close);
+
+      await container.read(authSessionProvider.notifier).signOut();
+
+      expect(states, [const AsyncData<AuthSession?>(null)]);
+    });
   });
 }

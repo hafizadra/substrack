@@ -145,8 +145,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
     if (!success || !mounted) return;
     // Menawarkan penyimpanan email dan password ke pengelola password HP.
+    // Pindah ke Dashboard dilakukan redirect router setelah sesi masuk.
     TextInput.finishAutofillContext();
-    // Sementara sampai redirect B.2.7 yang memindahkan pengguna.
-    context.go(AppRoutes.dashboard);
   }
 }

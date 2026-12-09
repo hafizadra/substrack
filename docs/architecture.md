@@ -213,10 +213,17 @@ berubah:
 
 | Keadaan sesi | Membuka | Diarahkan ke |
 | --- | --- | --- |
-| sedang dibaca | apa saja | `/loading` |
-| belum masuk | selain `/login`, `/register` | `/login` |
-| sudah masuk | `/login`, `/register`, `/loading` | `/` |
+| sedang dibaca | apa saja | `/loading?from=<alamat tujuan>` |
+| belum masuk (atau sesi error) | selain `/login`, `/register` | `/login` |
+| sudah masuk | `/loading?from=X` | `X` bila aman, selain itu `/` |
+| sudah masuk | `/login`, `/register` | `/` |
 | lainnya | — | tidak dialihkan |
+
+Aturan ini fungsi Dart murni `authRedirect` di `lib/routing/auth_redirect.dart` (B.2.7).
+`from` menjaga alamat yang dibuka selama sesi dibaca; hanya alamat di dalam aplikasi
+(diawali satu `/`, bukan rute login) yang diikuti. Sesi yang sedang dimuat ulang tetapi masih
+punya nilai lama dibaca sebagai nilai itu. Layar Masuk tidak pernah tampil selama sesi masih
+dibaca, jadi pengguna yang sudah masuk langsung melihat Dashboard setelah `/loading`.
 
 Router tetap satu objek `keepAlive`. Ia tidak `ref.watch` sesi (router baru = riwayat tab
 hilang), tetapi `ref.listen` sesi lalu menyentuh `ValueNotifier` yang dipasang sebagai
@@ -492,9 +499,9 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   password saja. `SessionExpired` saat login hanya ditampilkan, sesi tidak diubah. Validasi
   di HP: email wajib + format longgar (ada `@`, tanpa spasi, setelah trim), password wajib
   tanpa cek panjang. Password tidak pernah di-trim; email di-trim oleh repository dan
-  server (`LoginRequest`). Sebelum redirect B.2.7, rute `/login` dibuka dari baris debug
-  "Layar Masuk (sementara)" di Pengaturan (`kDebugMode`), yang juga menampilkan sesi
-  tersimpan; berhasil masuk → `context.go('/')` sementara, dihapus di B.2.7.
+  server (`LoginRequest`). Baris debug "Layar Masuk (sementara)" dan `context.go('/')`
+  setelah masuk dari B.2.5/B.2.6 dihapus di B.2.7; sekarang redirect yang memindahkan
+  pengguna setelah `signedIn`.
 - **Layar Daftar (B.2.6):** `RegisterViewModel` (`Notifier<RegisterState>`, autoDispose)
   memanggil `register` lalu `login` dengan email dan password yang sama, dan mengembalikan
   `RegisterResult` (`ignored`, `failed`, `signedIn`, `accountCreated`). Repository dan
@@ -520,9 +527,22 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   masuk.
 - **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian), urutan dari atas:
   email yang sedang dipakai → "Profil" (setelah US-17) → "SubsTrack Premium" (prototipe, tanpa
-  backend) → "Keluar". Di B.2.7 hanya email dan "Keluar".
-- **Keluar:** dialog `AlertDialog.adaptive`, token dihapus, tanpa request ke server. Data Drift
-  dan pengingat tidak diubah (K3).
+  backend) → "Keluar". Di B.2.7 hanya email dan "Keluar", tanpa tempat kosong untuk Profil
+  dan Premium. Letaknya di bawah bagian Pengingat dan di atas alat debug **bersifat
+  sementara**; tata letak final Pengaturan ditentukan di US-17 saat Profil dan Premium
+  ditambahkan. Bagian ini tidak tampil bila belum masuk (hanya terjadi di test widget).
+- **Keluar:** dialog `AlertDialog.adaptive` ("Keluar dari akun?" / "Data langganan di HP ini
+  tetap tersimpan."), lalu `AuthSessionNotifier.signOut()` → `AuthRepository.logout()`,
+  tanpa request ke server. Data Drift dan pengingat tidak diubah (K3). Selama proses, state
+  sesi tidak dijadikan loading (router akan memantulkan ke `/loading`). Bila sesi gagal
+  dihapus (`AuthFailure`), pengguna tetap masuk dan muncul SnackBar "Gagal keluar. Coba
+  lagi.", supaya tidak terlihat keluar padahal token masih tersimpan.
+- **Belum masuk tetap menjalankan pengingat:** rutinitas harian di `app.dart` tidak
+  bergantung pada rute, jadi pengingat tetap dijadwalkan dan berbunyi walau pengguna keluar
+  atau belum pernah masuk (K3). Isi notifikasi memuat nama langganan; ditinjau lagi di B.3.
+- **Test (B.2.7):** helper bawaan **sudah masuk** (`FakeTokenStorage(testSession)`), sehingga
+  test lama yang membuka aplikasi tidak tertahan di layar Masuk. Keadaan belum masuk:
+  `tokenStorage: FakeTokenStorage()` atau `authRepository: FakeAuthRepository()`.
 - **Pemetaan error (B.2.2):** `DioException` → `ApiError` → `AuthFailure`. Yang dicocokkan
   pasangan status + `code`: 409 `EMAIL_TAKEN`, 401 `INVALID_CREDENTIALS`, 401 `UNAUTHORIZED`,
   400 `VALIDATION`. Pasangan lain jatuh ke aturan status: 5xx → `ServerFailure`, selain itu

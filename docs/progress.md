@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.7
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.8
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -17,6 +17,47 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.7: login wajib dan bagian Akun di Pengaturan
+- Yang dibuat/diubah:
+  - Baru: `lib/routing/auth_redirect.dart` (`authRedirect`, aturan redirect Dart murni),
+    `lib/ui/settings/widgets/account_section.dart` (email + "Keluar" + dialog konfirmasi),
+    `test/routing/auth_redirect_test.dart`, `test/routing/app_router_test.dart`.
+  - Diubah: `app_router.dart` (rute `/loading`, `redirect`, `refreshListenable` lewat
+    `ValueNotifier` yang disentuh `ref.listen` sesi; `AppRoutes.loading`),
+    `auth_session_view_model.dart` (`signOut()`), `login_screen.dart` dan `register_screen.dart`
+    (`context.go('/')` sementara dihapus), `settings_screen.dart` (bagian Akun di bawah
+    Pengingat), `test/helpers/test_providers.dart` (bawaan **sudah masuk**: `testSession`),
+    `test/fakes/fake_auth_repository.dart` (`logoutError`, `logoutCount`).
+  - Dihapus: `lib/ui/settings/widgets/login_debug_tile.dart` (baris debug "Layar Masuk
+    (sementara)"). Alat debug yang tersisa: notifikasi uji, notifikasi terjadwal, cek server.
+  - Test: 1018 total. Dari 992 test lama: 986 lulus tanpa diubah; **5 diubah atau diganti**
+    karena perilaku yang diujinya sengaja berubah:
+    1. `test_providers_test` "bawaan: FakeTokenStorage kosong" → "berisi testSession".
+    2. `providers_test.dart` (B.2.4) "bawaan helper: belum masuk …" → "sudah masuk sebagai
+       testSession dan server dianggap mati, …"; pemeriksaan login dan jumlah request tetap.
+       Tidak ada di rencana awal; dilaporkan lalu disetujui.
+    3. `login_screen_test` "dari alat debug Pengaturan: masuk berhasil → Dashboard" → "belum
+       masuk → layar Masuk; masuk berhasil → Dashboard" (lewat redirect).
+    4–5. `settings_screen_test` grup "layar Masuk sementara (B.2.5)" (3 test, fiturnya
+       dihapus) → grup "bagian Akun (B.2.7)".
+    `auth_session_view_model_test` "bawaan helper → null" ternyata tidak perlu diubah (sudah
+    memberi `FakeTokenStorage()` eksplisit). 29 test baru: redirect 11, router 8, `signOut` 3,
+    bagian Akun 7 (dialog diuji di Android dan iOS).
+- Keputusan penting dan alasannya:
+  - Selama sesi dibaca → `/loading?from=…`, tidak pernah `/login`; layar Masuk tidak sempat
+    berkedip bagi yang sudah masuk. `from` menjaga alamat tujuan (test lama memanggil
+    `router.go` sebelum sesi selesai dibaca); hanya alamat di dalam aplikasi yang diikuti.
+  - Keluar gagal → tetap masuk + SnackBar; state tidak dijadikan loading selama keluar.
+  - Bagian Akun di bawah Pengingat **sementara**; tata letak final di US-17. Tanpa tempat kosong
+    untuk Profil/Premium.
+  - Keadaan belum masuk di test lewat parameter `tokenStorage` yang sudah ada, bukan
+    parameter `session:` baru (b2_rencana).
+- Catatan untuk sesi berikutnya:
+  - Uji manual di emulator Android/Simulator belum dijalankan agent (tidak ada emulator dan
+    server yang menyala; iPhone asli tidak dipakai sampai 7.4 ditutup).
+  - Pengingat tetap berbunyi saat belum masuk, dan isinya memuat nama langganan: tinjau di B.3.
+  - B.2.8: `GET /auth/me` dan banner sesi berakhir memakai `signOut`/state sesi yang sama.
 
 ### 2026-12-09 — Tugas B.2.6: layar Daftar
 - Yang dibuat/diubah:

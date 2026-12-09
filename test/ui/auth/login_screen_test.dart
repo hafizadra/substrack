@@ -297,21 +297,16 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
     });
 
-    testWidgets('dari alat debug Pengaturan: masuk berhasil → Dashboard, '
+    // Tugas B.2.7: menggantikan jalur lewat alat debug Pengaturan (B.2.5)
+    // yang sudah dihapus. Pindah ke Dashboard sekarang oleh redirect.
+    testWidgets('belum masuk → layar Masuk; masuk berhasil → Dashboard, '
         'sesi tercatat', (tester) async {
       final container = await pumpApp(
         tester,
         FakeAuthRepository(loginResult: _session),
       );
-
-      await tester.tap(find.text('Pengaturan'));
-      await tester.pumpAndSettle();
-      final tile = find.text('Layar Masuk (sementara)');
-      await tester.scrollUntilVisible(tile, 200);
-      expect(find.text('Belum masuk'), findsOneWidget);
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
 
       await _fill(tester);
       await tester.tap(_loginButton);

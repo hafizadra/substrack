@@ -134,9 +134,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         return;
       case RegisterResult.signedIn:
         // Menawarkan penyimpanan email dan password ke pengelola password HP.
+        // Pindah ke Dashboard dilakukan redirect router setelah sesi masuk.
         TextInput.finishAutofillContext();
-        // Sementara sampai redirect B.2.7 yang memindahkan pengguna.
-        context.go(AppRoutes.dashboard);
       case RegisterResult.accountCreated:
         TextInput.finishAutofillContext();
         _openLogin(notice: 'Akun berhasil dibuat. Silakan masuk.');

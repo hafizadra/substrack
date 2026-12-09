@@ -9,7 +9,9 @@ import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 import 'package:subscription_tracker/data/services/notification_permission_service.dart';
 import 'package:subscription_tracker/data/services/settings_service.dart';
+import 'package:subscription_tracker/domain/models/auth_failure.dart';
 import 'package:subscription_tracker/domain/models/auth_session.dart';
+import 'package:subscription_tracker/ui/core/widgets/adaptive_dialog_action.dart';
 import 'package:subscription_tracker/ui/core/widgets/state_views.dart';
 
 import '../../fakes/fake_auth_repository.dart';
@@ -299,56 +301,115 @@ void main() {
     });
   });
 
-  // Tugas B.2.5: pintu masuk sementara ke layar Masuk sebelum redirect B.2.7.
-  group('layar Masuk sementara (B.2.5)', () {
-    Future<void> pumpWithSession(
+  // US-01, tugas B.2.7: bagian Akun (menggantikan baris debug "Layar Masuk
+  // (sementara)" dari B.2.5, yang dihapus bersama fiturnya).
+  group('bagian Akun (B.2.7)', () {
+    const session = AuthSession(
+      accessToken: 'token-rahasia',
+      userId: 7,
+      email: 'budi@mail.com',
+    );
+
+    Future<FakeAuthRepository> pumpAccount(
       WidgetTester tester, {
-      required bool showDebugTools,
-      AuthSession? session,
+      AuthSession? stored = session,
+      bool showDebugTools = false,
     }) async {
+      final repository = FakeAuthRepository(storedSession: stored);
       await tester.pumpWidget(
         testProviderScope(
-          authRepository: FakeAuthRepository(storedSession: session),
+          authRepository: repository,
           child: MaterialApp(
+            theme: ThemeData(platform: defaultTargetPlatform),
             home: SettingsScreen(showDebugTools: showDebugTools),
           ),
         ),
       );
       await tester.pumpAndSettle();
+      return repository;
     }
 
-    testWidgets('tidak tampil di luar mode debug', (tester) async {
-      await pumpWithSession(tester, showDebugTools: false);
+    Future<void> tapSignOut(WidgetTester tester) async {
+      final tile = find.widgetWithText(ListTile, 'Keluar');
+      await tester.scrollUntilVisible(tile, 100);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('menampilkan email dan Keluar, juga di luar mode debug; '
+        'belum ada Profil dan Premium', (tester) async {
+      await pumpAccount(tester);
+
+      await tester.scrollUntilVisible(find.text('budi@mail.com'), 100);
+      expect(find.text('Akun'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Keluar'), findsOneWidget);
+      expect(find.text('Profil'), findsNothing);
+      expect(find.textContaining('Premium'), findsNothing);
+      expect(find.text('Layar Masuk (sementara)'), findsNothing);
+    });
+
+    testWidgets('tidak ada baris debug login di mode debug', (tester) async {
+      await pumpAccount(tester, showDebugTools: true);
 
       expect(find.text('Layar Masuk (sementara)'), findsNothing);
     });
 
-    testWidgets('belum masuk → "Belum masuk"', (tester) async {
-      await pumpWithSession(tester, showDebugTools: true);
+    testWidgets('belum masuk → bagian Akun tidak tampil', (tester) async {
+      await pumpAccount(tester, stored: null);
 
-      await tester.scrollUntilVisible(
-        find.text('Layar Masuk (sementara)'),
-        100,
-      );
-      expect(find.text('Belum masuk'), findsOneWidget);
+      expect(find.text('Akun'), findsNothing);
+      expect(find.widgetWithText(ListTile, 'Keluar'), findsNothing);
     });
 
-    testWidgets('sesi tersimpan → "Masuk sebagai <email>"', (tester) async {
-      await pumpWithSession(
-        tester,
-        showDebugTools: true,
-        session: const AuthSession(
-          accessToken: 'token-rahasia',
-          userId: 7,
-          email: 'budi@mail.com',
-        ),
-      );
+    testWidgets(
+      'Keluar → dialog konfirmasi; Batal → tetap masuk, sesi tidak dihapus',
+      (tester) async {
+        final repository = await pumpAccount(tester);
 
-      await tester.scrollUntilVisible(
-        find.text('Layar Masuk (sementara)'),
-        100,
-      );
-      expect(find.text('Masuk sebagai budi@mail.com'), findsOneWidget);
+        await tapSignOut(tester);
+        expect(find.text('Keluar dari akun?'), findsOneWidget);
+        expect(
+          find.text('Data langganan di HP ini tetap tersimpan.'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Keluar dari akun?'), findsNothing);
+        expect(repository.logoutCount, 0);
+        expect(repository.storedSession, session);
+        expect(find.text('budi@mail.com'), findsOneWidget);
+      },
+      variant: TargetPlatformVariant(const {
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('konfirmasi Keluar → sesi di HP dihapus', (tester) async {
+      final repository = await pumpAccount(tester);
+
+      await tapSignOut(tester);
+      await tester.tap(find.widgetWithText(AdaptiveDialogAction, 'Keluar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.logoutCount, 1);
+      expect(repository.storedSession, isNull);
+      // Tanpa router, bagian Akun hilang karena sudah belum masuk.
+      expect(find.text('budi@mail.com'), findsNothing);
+    });
+
+    testWidgets('sesi gagal dihapus → pesan, tetap masuk', (tester) async {
+      final repository = await pumpAccount(tester);
+      repository.logoutError = const UnexpectedFailure();
+
+      await tapSignOut(tester);
+      await tester.tap(find.widgetWithText(AdaptiveDialogAction, 'Keluar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal keluar. Coba lagi.'), findsOneWidget);
+      expect(repository.storedSession, session);
+      expect(find.text('budi@mail.com'), findsOneWidget);
     });
   });
 }

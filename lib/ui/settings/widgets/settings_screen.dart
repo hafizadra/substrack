@@ -3,14 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../view_models/settings_view_model.dart';
+import 'account_section.dart';
 import 'default_reminder_section.dart';
-import 'login_debug_tile.dart';
 import 'pending_notifications_dialog.dart';
 import 'server_check_tile.dart';
 
-/// Tab Pengaturan: pengingat bawaan (tugas 6.4b), ditambah alat uji
-/// pengembang di mode debug (notifikasi, cek server sejak B.2.1, dan layar
-/// Masuk sementara sejak B.2.5).
+/// Tab Pengaturan: pengingat bawaan (tugas 6.4b) dan bagian Akun (B.2.7),
+/// ditambah alat uji pengembang di mode debug (notifikasi dan cek server
+/// sejak B.2.1).
+///
+/// Bagian Akun di bawah Pengingat bersifat sementara; tata letak final
+/// ditentukan di US-17 (architecture.md 7.3).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.showDebugTools = kDebugMode});
 
@@ -25,12 +28,12 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         children: [
           const DefaultReminderSection(),
+          const AccountSection(),
           if (showDebugTools) ...const [
             Divider(),
             _TestNotificationTile(),
             _PendingNotificationsTile(),
             ServerCheckTile(),
-            LoginDebugTile(),
           ],
         ],
       ),

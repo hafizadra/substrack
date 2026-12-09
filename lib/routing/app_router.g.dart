@@ -8,20 +8,32 @@ part of 'app_router.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Router aplikasi. Dibuat lewat provider supaya tahap 2 bisa menambah
-/// redirect login yang membaca provider auth.
+/// Router aplikasi, dengan login wajib (K2, tugas B.2.7).
+///
+/// Router dibuat sekali (`keepAlive`). Sesi tidak di-`watch`, karena itu
+/// membuat router baru dan riwayat tab hilang. Sebagai gantinya, perubahan
+/// sesi menyentuh [ValueNotifier] yang dipasang sebagai `refreshListenable`,
+/// sehingga router memeriksa ulang `redirect`.
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
 
-/// Router aplikasi. Dibuat lewat provider supaya tahap 2 bisa menambah
-/// redirect login yang membaca provider auth.
+/// Router aplikasi, dengan login wajib (K2, tugas B.2.7).
+///
+/// Router dibuat sekali (`keepAlive`). Sesi tidak di-`watch`, karena itu
+/// membuat router baru dan riwayat tab hilang. Sebagai gantinya, perubahan
+/// sesi menyentuh [ValueNotifier] yang dipasang sebagai `refreshListenable`,
+/// sehingga router memeriksa ulang `redirect`.
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
     with $Provider<GoRouter> {
-  /// Router aplikasi. Dibuat lewat provider supaya tahap 2 bisa menambah
-  /// redirect login yang membaca provider auth.
+  /// Router aplikasi, dengan login wajib (K2, tugas B.2.7).
+  ///
+  /// Router dibuat sekali (`keepAlive`). Sesi tidak di-`watch`, karena itu
+  /// membuat router baru dan riwayat tab hilang. Sebagai gantinya, perubahan
+  /// sesi menyentuh [ValueNotifier] yang dipasang sebagai `refreshListenable`,
+  /// sehingga router memeriksa ulang `redirect`.
   AppRouterProvider._()
     : super(
         from: null,
@@ -55,4 +67,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'b0f33365bd26d69498988487c61efc9cb8c51ab9';
+String _$appRouterHash() => r'9f40b5e05f7c9607f24d5949edfe0d0915f53709';

@@ -79,8 +79,19 @@ class FakeAuthRepository implements AuthRepository {
     return storedSession;
   }
 
+  /// Bila diisi, [logout] melempar kegagalan ini tanpa menghapus
+  /// [storedSession] (tugas B.2.7).
+  AuthFailure? logoutError;
+
+  /// Jumlah panggilan [logout].
+  int logoutCount = 0;
+
   @override
-  Future<void> logout() async => storedSession = null;
+  Future<void> logout() async {
+    logoutCount++;
+    if (logoutError case final error?) throw error;
+    storedSession = null;
+  }
 
   // Dibentuk saat dibutuhkan di B.2.8.
   @override
