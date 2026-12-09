@@ -17,12 +17,16 @@ Aplikasi tidak terhubung ke bank, email, atau penyedia layanan; semua data diisi
 | --- | --- | --- |
 | Tahap 1 — MVP offline | US-02, US-04, US-05, US-07, US-12 + BR-01 s.d. BR-13 | Drift lokal, tanpa login, satu pengguna per perangkat |
 | Tahap 2 — Backend | US-01 (login), sinkronisasi ke Spring Boot + MySQL | Repository server + cache Drift |
-| Rilis 2 — Should | US-03, US-06, US-08, US-09, US-14, US-15 | Katalog, filter, admin |
+| Setelah Tahap 2 — Should | US-17 (Profil) + prototipe UI Premium (bagian 6) | Dikerjakan setelah B.3, sebelum Rilis 2 |
+| Rilis 2 — Should | US-03, US-06, US-08, US-09 | Katalog, filter |
 | Rilis 3 — Could | US-10, US-11, US-13, US-16 | Metode bayar, ekspor, tautan batal, log |
-| Won't | Deteksi otomatis dari mutasi/email, pembayaran dari aplikasi, kurs real-time | |
+| Won't | Deteksi otomatis dari mutasi/email, pembayaran dari aplikasi, kurs real-time, admin katalog dan kategori (US-14, US-15) | |
 
 Perubahan dari AFL 1: US-14 turun dari Must ke Should. Katalog layanan dan kategori untuk
 tahap 1 disediakan sebagai data seed (lihat `docs/architecture.md`).
+
+Perubahan 9 Des 2026: US-14 dan US-15 (admin) tidak dikerjakan, dan US-17 (Profil) ditambahkan.
+Alasannya ada di bagian 6. Tenggat pengumpulan final project: awal Januari 2027.
 
 ## 3. User story tahap 1
 
@@ -278,11 +282,55 @@ yang paling dekat waktunya lebih dulu; sisanya dijadwalkan saat aplikasi dibuka 
     *(keputusan 2026-11-17, tugas 5.2c)*
 - **US-08** daftar tagihan 30 hari ke depan, urut terdekat, dengan total periode.
 - **US-09** kategori, filter (kategori, status, metode bayar), grafik persentase per kategori.
-- **US-14** admin kelola katalog · **US-15** admin kelola kategori.
-- **US-10** metode bayar (alias saja) · **US-11** ekspor PDF/CSV · **US-13** tautan pembatalan · **US-16** log aktivitas.
+- **US-14** admin kelola katalog · **US-15** admin kelola kategori: **tidak dikerjakan**
+  *(keputusan 2026-12-09)*. Katalog kecil (±25 layanan) dan jarang berubah, jadi dikelola
+  lewat migrasi Flyway baru di `substrack-api` (nomor berikutnya; V3 dipakai US-17), sesuai
+  praktik aplikasi kecil.
+  Kolom `role` dan klaim role di JWT tetap dipertahankan sebagai fondasi bila menu admin
+  dibutuhkan kelak. Teks proposal/laporan disesuaikan sebelum presentasi.
+- **US-10** metode bayar (alias saja) · **US-11** ekspor PDF/CSV · **US-13** tautan pembatalan · **US-16** log aktivitas (tetap Rilis 3).
 
 Detail acceptance criteria ada di AFL 1 dan disalin ke sini saat rilisnya dikerjakan.
 
+### US-17 — Profil (Should, setelah B.3) *(baru, 2026-12-09)*
+
+Sebagai pengguna, saya ingin halaman Profil untuk mengubah nama tampilan, email, dan password.
+
+- Dibuka dari baris "Profil" di bagian Akun di Pengaturan (urutan bagian Akun: lihat
+  `docs/architecture.md` 7.3).
+- Nama tampilan opsional. Tidak diminta saat daftar (formulir daftar tetap email + password
+  sesuai US-01), diisi lewat Profil.
+- Kriteria awal (dirinci menjadi pola "Jika … ketika … maka …" saat dikerjakan):
+  1. Ganti email dan ganti password wajib memasukkan password saat ini.
+  2. Email baru yang sudah dipakai akun lain ditolak dengan pesan "Email sudah digunakan".
+  3. Setelah ganti password, token lama di perangkat lain tidak berlaku lagi.
+- Kebutuhan backend (`substrack-api`): migrasi Flyway V3 (kolom nama tampilan dan penanda
+  waktu ganti password), endpoint ubah nama, email, dan password, beserta test.
+
+### Prototipe UI "Upgrade ke Premium" (untuk presentasi, bukan fitur) *(2026-12-09)*
+
+Model bisnis yang dipresentasikan: **freemium**.
+
+| Paket | Isi |
+| --- | --- |
+| Gratis | Semua fitur inti (catat langganan dan free trial, pengingat, dashboard) serta akun dengan cadangan data di server untuk satu perangkat |
+| Premium (Rp12.900/bulan atau Rp99.000/tahun) | Sinkronisasi aktif di beberapa perangkat sekaligus, ekspor PDF/CSV, analisis per kategori |
+
+- Baris "SubsTrack Premium" di bagian Akun Pengaturan membuka halaman Upgrade: daftar fitur
+  Premium, pilihan harga bulanan/tahunan, dan tombol "Upgrade". Tanpa label "Segera hadir".
+- Tombol "Upgrade" tidak memproses pembayaran dan tidak mengubah status akun. Saat ditekan,
+  muncul dialog "Pembayaran tidak tersedia di versi demo". Ini sesuai baris Won't
+  "pembayaran dari aplikasi" di bagian 2.
+- Tanpa perubahan backend. Di presentasi dijelaskan bahwa ini hanya tampilan karena fitur
+  premium tidak diimplementasikan.
+- B.3 tetap dibangun untuk semua pengguna tanpa pembatasan premium: di aplikasi, sinkronisasi
+  berlaku untuk semua akun di perangkat mana pun. Batas "satu perangkat" untuk paket Gratis
+  hanya bagian model bisnis yang dipresentasikan. Begitu juga ekspor (US-11) dan analisis
+  per kategori (US-09): cakupannya di roadmap tidak berubah.
+- Dikerjakan bersama atau setelah US-17.
+
 ## 7. Pertanyaan terbuka
 
-1. Apakah demo akhir mata kuliah mewajibkan login/backend? Menentukan apakah tahap 2 masuk sebelum pengumpulan.
+1. ~~Apakah demo akhir mata kuliah mewajibkan login/backend? Menentukan apakah tahap 2 masuk sebelum pengumpulan.~~
+   **Terjawab (2026-12-09):** fitur akun (login/backend) ditargetkan ada saat pengumpulan final
+   project; backend cukup berjalan lokal di MacBook; penilaian lewat presentasi.

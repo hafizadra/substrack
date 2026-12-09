@@ -428,6 +428,9 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Async
 - **Saat start:** bila ada token, `GET /auth/me` berjalan di latar belakang tanpa menahan
   layar. 200 → tetap masuk; 401 → keluar dengan banner; gagal jaringan → diabaikan, tetap
   masuk.
+- **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian), urutan dari atas:
+  email yang sedang dipakai → "Profil" (setelah US-17) → "SubsTrack Premium" (prototipe, tanpa
+  backend) → "Keluar". Di B.2.7 hanya email dan "Keluar".
 - **Keluar:** dialog `AlertDialog.adaptive`, token dihapus, tanpa request ke server. Data Drift
   dan pengingat tidak diubah (K3).
 - **Server mati:** `connectionError`, `connectionTimeout`, `receiveTimeout`, `sendTimeout` →
@@ -457,3 +460,5 @@ B.3. Sampai saat itu, semua akun di HP yang sama melihat data lokal yang sama.
 | Login wajib di B.2 (K2) | Sesuai redirect di bagian 3; cocok dengan migrasi data lokal ke akun di B.3 |
 | Data lokal tidak dihapus saat keluar (K3) | Data belum ada di server sebelum B.3; menghapusnya = kehilangan data |
 | Kedaluwarsa token tidak dicek di HP (K4) | Pengguna yang offline lebih dari 7 hari tidak terkunci dari data lokalnya |
+| Admin katalog/kategori (US-14, US-15) tidak dikerjakan | Katalog ±25 layanan dan jarang berubah; dikelola lewat migrasi Flyway baru (nomor berikutnya; V3 dipakai US-17) di `substrack-api`. Kolom `role` dan klaim role di JWT tetap ada sebagai fondasi |
+| Premium hanya prototipe UI | Bahan presentasi model freemium; tombol "Upgrade" hanya menampilkan dialog, tanpa pembayaran dan tanpa backend. B.3 berlaku untuk semua akun |

@@ -114,12 +114,18 @@ aplikasi berjalan, dan perubahan sudah di-commit.
 
 ## Urutan setelah MVP
 
-1. Tahap 2 (B.1 → B.2 → B.3) dikerjakan langsung setelah 7.4.
-2. Setelah itu Rilis 2, dimulai dari R2.1.
+Tenggat pengumpulan final project: **awal Januari 2027**. Urutan (keputusan 9 Des 2026):
+
+1. Tahap 2: B.2 → B.3 (sinkronisasi).
+2. US-17 (Profil) + prototipe UI Premium (bagian "Setelah Tahap 2").
+3. R2.1 bila sempat.
+4. Persiapan presentasi: uji menyeluruh, slide, latihan demo.
+
+Minggu terakhir sebelum pengumpulan tidak dipakai untuk fitur baru.
 
 Alasan: fitur akun (US-01) adalah target pengumpulan final project dan pekerjaan terbesar,
-jadi didahulukan. R2.1 kecil, tidak mengubah database, dan bisa disisipkan kapan saja bila
-ada waktu luang di sela Tahap 2.
+jadi didahulukan. US-17 melengkapi fitur akun. R2.1 kecil, tidak mengubah database, jadi
+menjadi pengisi bila waktu tersisa.
 
 ## Tahap 2 — Backend + login (repo terpisah `substrack-api`)
 
@@ -173,18 +179,36 @@ Penilaian lewat presentasi. Konsekuensinya:
     iPhone lewat hotspot). Dokumen uji memuat catatan: build debug di iPhone iOS 27 tertutup
     saat pindah ke latar belakang, jadi demo di iPhone memakai
     `./scripts/run_device.sh --release`
-- [ ] B.3 `SyncedSubscriptionRepository` + migrasi data lokal ke akun saat login pertama
+- [ ] B.3 `SyncedSubscriptionRepository` + migrasi data lokal ke akun saat login pertama.
+  Dibangun untuk semua pengguna tanpa pembatasan premium
+
+## Setelah Tahap 2 — Profil dan prototipe Premium
+
+Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium). Tugas kecilnya
+dirinci saat B.3 selesai.
+
+- [ ] P.1 US-17 Profil: ubah nama tampilan, email, password (setelah B.3)
+  - [ ] Backend `substrack-api`: Flyway V3 (nama tampilan, penanda waktu ganti password),
+    endpoint ubah nama/email/password + test; token yang terbit sebelum ganti password ditolak
+  - [ ] Aplikasi: baris "Profil" di bagian Akun Pengaturan → halaman Profil
+- [ ] P.2 Prototipe UI "Upgrade ke Premium" (bersama atau setelah P.1): baris "SubsTrack
+  Premium" di bagian Akun → halaman Upgrade (fitur, harga bulanan/tahunan, tombol "Upgrade" →
+  dialog "Pembayaran tidak tersedia di versi demo"). Tanpa perubahan backend
+- [ ] P.3 Persiapan presentasi: uji menyeluruh, slide, latihan demo, penyesuaian teks
+  proposal/laporan (admin tidak dikerjakan, US-17, model freemium)
 
 ## Rilis 2 — Should
 
-- [ ] R2.1 US-08 tagihan 30 hari ke depan — tugas pertama Rilis 2, setelah Tahap 2 (lihat
-  "Urutan setelah MVP"). Biayanya rendah (kalkulator tanggal sudah ada) dan kartunya
+- [ ] R2.1 US-08 tagihan 30 hari ke depan — tugas pertama Rilis 2, bila sempat setelah P.1 dan
+  P.2 (lihat "Urutan setelah MVP"). Biayanya rendah (kalkulator tanggal sudah ada) dan kartunya
   ditempatkan paling atas di dashboard
 - [ ] R2.2 US-03 pemilih layanan dari katalog
 - [ ] R2.3 US-06 jeda/batalkan + filter Tidak Aktif (filter sudah dicicil di 5.2b)
   - [ ] Tombol "Aktifkan kembali" di detail langganan tidak aktif, lihat requirements.md bagian 6
 - [ ] R2.4 US-09 kategori, filter, grafik fl_chart
-- [ ] R2.5 US-14, US-15 admin katalog dan kategori (butuh tahap 2)
+- ~~R2.5 US-14, US-15 admin katalog dan kategori~~ — **tidak dikerjakan** (keputusan 9 Des
+  2026): katalog dikelola lewat migrasi Flyway di `substrack-api`; kolom `role` dan klaim role
+  di JWT dipertahankan. Lihat `docs/requirements.md` bagian 6
 
 ## Rilis 3 — Could
 

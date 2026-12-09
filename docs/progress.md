@@ -18,6 +18,40 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-12-09 — Keputusan setelah B.2: US-17 Profil, prototipe Premium, admin tidak dikerjakan
+- Yang diubah (dokumen saja, tanpa kode):
+  - `docs/requirements.md`: tabel tahap rilis (baris "Setelah Tahap 2"; US-14/US-15 pindah ke
+    Won't), US-17 Profil, prototipe UI Premium + model freemium, alasan admin tidak dikerjakan;
+    pertanyaan terbuka 1 ditandai terjawab (fitur akun ditargetkan ada saat pengumpulan,
+    backend lokal di MacBook, penilaian lewat presentasi).
+  - `docs/roadmap.md`: urutan setelah MVP dengan tenggat awal Januari 2027; bagian baru
+    "Setelah Tahap 2" (P.1 US-17, P.2 prototipe Premium, P.3 persiapan presentasi); R2.1
+    menjadi "bila sempat"; R2.5 dicoret.
+  - `docs/architecture.md`: urutan bagian Akun di Pengaturan (7.3); dua baris keputusan
+    (bagian 8).
+- Keputusan penting dan alasannya (dari pemilik project):
+  - Urutan: B.2 → B.3 → US-17 + prototipe Premium → R2.1 bila sempat → persiapan presentasi.
+    Minggu terakhir sebelum pengumpulan (awal Januari 2027) tidak dipakai untuk fitur baru.
+  - US-17 (Should) setelah B.3. Nama tampilan opsional dan hanya lewat Profil; ganti email dan
+    password wajib password saat ini; email terpakai → "Email sudah digunakan"; ganti password
+    membuat token lama di perangkat lain tidak berlaku. Backend: Flyway V3 + endpoint + test.
+  - Premium hanya prototipe UI untuk presentasi (freemium: Rp12.900/bulan atau Rp99.000/tahun).
+    Tombol "Upgrade" hanya menampilkan dialog "Pembayaran tidak tersedia di versi demo"; tanpa
+    label "Segera hadir"; tanpa backend. B.3 tetap berlaku untuk semua pengguna.
+  - Bagian Akun: email → Profil → SubsTrack Premium → Keluar (B.2.7 baru email dan Keluar).
+  - Admin katalog dan kategori (R2.5, US-14, US-15) tidak dikerjakan: katalog lewat migrasi
+    Flyway; kolom `role` dan klaim role di JWT dipertahankan. US-16 tetap Rilis 3. Teks
+    proposal/laporan disesuaikan sebelum presentasi (P.3).
+- Catatan untuk sesi berikutnya:
+  - Nomor migrasi: V3 dipakai US-17. Perubahan katalog sesudahnya memakai nomor berikutnya;
+    bila katalog perlu diubah lebih dulu, nomor US-17 ikut bergeser.
+  - Saat merinci US-17: pastikan cara token lama ditolak setelah ganti password (penanda waktu
+    dibandingkan dengan waktu terbit token), dan apakah ganti email memengaruhi token yang
+    sedang dipakai. Itu bergantung pada isi klaim JWT di `substrack-api`.
+  - Model freemium menyebut sinkronisasi banyak perangkat, ekspor, dan analisis per kategori
+    sebagai Premium, tetapi di aplikasi tidak ada pembatasan; cakupan US-09 dan US-11 tidak
+    berubah. Ini dijelaskan saat presentasi.
+
 ### 2026-12-09 — Tugas B.2.1: dio, alamat server, izin HTTP lokal, cek server
 - Yang dibuat/diubah:
   - `pubspec.yaml`/`pubspec.lock`: `dio` 5.11.1 (+ `dio_web_adapter` 2.2.2 sebagai
