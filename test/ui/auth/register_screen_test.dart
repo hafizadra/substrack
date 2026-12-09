@@ -284,6 +284,11 @@ void main() {
       expect(find.byType(DashboardScreen), findsOneWidget);
       expect(find.byType(RegisterScreen), findsNothing);
       expect(container.read(authSessionProvider).value, _session);
+      // Instal bersih: Dashboard kosong dengan petunjuk 7.5b (tugas B.2.9).
+      expect(
+        find.text('Mulai dari sini: catat langganan pertamamu.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('daftar berhasil, login otomatis gagal → layar Masuk dengan '

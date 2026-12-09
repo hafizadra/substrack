@@ -1,8 +1,9 @@
 # SubsTrack
 
-SubsTrack is an offline mobile app (Android and iOS) for tracking paid subscriptions and
-free trials. It reminds you before each bill or trial ends and shows how much you spend per
-month and per year.
+SubsTrack is a mobile app (Android and iOS) for tracking paid subscriptions and free trials.
+It reminds you before each bill or trial ends and shows how much you spend per month and per
+year. Subscription data is stored on the device and works offline; signing up and logging in
+use the SubsTrack backend ([`substrack-api`](#running-with-the-backend)).
 
 Individual assignment for the Mobile App Development course, Informatics, Universitas Ciputra.
 The app's UI is in Indonesian (`id_ID`).
@@ -77,12 +78,17 @@ feature (US-15) planned for release 2, so the interface only exposes read operat
 | Subscriptions | List of subscriptions with status and next payment date |
 | Add / edit subscription | Form for a paid subscription or a free trial |
 | Subscription detail | Details, mark a trial as cancelled, edit, delete |
-| Settings | Default reminder days (debug builds also show test and scheduled notifications) |
+| Login | Email and password; wrong password keeps you on this screen with a message |
+| Register | Email and password (8–64 characters); a used email shows "Email sudah digunakan" |
+| Settings | Default reminder days, Account section (email and log out); debug builds also show test and scheduled notifications and a server check |
 
 - **Release 1 (this repository): fully offline.** Covers US-02 (add), US-04 (reminders),
   US-05 (edit/delete), US-07 (spending totals) and US-12 (free trials). Data is stored only on
   the device and there is no account.
-- **Stage 2 (planned):** sign up and log in (US-01) with a backend and sync.
+- **Stage 2, account (done, task B.2):** sign up and log in (US-01) against the
+  `substrack-api` backend. Logging in is required to open the app. Subscriptions are still
+  stored only on the device.
+- **Stage 2, sync (next, task B.3):** subscriptions synced to the backend.
 
 ## Getting started
 
@@ -110,6 +116,41 @@ flutter run -d ios           # iOS Simulator
 
 To run on a physical iPhone, open `ios/Runner.xcworkspace` in Xcode and choose your own team
 under *Signing & Capabilities* first.
+
+### Running with the backend
+
+Signing up and logging in need the `substrack-api` server (Spring Boot + MySQL), which runs
+locally on the Mac. Start it as described in that repository's README, then check
+`curl http://localhost:8080/actuator/health` → `{"status":"UP"}`.
+
+The server address is set in one place (`lib/config/api_config.dart`):
+
+| Target | Command | Server address |
+|---|---|---|
+| iOS Simulator | `flutter run` | `http://localhost:8080` (default) |
+| Android emulator | `flutter run` | `http://10.0.2.2:8080` (default, the emulator's alias for the Mac) |
+| Physical iPhone (same hotspot as the Mac) | `./scripts/run_device.sh --release` | `http://<Mac IP>:8080`, read when the script runs |
+| Any other address | `flutter run --dart-define=API_BASE_URL=http://<host>:8080` | as given |
+
+Use `--release` on a physical iPhone: on iOS 27 a debug build closes when the app goes to the
+background. Plain HTTP is only allowed for local addresses (iOS `NSAllowsLocalNetworking`;
+Android debug builds only, for `localhost`, `127.0.0.1` and `10.0.2.2`). In debug builds,
+Settings shows the server address and a "Cek server" button.
+
+### Account flow
+
+1. A fresh install opens the **Masuk** (log in) screen. "Belum punya akun? Daftar" opens
+   **Daftar** (sign up).
+2. Signing up logs you in automatically and opens the Dashboard.
+3. The session (JWT, valid 7 days) is kept in the Keychain (iOS) or Keystore (Android), so
+   closing and reopening the app keeps you logged in. Reinstalling the app logs you out.
+4. If the server is down, a logged-in user can still use all subscription data offline.
+   Logging in or signing up shows "Server tidak dapat dihubungi…" until the server is back.
+5. If the server rejects the session (expired or invalid token), the app returns to Masuk
+   with "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali."
+6. Settings → Akun → **Keluar** logs out. Subscription data on the device is kept.
+
+Manual test steps: `docs/manual_test_auth.md`.
 
 Checks and tests:
 

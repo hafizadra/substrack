@@ -406,6 +406,9 @@ Prefix `/api/v1`. Error berbentuk ProblemDetail: `{"status", "title", "detail", 
 
 ### 7.3 Aplikasi di B.2
 
+Uji acceptance US-01: `docs/acceptance_test_mvp.md` bagian 4; langkah uji manual:
+`docs/manual_test_auth.md` (tugas B.2.9).
+
 ```text
 LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notifier, autoDispose)
                                         │           AuthSessionNotifier (keepAlive) ◄── redirect router

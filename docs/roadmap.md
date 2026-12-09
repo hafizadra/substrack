@@ -152,7 +152,7 @@ Penilaian lewat presentasi. Konsekuensinya:
   - [x] B.1.7 Tambah langganan: validasi aturan bisnis, `clientRef` idempoten
   - [x] B.1.8 Ubah dan hapus langganan, deteksi bentrok lewat `version` (409)
   - [x] B.1.9 Siap demo: README, Swagger UI, `scripts/demo.sh`, akses iPhone lewat hotspot
-- [ ] B.2 Flutter: layar login/register (US-01), flutter_secure_storage, Dio + interceptor.
+- [x] B.2 Flutter: layar login/register (US-01), flutter_secure_storage, Dio + interceptor.
   Keputusan K1–K7: `docs/progress.md` (entri B.2.0). Setiap tugas diuji di iOS Simulator dan
   emulator Android; iPhone asli hanya oleh pemilik project
   - [x] B.2.0 Dokumen: rincian B.2 di roadmap, architecture.md (nama `substrack-api`, kontrak
@@ -181,10 +181,13 @@ Penilaian lewat presentasi. Konsekuensinya:
     belakang saat start; banner "Sesi … berakhir" di layar login. Interceptor **tidak boleh
     menimpa header `Authorization` yang sudah ada**: `fetchProfile` (B.2.4) memasang token
     sesinya sendiri lewat `Options`
-  - [ ] B.2.9 Uji acceptance US-01 + `docs/manual_test_auth.md` (Simulator, emulator Android,
-    iPhone lewat hotspot). Dokumen uji memuat catatan: build debug di iPhone iOS 27 tertutup
-    saat pindah ke latar belakang, jadi demo di iPhone memakai
-    `./scripts/run_device.sh --release`
+  - [x] B.2.9 Uji acceptance US-01 + `docs/manual_test_auth.md` (iOS Simulator dan emulator
+    Android); test alur US-01 utuh di `app_router_test`; matriks US-01 di
+    `acceptance_test_mvp.md` bagian 4; README (backend dan alur akun). Uji iPhone dipisah ke
+    B.2.H (keputusan 9 Des 2026)
+- [ ] B.2.H Uji US-01 di iPhone asli lewat hotspot (oleh pemilik, segera setelah 7.4 ditutup):
+  `docs/manual_test_auth.md` bagian 4. Build debug di iPhone iOS 27 tertutup saat pindah ke
+  latar belakang, jadi memakai `./scripts/run_device.sh --release`
 - [ ] B.3 `SyncedSubscriptionRepository` + migrasi data lokal ke akun saat login pertama.
   Dibangun untuk semua pengguna tanpa pembatasan premium
 

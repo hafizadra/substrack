@@ -1,5 +1,7 @@
 # Uji acceptance criteria MVP (tugas 7.3)
 
+US-01 (tahap 2, tugas B.2.9) ada di bagian 4.
+
 Uji ulang semua acceptance criteria (AC) tahap 1: US-02, US-04, US-05, US-07, US-12. Teks AC
 dikutip apa adanya dari `docs/requirements.md` bagian 3. Untuk setiap AC, dokumen ini mencatat
 bukti otomatis (test), bukti manual (skenario yang sudah lulus di
@@ -161,3 +163,35 @@ dikembalikan. Reset (`pm clear`) sebelum uji lain.
   iPhone asli. Banner yang diperbarui saat kembali dari Settings (BR-07): ✅ build release,
   9 Des 2026 (B7, B8); penjadwalan ulang menunggu B9 (10 Des 2026 pukul 09.00).
 - US-07 AC3, pembatalan langganan ACTIVE → R2.3 (US-06).
+
+## 4. US-01 — Daftar dan masuk (tugas B.2.9, tahap 2)
+
+US-01 dikerjakan di tahap 2 bersama backend `substrack-api`, jadi tidak termasuk hitungan
+23 AC di atas. Teks AC di `docs/requirements.md` berupa satu kalimat; di sini dipecah menjadi
+tiga AC. Baris P1–P3 bukan AC, melainkan pelengkap yang diminta roadmap B.2.9 (sesi bertahan,
+401, server mati).
+
+- **Bukti manual:** `docs/manual_test_auth.md` (disingkat MTA), di emulator Android dan iOS
+  Simulator. iPhone asli lewat hotspot: bagian 4 dokumen itu, setelah 7.4 ditutup.
+- **Bukti server:** validasi register, email ganda, dan password salah juga diuji di
+  `substrack-api` (B.1.3, B.1.4). Kolom di bawah hanya mencantumkan test aplikasi.
+- **Bukti alur utuh:** `app_router_test` › "alur US-01 utuh: daftar → Dashboard → keluar →
+  email ganda ditolak → password salah tetap di Masuk → masuk" membuktikan AC1–AC3 berurutan
+  dalam satu aplikasi (dengan repository palsu).
+
+| AC | Bukti otomatis | Bukti manual | Status | Catatan |
+|---|---|---|---|---|
+| **1.** Password minimal 8 karakter. | `auth_validators_test` › "7 karakter ditolak, 8 dan 64 diterima, 65 ditolak"; `register_screen_test` › "password 7 karakter ditolak di HP"; `register_view_model_test` › "400 dengan pesan per kolom → di bawah kolomnya"; `app_router_test` › "alur US-01 utuh …" | MTA-03 | ◐ → ✅ | Berlaku saat daftar. Saat masuk panjang password tidak dicek (sama seperti server). Batas 64 karakter dan 72 byte ikut aturan server. |
+| **2.** Email ganda ditolak dengan pesan "Email sudah digunakan". | `remote_auth_repository_test` › "409 EMAIL_TAKEN → EmailTaken"; `register_view_model_test` › "email sudah dipakai → "Email sudah digunakan" di kolom email, …"; `register_screen_test` › "email sudah dipakai → pesan di bawah kolom email, isian tetap, …"; `app_router_test` › "alur US-01 utuh …" | MTA-08 | ◐ → ✅ | Pesan diambil dari `detail` server (409). |
+| **3.** Password salah menampilkan pesan dan tetap di layar login. | `remote_auth_repository_test` › "401 INVALID_CREDENTIALS → InvalidCredentials, bukan SessionExpired …"; `login_view_model_test` › "password salah → pesan di atas tombol, sesi tetap kosong"; `login_screen_test` › "password salah → pesan, password dikosongkan, email tetap"; `session_expiry_test` › "password salah setelah sesi berakhir …"; `app_router_test` › "alur US-01 utuh …" | MTA-09 | ◐ → ✅ | 401 `INVALID_CREDENTIALS` dibedakan dari 401 `UNAUTHORIZED` lewat `code`. |
+| P1. Daftar langsung masuk; sesi bertahan saat aplikasi ditutup; keluar kembali ke layar Masuk. | `register_screen_test` › "daftar berhasil → Dashboard, sesi tercatat" (termasuk petunjuk 7.5b); `app_router_test` › "instal bersih (belum masuk) → layar Masuk …", "sudah masuk: selama sesi dibaca tampil LoadingView, …", "keluar → layar Masuk; …", "pengguna lama dengan data di HP: …"; `secure_token_storage_test` › group "penanda instal ulang"; `settings_screen_test` › group "bagian Akun (B.2.7)" | MTA-01, 04–07, 10, 13, 14 | ◐ → ✅ | Keychain/Keystore asli dan penanda instal ulang di Simulator hanya terbukti manual. |
+| P2. Token ditolak server (401) → keluar dengan pemberitahuan. | `auth_interceptor_test` › group "401 UNAUTHORIZED"; `session_expiry_test` › group "GET /auth/me saat start", group "layar" | MTA-11 | ◐ → ✅ | |
+| P3. Server mati: data lokal tetap jalan, pesan tanpa crash. | `remote_auth_repository_test` › "koneksi ditolak → ServerUnreachable", "batas waktu habis → ServerUnreachable"; `login_screen_test` › "server mati → pesan, isian tidak hilang"; `register_screen_test` › "server mati → pesan di atas tombol, …"; `session_expiry_test` › "server mati → tetap masuk, …", "server mati saat dibuka → Dashboard (K4)" | MTA-12 | ◐ → ✅ | Belum pernah masuk + server mati = tidak bisa masuk (K2, diterima). |
+
+Kolom **Status**: sebelum MTA → setelah MTA. **Status US-01 setelah MTA (9 Des 2026):** ✅ 3 dari 3 AC; pelengkap P1–P3 ✅.
+
+| Putaran | Platform | Tanggal | Hasil |
+|---|---|---|---|
+| MTA-01 – MTA-13 | Android (emulator) | 9 Des 2026 | ✅ 13/13 |
+| MTA-01 – MTA-14 | iOS Simulator (iPhone 16, iOS 18.6) | 9 Des 2026 | ✅ 14/14 |
+| MTA bagian 4 | iPhone asli (hotspot) | | Menunggu 7.4 ditutup |

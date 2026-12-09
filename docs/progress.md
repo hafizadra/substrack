@@ -4,10 +4,11 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.9
+- Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.3 (B.2 selesai 9 Des 2026)
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9), lalu
+  B.2.H (uji US-01 di iPhone lewat hotspot); B.3 (sinkronisasi)
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
-  B.2 diuji di iOS Simulator dan emulator Android saja
+  B.2.H dan B.3 menunggu itu; sampai saat itu uji hanya di iOS Simulator dan emulator Android
 
 ## Log
 
@@ -17,6 +18,35 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.9: uji menyeluruh US-01 dan penutupan B.2
+- Yang dibuat/diubah:
+  - Test: `register_screen_test` › "daftar berhasil → Dashboard, sesi tercatat" ditambah
+    pemeriksaan petunjuk 7.5b (G1); `app_router_test` › "alur US-01 utuh: …" baru (G2,
+    `// US-01 AC1–AC3`). 1062 total: 1061 lama lulus, tidak ada yang dilemahkan; 1 baru.
+  - Dokumen: `docs/manual_test_auth.md` (baru, MTA-01 – MTA-14, bagian iPhone), bagian 4
+    US-01 di `acceptance_test_mvp.md`, README (backend dan alur akun; bagian Reflection tidak
+    disentuh), rujukan di architecture.md 7.3, roadmap (B.2.9 diperjelas, B.2.H baru),
+    catatan uji B.2.7 di entri B.2.7.
+  - `lib/`, `android/`, `ios/`, `pubspec.yaml` tidak berubah.
+- Keputusan penting dan alasannya (disetujui 9 Des 2026):
+  - B.2 dicentang setelah putaran MTA di emulator Android dan iOS Simulator lulus. Uji iPhone
+    lewat hotspot menjadi butir terpisah B.2.H, segera setelah 7.4 ditutup.
+  - AC US-01 dipecah menjadi tiga (password minimal 8, email ganda, password salah), plus
+    pelengkap P1–P3 (sesi, 401, server mati) di luar hitungan 23 AC MVP.
+- Hasil uji manual MTA (oleh pemilik, 9 Des 2026): lulus semua. Emulator Android
+  (`uji.b29.android@substrack.test`) MTA-01 – MTA-13 ✅; iOS Simulator (iPhone 16, iOS 18.6,
+  `uji.b29.ios@substrack.test`) MTA-01 – MTA-14 ✅. US-01: ✅ 3/3 AC. B.2 dicentang.
+- Ditunda (dikumpulkan di sini):
+  - B.3: pengingat tetap berbunyi saat belum masuk dan isinya memuat nama langganan; data
+    lokal dipakai bersama semua akun di HP yang sama dan keputusan menghapusnya saat keluar
+    (K3); migrasi data lokal ke akun; request sinkronisasi memakai interceptor dan aturan 401
+    yang sama; `json_serializable` (K1).
+  - US-17 (P.1): posisi bagian Akun masih sementara; ubah nama, email, password.
+  - B.2.H: uji iPhone lewat hotspot. 7.4(e): izin HTTP HP Android asli (K5), hanya bila
+    dipakai. Izin INTERNET di manifest release: saat ada server HTTPS.
+  - Batas yang diterima: belum pernah masuk + server mati = tidak bisa masuk (K2); token 7
+    hari tanpa refresh.
 
 ### 2026-12-09 — Tugas B.2.8: AuthInterceptor dan penanganan 401
 - Yang dibuat/diubah:
@@ -87,8 +117,11 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   - Keadaan belum masuk di test lewat parameter `tokenStorage` yang sudah ada, bukan
     parameter `session:` baru (b2_rencana).
 - Catatan untuk sesi berikutnya:
-  - Uji manual di emulator Android/Simulator belum dijalankan agent (tidak ada emulator dan
-    server yang menyala; iPhone asli tidak dipakai sampai 7.4 ditutup).
+  - Uji manual pemilik, 9 Des 2026: lulus di emulator Android dan iOS Simulator. Sudah masuk →
+    langsung Dashboard tanpa layar Masuk berkedip; sesi bertahan saat server mati; bagian Akun
+    tampil; Keluar → Batal dan Keluar (dialog adaptif di iOS); setelah keluar tidak bisa
+    kembali ke Dashboard; buka ulang setelah keluar → layar Masuk; masuk lagi lewat redirect;
+    data langganan tetap ada. iPhone asli tidak dipakai sampai 7.4 ditutup.
   - Pengingat tetap berbunyi saat belum masuk, dan isinya memuat nama langganan: tinjau di B.3.
   - B.2.8: `GET /auth/me` dan banner sesi berakhir memakai `signOut`/state sesi yang sama.
 
@@ -119,7 +152,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya: B.2.7 menghapus `context.go('/')` di `LoginScreen._submit`
   dan `RegisterScreen._submit` (redirect yang memindahkan pengguna). Login validator
   (`validateEmail`) tetap longgar seperti B.2.5. Uji manual B.2.6 (langkah 1–8) lulus di
-  emulator Android, setelah aturan "tanpa spasi" pada email dihapus; iOS Simulator belum.
+  emulator Android, setelah aturan "tanpa spasi" pada email dihapus; iOS Simulator dicakup
+  `docs/manual_test_auth.md` MTA-02, 03, 04, 08 (lulus 9 Des 2026, entri B.2.9).
 
 ### 2026-12-09 — Tugas B.2.5: layar Masuk, AuthSessionNotifier, cadangan Android
 - Yang dibuat/diubah:

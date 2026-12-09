@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:subscription_tracker/app.dart';
 import 'package:subscription_tracker/data/database/app_database.dart';
 import 'package:subscription_tracker/data/repositories/local_subscription_repository.dart';
+import 'package:subscription_tracker/domain/models/auth_failure.dart';
 import 'package:subscription_tracker/domain/models/auth_session.dart';
 import 'package:subscription_tracker/domain/models/billing_period.dart';
 import 'package:subscription_tracker/domain/models/subscription.dart';
@@ -272,5 +273,75 @@ void main() {
 
     await _signIn(tester);
     await expectSpotifyListed();
+  });
+
+  // US-01 AC1–AC3: alur akun utuh dalam satu aplikasi (tugas B.2.9).
+  testWidgets('alur US-01 utuh: daftar → Dashboard → keluar → email ganda '
+      'ditolak → password salah tetap di Masuk → masuk', (tester) async {
+    final repository = FakeAuthRepository(loginResult: _session);
+    final container = await _pumpApp(tester, authRepository: repository);
+    expect(find.byType(LoginScreen), findsOneWidget);
+
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pumpAndSettle();
+    expect(_location(container), AppRoutes.register);
+
+    // AC1: password kurang dari 8 karakter ditolak tanpa request.
+    await tester.enterText(_emailField, 'budi@mail.com');
+    await tester.enterText(_passwordField, 'rahasia');
+    await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Password minimal 8 dan maksimal 64 karakter'),
+      findsOneWidget,
+    );
+    expect(repository.registerCalls, isEmpty);
+
+    // Daftar berhasil → login otomatis → Dashboard.
+    await tester.enterText(_passwordField, 'rahasia123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(container.read(authSessionProvider).value, _session);
+
+    await _signOut(tester);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(container.read(authSessionProvider).value, isNull);
+
+    // AC2: email yang sama didaftarkan lagi → "Email sudah digunakan".
+    repository.registerError = const EmailTaken();
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_emailField, 'budi@mail.com');
+    await tester.enterText(_passwordField, 'rahasia123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: _emailField,
+        matching: find.text('Email sudah digunakan'),
+      ),
+      findsOneWidget,
+    );
+    expect(_location(container), AppRoutes.register);
+    expect(container.read(authSessionProvider).value, isNull);
+
+    // AC3: password salah → pesan, tetap di layar Masuk.
+    await tester.tap(find.text('Sudah punya akun? Masuk'));
+    await tester.pumpAndSettle();
+    repository.loginError = const InvalidCredentials();
+    await tester.enterText(_passwordField, 'salah12345');
+    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+    await tester.pumpAndSettle();
+    expect(find.text('Email atau password salah'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(_location(container), AppRoutes.login);
+    expect(container.read(authSessionProvider).value, isNull);
+
+    // Password benar → Dashboard.
+    repository.loginError = null;
+    await _signIn(tester);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(container.read(authSessionProvider).value, _session);
   });
 }
