@@ -7,9 +7,11 @@ import '../config/api_config.dart' as api_config;
 import '../utils/serial_task_queue.dart';
 import 'api/api_client.dart';
 import 'database/app_database.dart';
+import 'repositories/auth_repository.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/local_category_repository.dart';
 import 'repositories/local_subscription_repository.dart';
+import 'repositories/remote_auth_repository.dart';
 import 'repositories/scheduling_subscription_repository.dart';
 import 'repositories/subscription_repository.dart';
 import 'services/local_notification_service.dart';
@@ -116,3 +118,10 @@ ServerHealthService serverHealthService(Ref ref) =>
 /// `FakeTokenStorage` dari helper test.
 @Riverpod(keepAlive: true)
 TokenStorage tokenStorage(Ref ref) => SecureTokenStorage();
+
+/// Repository akun (tugas B.2.4): server SubsTrack + sesi di [TokenStorage].
+@Riverpod(keepAlive: true)
+AuthRepository authRepository(Ref ref) => RemoteAuthRepository(
+  ref.watch(apiClientProvider),
+  ref.watch(tokenStorageProvider),
+);

@@ -697,3 +697,49 @@ final class TokenStorageProvider
 }
 
 String _$tokenStorageHash() => r'dd46faaf319c003e67245b3421a841d3c20ae63a';
+
+/// Repository akun (tugas B.2.4): server SubsTrack + sesi di [TokenStorage].
+
+@ProviderFor(authRepository)
+final authRepositoryProvider = AuthRepositoryProvider._();
+
+/// Repository akun (tugas B.2.4): server SubsTrack + sesi di [TokenStorage].
+
+final class AuthRepositoryProvider
+    extends $FunctionalProvider<AuthRepository, AuthRepository, AuthRepository>
+    with $Provider<AuthRepository> {
+  /// Repository akun (tugas B.2.4): server SubsTrack + sesi di [TokenStorage].
+  AuthRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'authRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$authRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AuthRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AuthRepository create(Ref ref) {
+    return authRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AuthRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AuthRepository>(value),
+    );
+  }
+}
+
+String _$authRepositoryHash() => r'b36c134188a688a35e58962ff2adaf0f5ca9fa01';

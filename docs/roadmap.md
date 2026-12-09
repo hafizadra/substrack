@@ -166,17 +166,21 @@ Penilaian lewat presentasi. Konsekuensinya:
     `sealed class AuthFailure`
   - [x] B.2.3 `flutter_secure_storage`; `TokenStorage` + `SecureTokenStorage` + penanda instal
     ulang (`auth_installed` di shared_preferences); `FakeTokenStorage` di helper test
-  - [ ] B.2.4 `AuthRepository` + `RemoteAuthRepository` (register, login, restoreSession,
+  - [x] B.2.4 `AuthRepository` + `RemoteAuthRepository` (register, login, restoreSession,
     fetchProfile, logout)
   - [ ] B.2.5 `AuthSessionNotifier`, `LoginViewModel`, `LoginScreen`, rute `/login` (belum
     ada redirect); kecualikan file `shared_prefs` milik flutter_secure_storage dari Auto Backup
     Android (`data_extraction_rules.xml` + `backup_rules.xml`) setelah nama filenya dipastikan
-    di emulator sesudah login pertama (ditunda dari B.2.3)
+    di emulator sesudah login pertama (ditunda dari B.2.3); `test/fakes/fake_auth_repository.dart`
+    + parameter `authRepository` di helper test (ditunda dari B.2.4, dibentuk sesuai kebutuhan
+    test ViewModel)
   - [ ] B.2.6 `RegisterViewModel`, `RegisterScreen`, rute `/register`, daftar → login otomatis
   - [ ] B.2.7 Redirect go_router + `/loading`; pemulihan sesi saat start; bagian "Akun" +
     "Keluar" di Pengaturan; helper test bawaan **sudah masuk** (test lama lulus tanpa diubah)
   - [ ] B.2.8 `AuthInterceptor` (token + 401 `UNAUTHORIZED`); `GET /auth/me` di latar
-    belakang saat start; banner "Sesi … berakhir" di layar login
+    belakang saat start; banner "Sesi … berakhir" di layar login. Interceptor **tidak boleh
+    menimpa header `Authorization` yang sudah ada**: `fetchProfile` (B.2.4) memasang token
+    sesinya sendiri lewat `Options`
   - [ ] B.2.9 Uji acceptance US-01 + `docs/manual_test_auth.md` (Simulator, emulator Android,
     iPhone lewat hotspot). Dokumen uji memuat catatan: build debug di iPhone iOS 27 tertutup
     saat pindah ke latar belakang, jadi demo di iPhone memakai

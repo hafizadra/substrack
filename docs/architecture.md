@@ -450,6 +450,29 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Async
     memakai `setTestSecureStorage()` (penyimpanan di memori milik plugin).
   Kedaluwarsa token tidak dicek di HP (K4); hanya 401 `UNAUTHORIZED` dari server yang
   mengeluarkan pengguna, lewat `AuthInterceptor`.
+- **AuthRepository (B.2.4):** interface `AuthRepository`, implementasi `RemoteAuthRepository`
+  (`ApiClient` + `TokenStorage`), provider `authRepositoryProvider`. Kegagalan dilempar sebagai
+  `AuthFailure`; semua `DioException` lewat `authFailureFrom(ApiError.fromDioException(e))`
+  tanpa aturan khusus per endpoint.
+  - `register` tidak membuat sesi (server tidak memberi token); ViewModel memanggil `login`
+    sesudahnya. `login` menyimpan sesi lalu mengembalikannya. Email dikirim dengan `trim()`,
+    password apa adanya; email sesi diambil dari jawaban server (sudah huruf kecil).
+  - Body 2xx yang tidak sesuai kontrak (kolom hilang atau bertipe salah, HTML dari login Wi-Fi
+    publik) → `ApiInvalidResponse` → `UnexpectedFailure`; isi body tidak disimpan karena bisa
+    memuat token.
+  - Kegagalan `TokenStorage` (`Exception`, misalnya `PlatformException`) dicatat lewat logger
+    yang bisa diganti (bawaan `dart:developer log`, nama `AuthRepository`) tanpa isi sesi, lalu
+    menjadi `UnexpectedFailure`; `Error` (bug) tetap terlempar. Login berhasil di server tetapi
+    gagal disimpan = gagal, supaya pengguna tidak masuk hanya di memori. Logout yang gagal
+    menghapus juga dilaporkan, supaya pengguna tahu masih masuk.
+  - `restoreSession` hanya membaca HP dan tidak pernah melempar: gagal baca → `null`
+    (dianggap belum masuk), dicatat, sesi **tidak** dihapus.
+  - `fetchProfile(session)` memasang `Authorization: Bearer` sendiri lewat `Options`, karena
+    interceptor baru ada di B.2.8; **`AuthInterceptor` tidak boleh menimpa header
+    `Authorization` yang sudah ada.** 401 `UNAUTHORIZED` → `SessionExpired` tanpa menghapus sesi
+    (itu tugas interceptor). Email baru ditulis hanya bila sesi tersimpan masih memakai token
+    yang sama, sehingga keluar atau ganti akun selama request berjalan tidak dibatalkan. `id`
+    yang berbeda dengan sesi → `UnexpectedFailure`.
 - **Saat start:** bila ada token, `GET /auth/me` berjalan di latar belakang tanpa menahan
   layar. 200 → tetap masuk; 401 → keluar dengan banner; gagal jaringan → diabaikan, tetap
   masuk.

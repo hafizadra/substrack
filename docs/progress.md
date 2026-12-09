@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.2
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.4
+- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9); B.2.5
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2 diuji di iOS Simulator dan emulator Android saja
 
@@ -17,6 +17,37 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.2.4: AuthRepository + RemoteAuthRepository
+- Yang dibuat/diubah:
+  - Baru: `lib/data/repositories/auth_repository.dart` (interface: register, login,
+    restoreSession, fetchProfile, logout), `lib/data/repositories/remote_auth_repository.dart`,
+    `test/data/repositories/remote_auth_repository_test.dart` (38 test).
+  - Diubah: `lib/data/providers.dart` (+ `providers.g.dart`) `authRepositoryProvider`;
+    `test/fakes/fake_token_storage.dart` ditambah `readError`/`writeError`/`clearError`
+    (bawaan `null`); `test/data/providers_test.dart` +2 test provider.
+  - Dokumen: architecture.md 7.3 (butir AuthRepository), roadmap (B.2.4 dicentang, catatan di
+    B.2.5 dan B.2.8).
+- Keputusan penting dan alasannya:
+  - Kontrak server diperiksa di `substrack-api`: register 201 `UserResponse` tanpa token; login
+    200 `{accessToken, tokenType, expiresIn, user}`; `GET /auth/me` ada; tidak ada endpoint
+    logout; email di-trim + `toLowerCase(Locale.ROOT)` di constructor `RegisterRequest` dan
+    `LoginRequest`.
+  - Semua `DioException` lewat `authFailureFrom` tanpa aturan per endpoint. Diperiksa sebelum
+    menulis test: `authFailureFrom` memetakan 400 `VALIDATION` → `ValidationFailed`
+    (`auth_failure_mapping.dart:17-18`), sehingga register dan login sama-sama mengharapkan
+    `ValidationFailed`; 500 → `ServerFailure`. Test pembeda `code`: login 401
+    `INVALID_CREDENTIALS` → `InvalidCredentials` (bukan `SessionExpired`), fetchProfile 401
+    `UNAUTHORIZED` → `SessionExpired` (bukan `InvalidCredentials`).
+  - `fetchProfile` menerima sesi eksplisit dan memasang header lewat `Options`; guard token
+    sebelum menulis email baru. `FakeAuthRepository` ditunda ke B.2.5 (belum ada pemakai).
+  - Logger bisa diganti agar "dicatat tanpa token" bisa diuji; bawaan `dart:developer log`.
+  - `test_providers.dart` tidak diubah: bawaan helper (`OfflineHttpAdapter` + `FakeTokenStorage`
+    kosong) sudah membuat `RemoteAuthRepository` aman di test.
+- Hasil: `flutter analyze` bersih; `flutter test` 894 lulus (854 lama tanpa diubah + 40 baru);
+  `git diff ios/ android/` kosong.
+- Catatan untuk sesi berikutnya: B.2.5 membuat `FakeAuthRepository` + parameter
+  `authRepository` di helper. B.2.8: interceptor jangan menimpa `Authorization` yang sudah ada.
 
 ### 2026-12-09 — Keputusan setelah B.2: US-17 Profil, prototipe Premium, admin tidak dikerjakan
 - Yang diubah (dokumen saja, tanpa kode):

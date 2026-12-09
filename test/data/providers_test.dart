@@ -5,11 +5,14 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/data/database/app_database.dart';
 import 'package:subscription_tracker/data/providers.dart';
 import 'package:subscription_tracker/data/repositories/local_category_repository.dart';
+import 'package:subscription_tracker/data/repositories/remote_auth_repository.dart';
 import 'package:subscription_tracker/data/repositories/scheduling_subscription_repository.dart';
+import 'package:subscription_tracker/domain/models/auth_failure.dart';
 import 'package:subscription_tracker/utils/serial_task_queue.dart';
 
 import '../fakes/fake_notification_service.dart';
 import '../fakes/fake_subscription_repository.dart';
+import '../fakes/offline_http_adapter.dart';
 import '../helpers/test_providers.dart';
 
 void main() {
@@ -101,6 +104,34 @@ void main() {
     final second = container.read(categoryRepositoryProvider);
 
     expect(identical(first, second), isTrue);
+  });
+
+  group('authRepositoryProvider (tugas B.2.4)', () {
+    test('memakai RemoteAuthRepository', () {
+      expect(
+        container.read(authRepositoryProvider),
+        isA<RemoteAuthRepository>(),
+      );
+    });
+
+    test('bawaan helper: belum masuk dan server dianggap mati, tanpa socket '
+        'maupun Keychain', () async {
+      final adapter = OfflineHttpAdapter();
+      final scoped = createTestContainer(
+        notifications: notifications,
+        database: db,
+        httpAdapter: adapter,
+      );
+      addTearDown(scoped.dispose);
+      final repo = scoped.read(authRepositoryProvider);
+
+      expect(await repo.restoreSession(), isNull);
+      await expectLater(
+        repo.login(email: 'budi@mail.com', password: 'rahasia123'),
+        throwsA(const ServerUnreachable()),
+      );
+      expect(adapter.requests, hasLength(1));
+    });
   });
 }
 
