@@ -17,6 +17,46 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
+### 2026-12-09 — Tugas 7.4 (berjalan): pengingat sungguhan di build release (7.4 (c))
+- Yang dibuat/diubah: `docs/manual_test_reminders.md` putaran 8 (B6 hasil, B7–B8 disiapkan)
+  dan 6.1-4; `docs/acceptance_test_mvp.md` US-04 AC1 dan US-12 AC2 menjadi ✅, ringkasan
+  Putaran B. Tanpa perubahan kode.
+- Hasil: tiga pengingat (Netflix H-3, trial Canva H-2, trial Duolingo hari terakhir) tampil
+  9 Des 2026 pukul 09.00 di iPhone asli, build release, tanpa aplikasi dibuka sejak 8 Des.
+  Mengetuk notifikasi membuka aplikasi dari keadaan tertutup tanpa crash (6.1-4 kini teruji
+  dari keadaan tertutup). Matriks AC: ✅ 22 · ◐ 1.
+- BR-07 di build release (US-04 AC5): banner muncul sendiri saat izin dimatikan (B7 =
+  6.4a-5) dan hilang sendiri saat izin dinyalakan lewat "Buka pengaturan" (B8 = 6.4a-4), tanpa
+  dialog dan tanpa aplikasi dimulai ulang. Uji tambahan B7a: "Tes BR07" (Rp10.000, ditagih
+  13 Des 2026, pengingat 3 hari) ditambahkan saat izin mati.
+- Keputusan penting dan alasannya: pengingat Canva 11 Des tidak dipakai sebagai bukti
+  penjadwalan ulang, karena sudah tercatat sebelum izin dimatikan dan iOS hanya menahannya.
+  Jadwal yang dibuat saat izin ditolak tidak tercatat di iOS, jadi notifikasi Tes BR07
+  10 Des 2026 pukul 09.00 (B9) hanya tampil bila aplikasi menjadwalkan ulang setelah izin
+  dinyalakan. Dokumen 7.4 di-commit sekarang supaya B.2 bisa dimulai tanpa mencampur
+  perubahan; 7.4 belum dicentang.
+- Catatan untuk sesi berikutnya: setelah B9 tampil, tutup 7.4 dengan commit kecil: US-04 AC5
+  ✅, centang 7.4 di roadmap, hapus langganan Tes BR07 dari iPhone. Bila B9 tidak tampil,
+  selidiki `refresh()` di `notificationPermissionStatusProvider` sebelum menutup 7.4.
+
+### 2026-12-08 — Tugas 7.4 (berjalan): persiapan iPhone asli
+- Yang dibuat/diubah: `docs/manual_test_reminders.md` bagian 1.6 (persiapan iPhone asli).
+  Di luar repo: Xcode di-update ke 27.2 (iPhone memakai iOS 27.2.1); hook lokal
+  `.git/hooks/pre-commit` yang menolak `DEVELOPMENT_TEAM = <Team ID>`; karantina dicabut dari artefak iOS
+  Flutter.
+- Keputusan penting dan alasannya: Team ID tidak di-commit karena repo publik. Setelah signing
+  pertama di Xcode, `project.pbxproj` dikembalikan dengan `git restore`, dan `flutter run`
+  terbukti tetap bisa menandatangani dengan sertifikat di Keychain. Perubahan `objectVersion`
+  54 → 60 dari Xcode 27 juga tidak di-commit.
+- Masalah dan perbaikan: `flutter run` gagal tersambung ke aplikasi (`Connection refused` ke
+  `127.0.0.1`), `iproxy` exit 137, dan macOS menampilkan dialog "“iproxy” Not Opened". Penyebabnya
+  karantina Gatekeeper pada artefak iOS Flutter dari Homebrew (ditandatangani FLUTTER.IO LLC,
+  tidak dinotarisasi). Perbaikan:
+  `xattr -dr com.apple.quarantine libusbmuxd libimobiledevice libimobiledeviceglue libplist openssl ios-deploy`
+  di `/opt/homebrew/share/flutter/bin/cache/artifacts`.
+- Catatan untuk sesi berikutnya: ulangi perbaikan karantina setelah upgrade Flutter atau
+  `flutter precache`. Commit dokumen dilakukan setelah 7.4 selesai.
+
 ### 2026-11-28 — Persiapan repo publik (tugas MVVM, di luar roadmap)
 - Yang dibuat/diubah:
   - Riwayat ditulis ulang dengan `git filter-repo`: `docs/source/` dihapus dari semua commit,

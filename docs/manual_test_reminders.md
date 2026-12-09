@@ -114,6 +114,59 @@ selalu pukul 09.00.
 | D5 | Gym | ACTIVE, Bulanan, Rp300.000, ditagih H+1, pengingat 3 hari | Tidak ada (H-3 sudah lewat, BR-04) |
 | D6 | Duolingo | Free trial, mulai H, berakhir H+1, harga setelah trial Rp60.000, Bulanan | Hanya trial H+1 (slot 2); H-2 sudah lewat |
 
+### 1.6 Persiapan iPhone asli (tugas 7.4)
+
+Perangkat yang dipakai: iPhone 16 Pro, iOS 27.2.1, dengan Xcode 27.2 dan Flutter 3.47.9. Untuk
+iOS 27, Xcode 26.0.1 tidak cukup, jadi Xcode harus di-update dulu.
+
+- **Signing tanpa Team ID di repo.** Signing pertama dilakukan di Xcode (target Runner ›
+  Signing & Capabilities › Personal Team). Xcode lalu menulis `DEVELOPMENT_TEAM` dan menaikkan
+  `objectVersion` 54 → 60 di `project.pbxproj`. Sesudah sertifikat dibuat, tutup Xcode lalu
+  `git restore ios/Runner.xcodeproj/project.pbxproj`. `flutter run` tetap bisa menandatangani
+  karena Flutter mengambil Team dari sertifikat di Keychain, lalu menyerahkannya ke `xcodebuild`.
+  Hook lokal `.git/hooks/pre-commit` menolak commit berisi `DEVELOPMENT_TEAM = <Team ID>`. Sebelum
+  commit, `git diff ios/` harus kosong.
+- **Developer Mode dan Trust.** Settings › Privacy & Security › Developer Mode (iPhone restart).
+  Setelah pemasangan pertama: Settings › General › VPN & Device Management › Apple Development ›
+  Trust. Trust bisa hilang bila aplikasi dihapus dan itu satu-satunya aplikasi dari developer
+  yang sama. Akun gratis: profile berlaku 7 hari.
+- **Masalah: `flutter run` tidak tersambung ke aplikasi (8 Des 2026).**
+  - Gejala: aplikasi terbuka normal di iPhone, tetapi `flutter run` berulang kali menulis
+    `SocketException: Connection refused ... address = 127.0.0.1, port = <port>`. Tidak ada
+    proses `iproxy` yang berjalan, dan `iproxy` yang dijalankan langsung berhenti dengan
+    **exit 137** (dimatikan sistem). macOS juga menampilkan dialog "“iproxy” Not Opened" (dipilih Done).
+  - Penyebab: alat iOS milik Flutter (`iproxy` dan library-nya) di cache Flutter dari Homebrew
+    punya atribut `com.apple.quarantine`. File itu ditandatangani FLUTTER.IO LLC tetapi tidak
+    dinotarisasi, jadi Gatekeeper menolak menjalankannya (`spctl`: "Unnotarized Developer ID").
+    `iproxy` meneruskan port VM Service dari iPhone ke Mac. Tanpa `iproxy`, `flutter run` tidak
+    bisa tersambung. Simulator dan emulator tidak memakai `iproxy`, jadi masalah ini baru muncul
+    di iPhone asli. Izin Local Network bukan penyebabnya.
+  - Perbaikan: cabut karantina hanya di folder alat iOS Flutter (tanda tangan tetap utuh,
+    `codesign --verify --strict` OK):
+
+    ```sh
+    cd /opt/homebrew/share/flutter/bin/cache/artifacts
+    xattr -dr com.apple.quarantine libusbmuxd libimobiledevice libimobiledeviceglue libplist openssl ios-deploy
+    ```
+
+    Cek: `iproxy --version` harus keluar normal bila dijalankan dengan `DYLD_LIBRARY_PATH`
+    seperti saat dipakai Flutter. Tanpa variabel itu, yang muncul error `dyld` dan bukan exit 137.
+  - Perlu diulang setelah upgrade Flutter atau `flutter precache`, karena artefak yang diunduh
+    ulang bisa dikarantina lagi.
+- **Build debug tertutup saat pindah ke latar belakang (iPhone asli, iOS 27).** Setiap kali
+  aplikasi debug meninggalkan layar (membuka Settings lewat "Buka pengaturan" atau kembali ke
+  layar beranda HP), log `flutter run` menulis `sandbox_extension_issue_file failed ...`, lalu
+  "Lost connection to device.", dan proses aplikasi berakhir. Akibatnya:
+  - "◀ SubsTrack" dan app switcher tidak bisa membawa kembali aplikasi debug. Langkah sesudah
+    Settings dimulai dengan `flutter run` ulang. Data dan izin tetap ada.
+  - Notifikasi uji dicek dengan tetap di dalam aplikasi, karena notifikasi tampil walaupun
+    aplikasi di depan (6.1-1).
+  - Refresh status izin saat kembali dari Settings (BR-07, 6.4a-4, dan 6.4a-5) tidak bisa
+    diuji dengan build debug. Uji itu dilakukan dengan build release.
+  - Simulator tidak mengalami ini. Di sana aplikasi debug tetap hidup di latar belakang.
+- **Trust hilang setelah aplikasi dihapus.** Setelah SubsTrack dihapus lalu dipasang ulang,
+  pemasangan tertahan di "Installing and launching" sampai developer di-Trust ulang.
+
 ## 2. Urutan putaran
 
 Skenario 6.2b-A, 6.2b-B (digabung dengan 6.4a), dan 6.2b-C masing-masing harus mulai dari instal
@@ -207,7 +260,7 @@ sampai 1 jam; tunggu sampai 1 jam sebelum menandai gagal.
 | 6.1-1 | Lanjut; izin menyala | Pengaturan › "Kirim notifikasi uji". Tetap di aplikasi. | Snackbar "Notifikasi uji dijadwalkan. Keluar dari aplikasi dan tunggu." Tidak ada dialog izin. Notifikasi tetap tampil walaupun aplikasi di depan. | BR-07 | ✅ | ✅ |
 | 6.1-2 | Lanjut | Kirim notifikasi uji, lalu kembali ke layar beranda HP. | Notifikasi tampil. | — | ✅ | ✅ |
 | 6.1-3 | Lanjut | Kirim notifikasi uji, lalu tutup aplikasi dari app switcher/recents (bukan force-stop). | Notifikasi tampil walaupun aplikasi ditutup. | NFR-03 | ✅ | ✅ |
-| 6.1-4 | Lanjut | Ketuk notifikasi yang tampil. iOS: ketuk saat aplikasi masih di latar belakang (seperti 6.1-2), karena build debug yang sudah ditutup tidak bisa dibuka dari notifikasi. | Aplikasi terbuka tanpa crash. | — | ✅ Diuji dengan mengetuk notifikasi saat aplikasi di latar belakang, bukan setelah ditutup. | ✅ |
+| 6.1-4 | Lanjut | Ketuk notifikasi yang tampil. iOS: ketuk saat aplikasi masih di latar belakang (seperti 6.1-2), karena build debug yang sudah ditutup tidak bisa dibuka dari notifikasi. | Aplikasi terbuka tanpa crash. | — | ✅ Diuji dengan mengetuk notifikasi saat aplikasi di latar belakang, bukan setelah ditutup. iPhone asli, build release (7.4 putaran 8, B6): ✅ dari keadaan tertutup. | ✅ |
 | 6.1-5 | Lanjut | **Hanya Android.** Lihat ikon notifikasi di status bar dan laci notifikasi. Buka Pengaturan HP › Apps › SubsTrack › Notifications. | Ikon terlihat jelas (bukan kotak putih polos). Ada kanal "Pengingat tagihan". | — | — | ✅ |
 | 6.1-6 | Lanjut | **Hanya Android.** `adb shell appops get $PKG SCHEDULE_EXACT_ALARM` dan lihat `window` alarm Netflix di `dumpsys alarm`. | Izin exact tidak diberikan (`default`/`ignore`), dan `window` lebih dari 0 (inexact). Ini sesuai keputusan 6.1, bukan bug. | BR-07 | — | ✅ appops: `Default mode: default`. |
 
@@ -222,7 +275,7 @@ Putaran 3. **Reset ke-1** (1.3 baris pertama). Langkah 6.4a-2 sekaligus menjadi 
 | 6.4a-2 = 6.2b-B1 | Instal baru; izin belum ditanya | Tambah trial (pakai D3, Canva), Simpan. Pilih **Don't Allow**. | Form tertutup, Canva tetap tersimpan. Beranda menampilkan banner "Pengingat tidak aktif" paling atas, tanpa tombol tutup. iOS: daftar terjadwal kosong. Android: catat apa yang terlihat di daftar dan `dumpsys alarm` (Android bisa tetap menyimpan alarm walau izin mati; notifikasinya saja yang tidak tampil). | BR-07, US-04 AC5 | ✅ Daftar terjadwal kosong setelah izin ditolak (berbeda dengan Android yang tetap menyimpan alarm). | ✅ Daftar terjadwal berisi ID 11 dan 12; `dumpsys` berisi 2 alarm (Android tetap menyimpan alarm walau izin mati, berbeda dengan iOS). |
 | 6.2b-B2 | Lanjut; izin ditolak | Tambah D1 (Netflix, 3 hari), Simpan. Lalu ubah Netflix (misalnya biaya), Simpan. | Dialog **tidak** muncul di kedua simpan, termasuk di Android 13+ yang sebenarnya bisa menampilkan dialog lagi. Data tersimpan. | BR-07 | ✅ | ✅ |
 | 6.2b-B3 | Lanjut | Pengaturan › "Kirim notifikasi uji". | Tidak ada dialog. Snackbar "Izin notifikasi ditolak. Aktifkan di Pengaturan HP." | BR-07 | ✅ | ✅ |
-| 6.4a-3 | Lanjut | Beranda › banner › "Buka pengaturan". | Pengaturan HP terbuka di halaman notifikasi aplikasi (iOS: Settings › SubsTrack; Android: halaman Notifications aplikasi; halaman info aplikasi hanya cadangan bila halaman notifikasi tidak bisa dibuka). Dialog izin tidak muncul. | BR-07 | ❌ Halaman yang terbuka tidak konsisten: kadang halaman Notifications aplikasi, kadang halaman utama Settings. Lihat bagian 4. | ✅ Membuka halaman Notifications aplikasi (bukan App info). |
+| 6.4a-3 | Lanjut | Beranda › banner › "Buka pengaturan". | Pengaturan HP terbuka di halaman notifikasi aplikasi (iOS: Settings › SubsTrack; Android: halaman Notifications aplikasi; halaman info aplikasi hanya cadangan bila halaman notifikasi tidak bisa dibuka). Dialog izin tidak muncul. | BR-07 | Simulator: ❌ Halaman yang terbuka tidak konsisten: kadang halaman Notifications aplikasi, kadang halaman utama Settings. Lihat bagian 4. iPhone asli (7.4, 8 Des 2026): ✅ 4 dari 4 ketukan membuka halaman Notifications SubsTrack. | ✅ Membuka halaman Notifications aplikasi (bukan App info). |
 | 6.4a-4 = 6.2b-B4 | Lanjut (di pengaturan HP) | Nyalakan izin notifikasi, kembali ke aplikasi (tanpa menutupnya; iOS: lewat "◀ SubsTrack" atau app switcher). Cek daftar terjadwal. Lalu Pengaturan › "Kirim notifikasi uji". | Banner hilang sendiri. Daftar terjadwal terisi (Canva slot 1 dan 2, Netflix slot 0) tanpa simpan ulang dan tanpa entri ganda. Notifikasi uji berhasil (snackbar "dijadwalkan", notifikasi tampil) tanpa dialog. | BR-07, BR-11 | ✅ | ✅ 3 alarm setelah izin dinyalakan. |
 | 6.4a-5 | Lanjut; izin menyala | Matikan lagi izin di pengaturan HP, kembali ke aplikasi (iOS: lewat "◀ SubsTrack" atau app switcher). Android: matikan lewat halaman Notifications (cara `pm revoke` menutup aplikasi). | Banner "Pengingat tidak aktif" muncul lagi. | BR-07, US-04 AC5 | ✅ | ✅ |
 | 6.4a-6 | Lanjut; izin ditolak | Hapus Canva dan ubah Netflix menjadi pengingat Mati (atau hapus juga), sehingga hanya tersisa langganan dengan pengingat Mati. | Banner hilang walaupun izin tetap mati. | BR-07, US-04 AC5 | ✅ | ✅ |
@@ -286,6 +339,7 @@ Dikerjakan bila ada waktu. Hasilnya tetap dicatat, tetapi tidak menghalangi 6.5 
 | 4 — 6.2b-C | 19 Nov 2026, ✅ 2/2 | 18 Nov 2026, ✅ 2/2 |
 | 5 — izin dari pengaturan HP | — | 18 Nov 2026, ✅ 2/2 |
 | 6 — opsional | — | Belum dikerjakan |
+| 7 — iPhone asli, 7.4 Putaran A | 8 Des 2026, iPhone 16 Pro iOS 27.2.1, debug: ✅ 7/7 (A1–A7), A8 dilewati | — |
 
 Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2026.
 
@@ -369,9 +423,10 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
     apakah SubsTrack dan halaman Notifications-nya sudah ada, lalu ketuk tombol;
     (3) instal ulang, tunggu sekitar 5 menit, lalu ketuk; (4) bandingkan dengan simulator
     iOS 18.6; (5) ulangi di iPhone sungguhan.
-  - **Status:** belum diverifikasi di iPhone sungguhan; dicek saat uji perangkat asli di fase 7
-    (tugas 7.4). Karena kasus ini tidak bisa dideteksi aplikasi, banner kini memuat petunjuk
-    umum (6.6 (b)).
+  - **Status:** diverifikasi di iPhone sungguhan pada 8 Des 2026 (tugas 7.4, putaran 7 di
+    bawah). Keempat ketukan membuka halaman Notifications SubsTrack, jadi dugaan "hanya terjadi
+    di Simulator" terbukti untuk perangkat ini. Petunjuk umum di banner (6.6 (b)) tetap
+    dipertahankan.
   - Sumber:
     [Apple — openNotificationSettingsURLString](https://developer.apple.com/documentation/uikit/uiapplication/opennotificationsettingsurlstring),
     [Apple — openSettingsURLString](https://developer.apple.com/documentation/uikit/uiapplication/opensettingsurlstring),
@@ -391,6 +446,64 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
   "buka lagi" di iOS harus lewat `flutter run`, dan kembali dari Settings harus lewat tautan
   "◀ SubsTrack" atau app switcher. Ini keterbatasan build debug, bukan bug aplikasi.
   Langkah iOS di bagian awal, 6.4b-7, 6.3-1, 6.1-4, 6.4a-4, dan 6.4a-5 sudah diperbarui.
+- **Putaran 7, iPhone asli (tugas 7.4 (b) dan (d), 8 Des 2026, H = 8 Des 2026).** iPhone 16 Pro,
+  iOS 27.2.1, build debug. Persiapan dan kendala ada di 1.6.
+
+  | Langkah | Skenario | Hasil |
+  |---|---|---|
+  | A1 | Instal pertama, tambah D1 Netflix, **Allow** | ✅ Dialog izin muncul. Daftar terjadwal: Netflix 15 Des 2026 09.00. Notifikasi uji tampil. |
+  | A2 | Hapus aplikasi, lalu pasang ulang (`flutter run`) | ✅ Beranda kosong, tanpa dialog izin, tanpa banner. Trust harus diulang (1.6). |
+  | A3 = 6.4a-2 | Tambah D3 Canva, **Don't Allow** | ✅ Dialog izin muncul lagi (iOS tidak mengingat izin instalasi lama). Banner tampil di atas. Daftar terjadwal kosong. |
+  | A4 = 6.2b-B3 | Kirim notifikasi uji | ✅ Tanpa dialog. Snackbar "Izin notifikasi ditolak. Aktifkan di Pengaturan HP." |
+  | A5 = 6.4a-3 | "Buka pengaturan" 4 kali: (a) ketukan pertama setelah pasang ulang, (b) ketukan kedua, (c) setelah Settings ditutup dari app switcher, (d) 5 menit setelah (c) | ✅ Keempatnya membuka halaman Notifications SubsTrack. Sakelar Allow Notifications mati. |
+  | A6 | Settings › Apps › SubsTrack › Notifications dibuka manual | ✅ Sakelar mati, sesuai status sebenarnya (A3, A4) |
+  | A7 = 6.4a-4 | Nyalakan izin di Settings, lalu buka aplikasi lagi (`flutter run`, jadi lewat jalur 6.3, bukan resume) | ✅ Banner hilang. Daftar terjadwal: Canva 11 Des 2026 09.00 dan 13 Des 2026 09.00, tanpa entri ganda. Notifikasi uji tampil tanpa dialog. |
+
+  - **6.4a-3 di iPhone asli: ✅.** Halaman utama Settings yang terlihat di simulator tidak
+    muncul di iPhone, termasuk tepat setelah pasang ulang. Ketidakkonsistenan 6.4a-3 adalah
+    perilaku iOS Simulator.
+  - **7.4 (d): sakelar di Settings cocok dengan status sebenarnya** setelah pasang ulang
+    (izin pernah diberikan di instalasi sebelumnya). Sakelar "menyala padahal izin mati" di
+    simulator tidak terulang. Patokan uji tetap notifikasi uji dan daftar terjadwal.
+  - **Belum teruji di iPhone asli:** refresh banner saat kembali dari Settings (BR-07, 6.4a-4,
+    dan 6.4a-5), karena build debug tertutup di latar belakang (1.6). Dijadwalkan dengan build
+    release setelah 7.4 (c).
+- **Putaran 8, iPhone asli, build release (tugas 7.4 (c)), disiapkan 8 Des 2026.** Instal bersih
+  dengan `flutter build ios --release` lalu `flutter install` (aplikasi tidak dibuka otomatis).
+
+  | Langkah | Yang dilakukan | Hasil |
+  |---|---|---|
+  | B1 | Hapus aplikasi debug | ✅ |
+  | B2 | Trust ulang, buka dari ikon | ✅ Terbuka normal dari ikon, Beranda kosong, tanpa dialog izin. Tombol debug tidak ada di Pengaturan. |
+  | B3 | T1 Netflix (ACTIVE, Bulanan, Rp54.990, ditagih 12 Des 2026, pengingat 3 hari), T2 Canva (trial 8–11 Des 2026, Rp95.000 Bulanan), T3 Duolingo (trial 8–9 Des 2026, Rp60.000 Bulanan) | ✅ Dialog izin muncul sekali (saat simpan Netflix), **Allow**. Tanpa banner. Total per bulan Rp54.990, langganan aktif 1, trial terdekat Duolingo. |
+  | B4 | Notifications SubsTrack (Immediate Delivery, Lock Screen, Notification Center, Banners), Scheduled Summary, Focus | ✅ Sudah sesuai, tidak ada yang diubah |
+  | B5 | Tutup SubsTrack dari app switcher | ✅ 8 Des 2026 |
+  | B6 | 9 Des 2026 pukul 09.00: tiga notifikasi T1 (H-3), T2 (trial H-2), T3 (trial hari terakhir) | ✅ Ketiganya tampil 9 Des 2026 pukul 09.00 (tangkapan layar pukul 09.01, "1m ago"). SubsTrack tidak dibuka sejak B5. Teks di bawah tabel. |
+  | B7 = 6.4a-5 | Mulai dari tab Langganan (penanda bahwa aplikasi tidak dimulai ulang). Ke layar beranda HP, matikan Allow Notifications di Settings › Apps › SubsTrack › Notifications, kembali lewat app switcher | ✅ 9 Des 2026. Tab Langganan masih terbuka tanpa splash (aplikasi tidak dimulai ulang). Di tab Beranda banner "Pengingat tidak aktif" sudah tampil. |
+  | B7a | Uji tambahan, izin masih mati: tambah "Tes BR07" (ACTIVE, Bulanan, Rp10.000, ditagih 13 Des 2026, pengingat 3 hari) | ✅ Tersimpan normal, tanpa dialog izin iOS (BR-07: dialog hanya sekali, sudah di B3). Banner tetap tampil. |
+  | B8 = 6.4a-4 | Dari Beranda: banner › "Buka pengaturan", nyalakan Allow Notifications, kembali lewat "◀ SubsTrack" | ✅ 9 Des 2026. Tanpa dialog, halaman Notifications SubsTrack langsung terbuka. Setelah izin dinyalakan dan kembali lewat "◀ SubsTrack", banner hilang sendiri tanpa splash; total per bulan bertambah Rp10.000 (Tes BR07). SubsTrack lalu ditutup dari app switcher. |
+  | B9 | 10 Des 2026 pukul 09.00: notifikasi "Tagihan Tes BR07 3 hari lagi" | *(menunggu)* |
+
+  - **Teks B6** (iPhone dalam mode senyap; ketiganya tampil di layar kunci, dikelompokkan di
+    bawah "SubsTrack"):
+    - "Tagihan Netflix 3 hari lagi" — "Rp54.990 akan ditagih pada 12 Des 2026." (US-04 AC1)
+    - "Trial Canva berakhir 2 hari lagi" — "Mulai 11 Des 2026 ditagih Rp95.000 / bulan.
+      Batalkan sebelum itu bila tidak ingin lanjut." (US-12 AC2, H-2)
+    - "Trial Duolingo berakhir hari ini" — "Batalkan hari ini bila tidak ingin ditagih
+      Rp60.000 / bulan." (US-12 AC2, hari terakhir)
+  - **6.1-4 di build release:** mengetuk notifikasi membuka aplikasi normal dari keadaan
+    tertutup, tanpa crash. Ini melengkapi 6.1-4 iOS yang sebelumnya hanya diuji dari latar
+    belakang (batasan build debug).
+  - **Batasan B7–B8 di build release:** tombol debug ("Daftar terjadwal", "Kirim notifikasi
+    uji") tidak ada, jadi penjadwalan ulang setelah izin dinyalakan (bagian BR-11 dari 6.4a-4)
+    tidak bisa dilihat langsung. Sudah terbukti di build debug (putaran 7 A7 dan 6.4a-4 di
+    Simulator).
+  - **Kenapa B7a dan B9:** pengingat Canva 11 Des sudah tercatat sebelum izin dimatikan, dan
+    iOS biasanya hanya menahan (tidak menghapus) jadwal lama saat izin mati, jadi kemunculannya
+    belum membuktikan penjadwalan ulang. Sebaliknya, jadwal yang dibuat saat izin ditolak tidak
+    tercatat sama sekali di iOS (6.4a-2: daftar terjadwal kosong). Jadi notifikasi Tes BR07
+    (B9) hanya bisa tampil bila aplikasi menjadwalkan ulang setelah izin dinyalakan kembali
+    (refresh saat resume, BR-07 dan BR-11). Setelah B9, langganan Tes BR07 dihapus dari iPhone.
 
 Ringkasan ini sudah disalin ke `docs/progress.md` dan 6.5 sudah dicentang di `docs/roadmap.md`.
 Tindak lanjut temuan ada di tugas 6.6.
