@@ -9,8 +9,8 @@ https://docs.flutter.dev/app-architecture/guide
 View (widget) ──► ViewModel (AsyncNotifier/StreamNotifier) ──► Repository (interface)
                                                                 │
                                        tahap 1: LocalSubscriptionRepository ──► Drift (SQLite)
-                                       tahap 2: SyncedSubscriptionRepository ──► Dio → Spring Boot
-                                                                                 └► Drift (cache)
+                                       tahap 2 (B.3): Local… menandai syncState; SubscriptionSyncService
+                                                      mengirim lewat Dio → Spring Boot (bagian 7.4)
 
 ViewModel / Repository ──► domain/logic (Dart murni: biaya, tanggal, pengingat, trial)
 Repository ──► NotificationService ──► flutter_local_notifications
@@ -305,7 +305,8 @@ Tahap 2 menambah (disetujui 9 Des 2026, K1):
 | flutter_secure_storage | Token JWT | Keychain (iOS) dan Keystore (Android), bukan file teks shared_preferences. Di test diganti `FakeTokenStorage` lewat helper |
 
 json_annotation + json_serializable ditunda ke B.3: B.2 hanya punya tiga bentuk JSON kecil
-(`LoginResponse`, `UserProfile`, ProblemDetail), cukup `fromJson` manual. Versi dipasang lewat
+(`LoginResponse`, `UserProfile`, ProblemDetail), cukup `fromJson` manual. B.3 juga tidak
+memakainya (S9, B.3.0): satu DTO langganan ditulis manual. B.3 tidak menambah package (S10). Versi dipasang lewat
 `flutter pub add` dan dilaporkan sebelum lanjut; bila flutter_secure_storage meminta minSdk
 Android lebih tinggi, dilaporkan dulu.
 
@@ -618,12 +619,211 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   tahap 1; pengguna yang belum pernah masuk tertahan di layar login sampai server menyala
   (harga dari K2).
 
-### 7.4 B.3 (belum dikerjakan)
+### 7.4 B.3: sinkronisasi langganan (rancangan, B.3.0)
 
-`SyncedSubscriptionRepository` menulis ke server dulu, lalu memperbarui Drift dengan
-`remoteId`; Drift tetap dibaca saat offline. Data lokal dimigrasikan ke akun saat login
-pertama (`clientRef` mencegah duplikat). Keputusan menghapus data lokal saat keluar dibuat di
-B.3. Sampai saat itu, semua akun di HP yang sama melihat data lokal yang sama.
+Keputusan S1–S10 (disetujui 9 Des 2026) ada di `docs/progress.md` entri B.3.0; rencana lengkap
+di luar repo: `~/Documents/project/_review/b3_rencana.md`. Kriteria penerimaan: SY-1 … SY-16
+di `docs/requirements.md` bagian 3. Rancangan lama ("`SyncedSubscriptionRepository` menulis
+ke server dulu") dibatalkan.
+
+**Yang disinkronkan (S1):** hanya tabel `subscriptions`, termasuk kolom trial dan
+`reminderDaysBefore`. Kategori dan katalog tetap seed lokal (ID sama dengan seed server).
+Pengaturan (pengingat bawaan, penanda izin, penanda 7.5b) dan jadwal notifikasi tetap lokal;
+jadwal dihitung ulang dari data setelah sinkronisasi. `substrack-api` tidak diubah.
+
+#### 7.4.1 HP lebih dulu dengan antrean kirim (S2)
+
+Simpan, ubah, dan hapus tetap menulis ke Drift seperti tahap 1 dan langsung selesai; baris
+ditandai "belum terkirim". Pengiriman ke server berjalan terpisah. Offline tidak berbeda dari
+online bagi layar, dan ViewModel serta UI tidak berubah.
+
+```text
+ViewModel ──► SchedulingSubscriptionRepository ──► LocalSubscriptionRepository ──► Drift
+                     │ (pengingat, sudah ada)            (menandai syncState)
+                     └──► SyncTrigger.requestSoon() ──► SubscriptionSyncService
+                                                          ├─ push/pull ──► SubscriptionApi ──► Dio
+                                                          └─ selesai ──► rescheduleAll
+```
+
+- Model domain `Subscription` **tidak berubah**. Kolom sinkron hanya dikenal tabel Drift,
+  repository lokal, dan `SubscriptionSyncService`.
+- `SubscriptionApi` (`lib/data/api/`) memakai `ApiClient` yang sama, jadi token dan aturan 401
+  `AuthInterceptor` (7.3) berlaku tanpa perubahan.
+- JSON manual (S9): `SubscriptionDto` dengan `fromJson`/`toJson` sendiri, tanpa
+  `json_serializable`. Kunci JSON sama dengan kolom Drift; enum dikirim huruf besar (`ACTIVE`)
+  padahal Drift menyimpan `.name` huruf kecil, jadi DTO yang memetakannya. Kolom null tetap
+  dikirim sebagai `null` (server tidak mengisi bawaan, lihat R4 di bawah). Test bolak-balik
+  memakai contoh `SubscriptionExamples` dari backend.
+- Tanpa package baru (S10): `clientRef` dibuat dengan `Random.secure()`.
+
+#### 7.4.2 Kolom sinkron di Drift (skema v2)
+
+| Kolom | Isi |
+| --- | --- |
+| `remoteId` | sudah ada sejak tahap 1 (nullable, unik); diisi setelah POST berhasil |
+| `clientRef` (baru) | 22 karakter base64url acak dari `Random.secure()`, dibuat saat baris dibuat; unik. Cocok dengan pola server `^[A-Za-z0-9_-]{1,64}$` |
+| `remoteVersion` (baru) | `version` server terakhir yang diketahui; null bila belum pernah terkirim |
+| `syncState` (baru) | `synced`, `pendingCreate`, `pendingUpdate`, `pendingDelete`, `failed` |
+| `syncError` (baru, nullable) | pesan 400 dari server untuk baris `failed` |
+
+- `add` → `pendingCreate`. `update` → `pendingUpdate` (tetap `pendingCreate` bila belum pernah
+  terkirim; `failed` kembali ke pending karena pengguna mengubahnya).
+- `delete` baris yang punya `remoteId` → `pendingDelete` (*tombstone*), tidak langsung
+  dihapus, supaya DELETE ke server tidak terlupa saat offline. Baris tanpa `remoteId` langsung
+  dihapus. `watchAll` dan `getById` tidak menampilkan baris `pendingDelete`. Pengingat
+  dibatalkan saat itu juga (BR-10), bukan menunggu server.
+- **ID lokal tidak pernah berubah**, jadi ID notifikasi (`id × 10 + slot`, bagian 6) tetap
+  stabil. Baris yang baru datang dari server mendapat ID lokal baru.
+- Migrasi v1 → v2 (migrasi pertama proyek): `schemaVersion` 2; `onUpgrade` `from < 2` menambah
+  keempat kolom, mengisi `clientRef` acak untuk setiap baris lama, menandai semua baris lama
+  `pendingCreate`, lalu membuat indeks unik `clientRef` (SQLite tidak bisa `ADD COLUMN …
+  UNIQUE`). Snapshot skema v1 dibuat dari commit sebelum B.3.1 dengan
+  `dart run drift_dev make-migrations`; test migrasi membuka database v1 berisi data dan
+  memeriksa datanya utuh. Dipasang ke HP berisi data (iPhone pemilik) hanya setelah test ini
+  lulus dan diuji di emulator dengan data tahap 1.
+
+#### 7.4.3 Satu putaran sinkronisasi
+
+Urutan: **kirim antrean (push) → tarik daftar server (pull) → `rescheduleAll`** (bagian 6
+langkah 4, BR-11) bila ada yang berubah. Hanya satu putaran berjalan pada satu waktu; pemicu
+yang datang selama putaran berjalan ditandai "ulangi sekali lagi setelah selesai", tidak
+ditumpuk.
+
+Pemicu (S3):
+
+| Pemicu | Catatan |
+| --- | --- |
+| Setelah masuk (termasuk daftar) | unggah data lokal (7.4.5), lalu tarik |
+| Saat aplikasi dibuka | **setelah** rutinitas harian (konversi trial, roll-forward), supaya hasilnya ikut terkirim |
+| Kembali dari latar belakang | paling sering sekali per menit; memakai pemicu resume yang sudah ada |
+| Setelah simpan/ubah/hapus | ditunda ±2 detik (*debounce*), beberapa perubahan dikirim sekaligus |
+| Tombol "Sinkronkan sekarang" di bagian Akun | dengan "Terakhir disinkronkan …" dan jumlah belum terkirim/gagal |
+
+Tidak ada sinkronisasi saat aplikasi tertutup (butuh package baru).
+
+Push, per baris pending:
+
+| Baris | Request | Jawaban → tindakan |
+| --- | --- | --- |
+| `pendingCreate` | `POST /` dengan `clientRef` | 201 → simpan `remoteId`, `remoteVersion`, `synced`. **200** (clientRef sudah ada, POST sebelumnya sampai tetapi jawabannya hilang) → simpan `remoteId`/`version` dari jawaban; bila isinya beda dengan isi lokal sekarang → `pendingUpdate` lalu PUT. Tidak pernah membuat duplikat |
+| `pendingUpdate` | `PUT /{remoteId}` isi lengkap + `remoteVersion` | 200 → `remoteVersion` baru, `synced`. 409 / 404 → lihat 7.4.4 |
+| `pendingDelete` | `DELETE /{remoteId}` | 204 atau 404 → hapus baris lokal |
+| semua | — | 400 `VALIDATION` → `failed` + `syncError`; tidak dicoba lagi sampai pengguna mengubah baris itu, dan tidak menahan baris lain |
+
+Pull (`GET /`, selalu daftar lengkap, tidak ada filter "berubah sejak"):
+
+- Baris server yang belum ada di HP (dicocokkan lewat `remoteId`) → ditambahkan, `synced`.
+- Baris `synced` yang isinya berubah di server → ditimpa, ID lokal tetap.
+- Baris `synced` yang hilang dari daftar server → dihapus beserta pengingatnya (dihapus di
+  perangkat lain, atau database server dikosongkan; lihat 7.4.7).
+- Baris `pending*` dan `failed` **tidak** disentuh pull; push yang menanganinya. Penulisan per
+  baris dilakukan dalam transaksi Drift yang memeriksa `syncState` lagi, supaya simpanan
+  pengguna di tengah putaran tidak tertimpa (R7).
+
+Perilaku gagal:
+
+| Keadaan | Yang terjadi |
+| --- | --- |
+| Offline / server mati (`ServerUnreachable`), 5xx | putaran otomatis berhenti diam-diam, dicoba di pemicu berikutnya. Tombol "Sinkronkan sekarang" menampilkan pesan "Server tidak dapat dihubungi…" (teks B.2) |
+| 401 `UNAUTHORIZED` | aturan B.2.8: keluar dengan pemberitahuan. Data dan antrean **tidak** dihapus (7.4.6) |
+
+#### 7.4.4 Konflik (S4, S5)
+
+`version` adalah *optimistic lock*: server menolak PUT dengan `version` lama (409) alih-alih
+menimpa diam-diam. Sumber konflik yang paling sering adalah rutinitas harian di dua perangkat:
+roll-forward (BR-03) dan konversi trial (BR-06) dihitung di setiap HP, jadi PUT kedua kena 409
+padahal isinya sama.
+
+1. 409 → `GET /{id}`.
+2. Isi server **sama** dengan isi lokal (semua kolom data, tanpa `version` dan timestamp) →
+   simpan `remoteVersion` baru, `synced`, tanpa pemberitahuan.
+3. Isi **beda** → data server menimpa baris lokal (ID lokal tetap), lalu rutinitas harian
+   dijalankan pada baris itu; bila hasilnya berubah lagi, baris menjadi `pendingUpdate` dengan
+   `version` baru. Pemberitahuan singkat "<nama> diperbarui dari perangkat lain."; isi lokal
+   yang dibuang dicatat di log debug.
+4. Paling banyak satu 409 per baris per putaran; 409 kedua ditunda ke putaran berikutnya.
+5. PUT dijawab **404** (dihapus di perangkat lain) → **hapus menang**: baris lokal dihapus,
+   pengingatnya dibatalkan, pemberitahuan "<nama> sudah dihapus di perangkat lain."
+
+Duplikat karena isi sama tidak digabung: Netflix yang dicatat terpisah di dua HP menjadi dua
+baris, dan pengguna menghapus salah satunya. Penggabungan berdasarkan nama terlalu berisiko.
+
+#### 7.4.5 Pertama kali masuk dengan data lokal (S6)
+
+Semua baris tanpa `remoteId` (data tahap 1, data selama B.2, data uji 7.4 di iPhone) sudah
+`pendingCreate` sejak migrasi v2, jadi putaran setelah masuk mengunggahnya ke akun yang masuk
+dan menggabungkannya dengan data server. Tidak ada kolom pemilik: siapa pun yang pertama kali
+masuk dan sinkron menjadi pemiliknya. Pemberitahuan satu kali setelah unggah pertama: "N
+langganan di HP ini disimpan ke akunmu."
+
+#### 7.4.6 Keluar, sesi berakhir, dan ganti akun (S7, S8)
+
+**Keluar atas kemauan sendiri** (S7, menggantikan K3):
+
+1. Dialog adaptif yang sudah ada, teks diganti: "Data langganan akan dihapus dari HP ini. Data
+   tetap tersimpan di akunmu."
+2. Setelah dikonfirmasi: coba satu putaran sinkronisasi dengan batas waktu.
+3. Antrean kosong → hapus semua langganan lokal, `cancelAll` pengingat (dipanggil eksplisit,
+   bukan mengandalkan data kosong), hapus sesi → layar Masuk.
+4. Masih ada perubahan belum terkirim → dialog kedua "N perubahan belum terkirim dan akan
+   hilang bila keluar sekarang." dengan [Batal] (bawaan yang disorot) dan [Keluar dan hapus].
+5. Tidak ada yang dihapus di server. Masuk lagi = data ditarik dari server.
+
+**Sesi berakhir (401):** data, antrean, dan pengingat **tidak** dihapus (perilaku K3 tetap
+berlaku untuk 401). Pengguna yang sama biasanya masuk lagi, dan perubahan offline-nya tetap
+terkirim. Pengingat tetap berbunyi, karena pemilik datanya masih sama.
+
+**Penjaga ganti akun** (tidak boleh dipangkas): `lastUserId` disimpan di shared_preferences
+setiap kali masuk. Bila yang masuk berikutnya **akun lain** padahal masih ada data milik akun
+sebelumnya (hanya mungkin setelah 401), data lokal dihapus dulu, dengan dialog seperti langkah
+4 bila antrean tidak kosong, sebelum putaran pertama berjalan. Tanpanya data dan perubahan
+offline akun lama terunggah ke akun lain, dan itu tidak bisa dibatalkan dari HP. Data tanpa
+pemilik dari tahap 1 tidak terkena aturan ini (ia mengikuti 7.4.5).
+
+**Isi notifikasi (S8)** tidak diubah: isi spesifik adalah inti US-04 AC1. Privasi layar kunci
+diatur pengaturan HP. Pengingat setelah keluar hilang karena langkah 3.
+
+**K3 digantikan S7.** Alasan K3 ("data hanya ada di HP, menghapusnya = kehilangan data") tidak
+berlaku setelah B.3. Yang tersisa adalah kerugiannya: akun lain di HP yang sama melihat dan
+mengunggah data itu, dan pengingatnya tetap berbunyi setelah keluar. Perilaku B.2 di 7.3
+("Keluar", "Belum masuk tetap menjalankan pengingat") berlaku sampai B.3.6. Test lama diubah di
+B.3.6 dan dilaporkan satu per satu: `app_router_test` (keluar lalu masuk lagi, B.2.7),
+`settings_screen_test` (teks dialog Keluar), dan `auth_session_view_model_test` group
+`signOut` bila memeriksa data lokal. `session_expiry_test` › "data langganan di HP tidak
+dihapus (K3)" **tidak** diubah dan harus tetap lulus. Dokumen uji yang ikut disesuaikan:
+`manual_test_auth.md` MTA-07, MTA-10, MTA-12(e).
+
+#### 7.4.7 Server adalah sumber kebenaran
+
+Setelah B.3, data di server yang menentukan; data di HP adalah salinan ditambah antrean yang
+belum terkirim. Akibat yang **disengaja**:
+
+- Mengosongkan database server (`DROP`/`TRUNCATE`, membuat ulang database `substrack`, atau
+  menghapus akun lewat MySQL) **menghapus data di HP pada pull berikutnya**: semua baris
+  `synced` yang tidak ada lagi di daftar server dihapus dari HP beserta pengingatnya. Hanya
+  baris yang belum terkirim yang bertahan, lalu diunggah ulang.
+- Bila akunnya ikut hilang, `/auth/me` atau request sinkron dijawab 401 dan pengguna keluar
+  (B.2.8); data tetap di HP sampai yang masuk berikutnya akun lain (penjaga ganti akun).
+- Ini berbeda dengan B.2, saat menghapus database server tidak menyentuh data di HP.
+
+Untuk uji dan demo: jangan mengosongkan database server kecuali memang menguji perilaku ini.
+Uji sesi berakhir tetap memakai secret JWT sementara (MTA-11), bukan menghapus akun. Catatan
+ini wajib masuk `docs/manual_test_sync.md` (B.3.7) dan dirujuk dari `manual_test_auth.md`
+(B.3.6).
+
+#### 7.4.8 Aturan server vs aplikasi (risiko R4, diperiksa di B.3.0)
+
+Server menolak data yang melanggar CHECK `V1__init.sql` atau `SubscriptionRules`. Hasil
+pembandingan (rincian file dan baris di `docs/progress.md` entri B.3.0):
+
+- Tidak ditemukan data yang dibuat aplikasi lewat form atau rutinitas harian yang akan ditolak
+  server. Aturan YEARLY ↔ `billingMonth`, WEEKLY tanpa pengingat 7 hari, dan kolom/harga TRIAL
+  di aplikasi hanya dijaga kode domain dan form, **bukan** CHECK Drift, jadi baris lama yang
+  menyimpang tetap mungkin. Baris seperti itu menjadi `failed` dan tidak menahan baris lain.
+- Wajib di DTO (B.3.2): enum huruf besar; `reminderDaysBefore` null dikirim eksplisit (Drift
+  punya bawaan 3, server tidak); nama dibandingkan setelah dinormalisasi server.
+- ID kategori dan katalog lokal mengikuti urutan insert seed (tanpa ID eksplisit). Urutannya
+  sama dengan `V2__seed.sql`, tetapi belum ada test yang mengunci ID-nya; ditambahkan di B.3.1.
 
 ## 8. Keputusan
 
@@ -637,7 +837,12 @@ B.3. Sampai saat itu, semua akun di HP yang sama melihat data lokal yang sama.
 | Riverpod dengan generator | build_runner sudah wajib untuk Drift |
 | Backend lokal di MacBook, tanpa hosting | Penilaian lewat presentasi; alamat server diatur per target saat run |
 | Login wajib di B.2 (K2) | Sesuai redirect di bagian 3; cocok dengan migrasi data lokal ke akun di B.3 |
-| Data lokal tidak dihapus saat keluar (K3) | Data belum ada di server sebelum B.3; menghapusnya = kehilangan data |
+| ~~Data lokal tidak dihapus saat keluar (K3)~~ **digantikan S7 (B.3.0)**; tetap berlaku untuk sesi berakhir (401) | Data belum ada di server sebelum B.3; menghapusnya = kehilangan data |
+| Keluar menghapus data langganan dan pengingat dari HP setelah dicoba dikirim; dialog bila masih ada yang belum terkirim (S7, B.3) | Setelah B.3 data tersimpan di server dan masuk lagi menariknya kembali; data akun lama tidak boleh terlihat atau terunggah oleh akun lain di HP yang sama. Rincian 7.4.6 |
+| Sinkronisasi HP lebih dulu dengan antrean kirim (S2) | Simpan tetap instan dan berjalan offline; ViewModel dan UI tidak berubah |
+| Konflik: isi sama → ambil `version` server; isi beda → server menang; dihapus di perangkat lain → hapus menang (S4, S5) | Rutinitas harian di dua HP menghasilkan 409 berisi sama setiap hari; aturan sederhana tanpa layar baru |
+| Server sumber kebenaran setelah B.3 | Data HP = salinan + antrean; mengosongkan database server ikut menghapus data HP yang sudah tersinkron (7.4.7) |
+| JSON langganan manual, tanpa `json_serializable` (S9, menutup K1) | Satu DTO; menghindari bentrok versi `analyzer` dengan `drift_dev` dan `riverpod_generator` |
 | Kedaluwarsa token tidak dicek di HP (K4) | Pengguna yang offline lebih dari 7 hari tidak terkunci dari data lokalnya |
 | Admin katalog/kategori (US-14, US-15) tidak dikerjakan | Katalog ±25 layanan dan jarang berubah; dikelola lewat migrasi Flyway baru (nomor berikutnya; V3 dipakai US-17) di `substrack-api`. Kolom `role` dan klaim role di JWT tetap ada sebagai fondasi |
 | Premium hanya prototipe UI | Bahan presentasi model freemium; tombol "Upgrade" hanya menampilkan dialog, tanpa pembayaran dan tanpa backend. B.3 berlaku untuk semua akun |

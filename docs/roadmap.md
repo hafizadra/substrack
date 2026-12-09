@@ -188,8 +188,59 @@ Penilaian lewat presentasi. Konsekuensinya:
 - [ ] B.2.H Uji US-01 di iPhone asli lewat hotspot (oleh pemilik, segera setelah 7.4 ditutup):
   `docs/manual_test_auth.md` bagian 4. Build debug di iPhone iOS 27 tertutup saat pindah ke
   latar belakang, jadi memakai `./scripts/run_device.sh --release`
-- [ ] B.3 `SyncedSubscriptionRepository` + migrasi data lokal ke akun saat login pertama.
-  Dibangun untuk semua pengguna tanpa pembatasan premium
+- [ ] B.3 Sinkronisasi langganan: HP lebih dulu dengan antrean kirim, unggah data lokal saat
+  pertama masuk, keluar menghapus data dari HP. Dibangun untuk semua pengguna tanpa pembatasan
+  premium. Keputusan S1–S10: `docs/progress.md` (entri B.3.0); rancangan:
+  `docs/architecture.md` 7.4; kriteria SY-1 … SY-16: `docs/requirements.md` bagian 3.
+  `substrack-api` tidak diubah; tidak ada package baru. Ukuran: K ≤ ½ hari, S ± 1 hari,
+  B 1–2 hari. Setiap tugas diakhiri seperti B.2 (build_runner, format, analyze, test,
+  ringkasan, roadmap, progress, uji manual di iOS Simulator dan emulator Android oleh pemilik).
+  Target selesai sekitar 20 Des 2026
+  - [x] B.3.0 (K) Dokumen: keputusan S1–S10 dan S7 menggantikan K3 (progress, architecture 8),
+    architecture 7.4 ditulis ulang (local-first, kolom sinkron, alur, konflik, keluar, penjaga
+    ganti akun, server sumber kebenaran), rincian roadmap ini, kriteria SY di requirements,
+    pemeriksaan risiko R4 (aturan aplikasi vs CHECK dan DTO `substrack-api`)
+  - [ ] B.3.1 (S) Migrasi Drift v1 → v2 + snapshot skema v1 (`drift_dev make-migrations`);
+    `LocalSubscriptionRepository` mengisi `clientRef`/`syncState`; hapus baris terkirim =
+    tombstone; `watchAll`/`getById` menyembunyikan tombstone; test ID seed kategori dan katalog
+    sama dengan `V2__seed.sql` (temuan R4). Test: migrasi v1 → v2 dengan data (SY-15); setiap
+    operasi menandai status yang benar; test lama repository lulus tanpa diubah
+  - [ ] B.3.2 (S) `SubscriptionDto` (JSON manual, enum huruf besar, null dikirim eksplisit) +
+    `SubscriptionApi` (GET daftar, POST, PUT, DELETE) + pemetaan error (404, 409, 400). Test:
+    bolak-balik dengan contoh `SubscriptionExamples` backend; setiap kode status lewat
+    `FakeHttpAdapter`; contoh data MTR/AT diperiksa dengan aturan server (R4)
+  - [ ] B.3.3 (B) `SubscriptionSyncService`: push antrean, satu putaran pada satu waktu,
+    konflik (7.4.4). Test: offline; POST timeout lalu ulang tanpa duplikat (SY-3); POST 200
+    dengan isi beda → PUT; 409 isi sama / beda (SY-5, SY-6); 404 saat PUT dan DELETE (SY-7);
+    400 → `failed` (SY-8); 401 tidak menghapus antrean
+  - [ ] B.3.4 (S) Pull + penggabungan + `rescheduleAll`. Test: tambah/ubah/hapus dari server
+    (SY-4); baris belum terkirim tidak ditimpa (SY-9); ID lokal tetap; pengingat dijadwalkan
+    ulang; server kosong → baris `synced` terhapus (SY-16)
+  - [ ] B.3.5 (S) Pemicu (masuk, buka setelah rutinitas, resume, debounce setelah perubahan);
+    unggah pertama dan pemberitahuannya (SY-2); bagian Akun: "Sinkronkan sekarang",
+    "Terakhir disinkronkan", jumlah belum terkirim/gagal (SY-10). Test: ViewModel status
+    sinkron; pemicu tidak menumpuk; widget bagian Akun (Android dan iOS)
+  - [ ] B.3.6 (S) Keluar: kirim dulu, dialog bila antrean tidak kosong, hapus lokal +
+    `cancelAll` (SY-11, SY-12); 401 tidak menghapus (SY-13); `lastUserId` (SY-14). **Mengubah
+    test K3 lama** (`app_router_test` keluar lalu masuk lagi, `settings_screen_test` teks
+    dialog, `auth_session_view_model_test` group `signOut` bila memeriksa data lokal), masing-
+    masing disebut di laporan; `session_expiry_test` K3 lulus tanpa diubah. Menyesuaikan
+    `manual_test_auth.md` MTA-07, MTA-10, MTA-12(e) dan merujuk catatan "server sumber
+    kebenaran"
+  - [ ] B.3.7 (S) Uji menyeluruh: `docs/manual_test_sync.md` (dua perangkat = iOS Simulator +
+    emulator Android di akun yang sama, offline, konflik, migrasi dari data tahap 1, catatan
+    "server sumber kebenaran"); matriks SY di `acceptance_test_mvp.md`. Test alur sinkron
+    utuh: dua "perangkat" = dua database dan satu server palsu, termasuk server kosong
+  - [ ] B.3.H Uji di iPhone asli lewat hotspot (oleh pemilik, setelah 7.4 ditutup), termasuk
+    migrasi data uji 7.4 yang sudah ada di iPhone (SY-15)
+  - Bila waktu sempit, dipangkas berurutan: (1) tarik layar di daftar, (2) pemicu resume,
+    (3) pemberitahuan konflik dan "dihapus di perangkat lain" (cukup log), (4) "Terakhir
+    disinkronkan" dan jumlah gagal, (5) debounce (kirim langsung).
+  - **Jangan dipangkas:** `clientRef` (anti-duplikat), test migrasi Drift, dialog sebelum
+    menghapus antrean yang belum terkirim, pembatalan pengingat saat keluar, aturan "isi sama
+    → ambil version", penjaga ganti akun setelah 401 (`lastUserId`).
+  - B.3 minimal bila benar-benar terdesak: B.3.1–B.3.4, pemicu "setelah masuk" dan "saat
+    dibuka", keluar = kirim lalu hapus dengan dialog, penjaga ganti akun
 
 ## Setelah Tahap 2 — Profil dan prototipe Premium
 

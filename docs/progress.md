@@ -6,7 +6,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 - Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.3 (B.2 selesai 9 Des 2026)
 - Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9), lalu
-  B.2.H (uji US-01 di iPhone lewat hotspot); B.3 (sinkronisasi)
+  B.2.H (uji US-01 di iPhone lewat hotspot); B.3.1 (migrasi Drift v2, B.3.0 selesai)
 - Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
   B.2.H dan B.3 menunggu itu; sampai saat itu uji hanya di iOS Simulator dan emulator Android
 
@@ -18,6 +18,100 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-09 — Tugas B.3.0: dokumen keputusan B.3 (sinkronisasi)
+- Yang dibuat/diubah (dokumen saja, tanpa kode): `architecture.md` (7.4 ditulis ulang menjadi
+  7.4.1–7.4.8, keputusan baru di bagian 8, diagram bagian 1, catatan S9 di bagian 5),
+  `roadmap.md` (rincian B.3.0–B.3.7, B.3.H, urutan pangkas, "Jangan dipangkas"),
+  `requirements.md` (kriteria SY-1 … SY-16 di bagian 3, baris Tahap 2 di bagian 2), entri ini.
+  `lib/`, `test/`, `android/`, `ios/`, `pubspec.yaml`, dan repo `substrack-api` tidak berubah.
+- Keputusan (disetujui 9 Des 2026; rencana lengkap di luar repo:
+  `~/Documents/project/_review/b3_rencana.md`, revisi 9 Des):
+  - S1: hanya tabel `subscriptions` yang disinkronkan (termasuk kolom trial dan
+    `reminderDaysBefore`). Kategori dan katalog tetap seed lokal; pengaturan dan jadwal
+    notifikasi tetap lokal.
+  - S2: HP lebih dulu dengan antrean kirim (`syncState`), menggantikan rancangan lama
+    "menulis ke server dulu". Simpan tetap instan dan offline tidak berbeda dari online.
+  - S3: sinkronisasi otomatis setelah masuk, saat dibuka (setelah rutinitas harian), saat
+    kembali dari latar belakang (paling sering sekali per menit), ±2 detik setelah setiap
+    perubahan; ditambah tombol "Sinkronkan sekarang" di bagian Akun. Tidak ada sinkronisasi
+    saat aplikasi tertutup.
+  - S4: 409 → isi sama: ambil `version` server saja; isi beda: versi server menang, perubahan
+    lokal dibuang dengan pemberitahuan singkat.
+  - S5: PUT dijawab 404 (dihapus di perangkat lain) → hapus menang, dengan pemberitahuan.
+  - S6: data lokal tanpa akun otomatis diunggah ke akun yang pertama masuk dan digabung,
+    dengan pemberitahuan satu kali "N langganan di HP ini disimpan ke akunmu".
+  - S7: keluar = coba kirim, lalu hapus data langganan dan pengingat dari HP; dialog
+    peringatan dulu bila masih ada perubahan belum terkirim. Sesi berakhir (401) **tidak**
+    menghapus data. **Menggantikan K3** (entri B.2.0). Alasan: K3 diambil karena sebelum B.3
+    data hanya ada di HP, jadi menghapusnya = kehilangan data. Setelah B.3 data tersimpan di
+    server dan masuk lagi menariknya kembali; yang tersisa hanya kerugian K3 (akun lain di HP
+    yang sama melihat dan mengunggah data itu, pengingat tetap berbunyi setelah keluar).
+    Test K3 lama diubah di B.3.6, bukan sekarang; `session_expiry_test` K3 (401) tetap.
+    Penjaga ganti akun setelah 401 (`lastUserId`) masuk "Jangan dipangkas".
+  - S8: pengingat saat belum masuk hilang karena data dihapus saat keluar (S7), dengan
+    `cancelAll` eksplisit. Isi notifikasi tidak diubah. Setelah 401 pengingat tetap berbunyi.
+  - S9: `json_serializable` tidak dipakai; `fromJson`/`toJson` manual untuk satu DTO. Menutup
+    K1 bagian JSON.
+  - S10: tidak ada package baru (`clientRef` dari `Random.secure()`, test migrasi dengan
+    `drift_dev` yang sudah terpasang).
+  - Server sumber kebenaran setelah B.3: mengosongkan database server menghapus data HP yang
+    sudah tersinkron pada pull berikutnya, dan itu disengaja (architecture.md 7.4.7, SY-16).
+- Hasil pemeriksaan R4 (aturan aplikasi vs `substrack-api`; acuan server: `V1__init.sql`,
+  `SubscriptionCreateRequest.java`, `SubscriptionUpdateRequest.java`,
+  `SubscriptionRules.java`, `SubscriptionService.java`). Kesimpulan: tidak ada data yang
+  dibuat lewat form atau rutinitas harian yang akan ditolak server, tetapi beberapa aturan
+  server hanya dijaga kode Dart, bukan CHECK Drift. Temuan (bahan B.3.1/B.3.2):
+  1. YEARLY ↔ `billingMonth`: server menolak kedua arah (`V1__init.sql:103-104`,
+     `SubscriptionRules.java:62-67`, termasuk "Bulan tagihan hanya untuk siklus tahunan").
+     Drift hanya memeriksa 1–12 (`tables.dart:87-89`, komentar "dijaga di domain"); aplikasi
+     menjaganya lewat `BillingDateCalculator.anchorOf` (`billing_date_calculator.dart:13-20`).
+     Cocok untuk data dari form; baris lama yang menyimpang akan menjadi `failed`.
+  2. WEEKLY + pengingat 7: server `V1__init.sql:109-110`, `SubscriptionRules.java:73-74`
+     (berlaku untuk semua status, juga TRIAL). Drift hanya `IN (1, 3, 7)`
+     (`tables.dart:112-115`); aplikasi lewat `ReminderPlanner.isValidReminderDays`/
+     `adjustReminderDays` (`reminder_planner.dart:68-86`) di form. Cocok.
+  3. TRIAL wajib tiga kolom trial dan `priceIdr = priceAfterTrialIdr`: server
+     `V1__init.sql:115-121`, `SubscriptionRules.java:79-91`. Drift tidak punya CHECK-nya
+     (`tables.dart:118-122`); aplikasi lewat `_trialSubscription`
+     (`subscription_form_view_model.dart:574-628`). Cocok. Status selain TRIAL boleh membawa
+     kolom trial di kedua sisi.
+  4. Rentang trial: server `V1__init.sql:122`, `SubscriptionRules.java:95-98`; aplikasi
+     `TrialResolver.isValidTrialPeriod` (`trial_resolver.dart:13-17`). Sama: tanggal sama
+     diterima.
+  5. **`reminderDaysBefore` bawaan berbeda:** Drift `withDefault(3)` (`tables.dart:114`),
+     server tanpa bawaan dan null = mati (`V1__init.sql:72-74`). DTO B.3.2 wajib selalu
+     mengirim kunci ini, termasuk `null`.
+  6. **Huruf enum berbeda:** Drift menyimpan `.name` huruf kecil (`tables.dart:16`,
+     `billing_period.dart:2`, `subscription_status.dart:2-7`); server dan CHECK huruf besar
+     dengan collation biner (`V1__init.sql:3-7, 98-99, 105-106`). DTO B.3.2 yang memetakan.
+  7. Nama: server men-trim dengan `String.trim()` Java (`SubscriptionCreateRequest.java:102-106`,
+     `SubscriptionUpdateRequest.java:99-103`), aplikasi dengan `trim()` Dart
+     (`subscription_form_view_model.dart:22, 555, 653`). Keduanya beda untuk karakter kontrol
+     ≤ U+0020 (hanya Java yang membuang) dan spasi Unicode seperti U+00A0 (hanya Dart). Karena
+     aplikasi men-trim lebih dulu, yang tersisa hanya karakter kontrol: server menyimpan nama
+     berbeda dari HP, lalu perbandingan "isi sama" (S4) melihatnya beda. Kemungkinan sangat
+     kecil; B.3.3 menyimpan isi jawaban server setelah POST/PUT berhasil, bukan isi lokal.
+     Panjang maks 100 sama-sama dihitung dalam unit UTF-16 (`String.length` Dart,
+     `@Size` Java; `SubscriptionCreateRequest.java:46-47`).
+  8. Tanggal tagihan: server sengaja tidak memeriksa rentang BR-13
+     (`SubscriptionCreateRequest.java:69`), jadi baris offline yang belum di-roll-forward tetap
+     diterima. Aplikasi lebih ketat; tidak masalah.
+  9. **ID kategori dan katalog:** server memeriksa keberadaan (`SubscriptionService.java:157-164`)
+     dengan ID eksplisit di `V2__seed.sql`. Seed aplikasi tidak memakai ID eksplisit
+     (`seed_data.dart:5-10, 16-…`), jadi ID mengikuti urutan insert. Urutan nama sudah
+     dibandingkan dan sama persis (6 kategori, 25 layanan), tetapi tidak ada test yang
+     mengunci ID-nya. B.3.1 menambah test itu.
+  10. `clientRef`: pola server `^[A-Za-z0-9_-]{1,64}$` (`SubscriptionCreateRequest.java:43`);
+      rencana 22 karakter base64url tanpa padding cocok.
+  11. Sama di kedua sisi: harga dan harga setelah trial 1–100.000.000, `billingDay` 1–31,
+      `billingMonth` 1–12, `status` dan `billingPeriod` lima/empat nilai, `statusChangedAt`
+      wajib, `isConverted` (null dibaca false di server).
+- Catatan untuk sesi berikutnya:
+  - B.3.1: snapshot skema v1 dibuat dari commit **sebelum** tabel diubah; test ID seed (R4
+    no. 9).
+  - B.3.2: DTO mengirim semua kunci termasuk null, enum huruf besar (R4 no. 5, 6).
+  - Aturan iPhone tetap: tidak ada build di iPhone asli sampai 7.4 ditutup; B.3.H setelahnya.
 
 ### 2026-12-09 — Tugas B.2.9: uji menyeluruh US-01 dan penutupan B.2
 - Yang dibuat/diubah:
@@ -429,7 +523,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
     data lokalnya selama server mati.
   - K3: data langganan lokal tidak dihapus saat keluar, karena belum ada di server sebelum B.3.
     Konsekuensi: sebelum B.3, akun lain yang masuk di HP yang sama melihat data lokal yang
-    sama. Keputusan final dipindah ke B.3.
+    sama. Keputusan final dipindah ke B.3. **Digantikan S7** (entri B.3.0); tetap berlaku
+    untuk sesi berakhir (401).
   - K4: kedaluwarsa token tidak dicek di HP; hanya 401 `UNAUTHORIZED` dari server yang
     mengeluarkan pengguna. Pengguna offline lebih dari 7 hari tidak terkunci dari datanya.
   - K5: izin HTTP Android hanya `localhost`, `127.0.0.1`, `10.0.2.2` (emulator); HP Android

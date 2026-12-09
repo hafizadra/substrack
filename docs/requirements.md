@@ -16,7 +16,7 @@ Aplikasi tidak terhubung ke bank, email, atau penyedia layanan; semua data diisi
 | Tahap | Isi | Catatan |
 | --- | --- | --- |
 | Tahap 1 — MVP offline | US-02, US-04, US-05, US-07, US-12 + BR-01 s.d. BR-13 | Drift lokal, tanpa login, satu pengguna per perangkat |
-| Tahap 2 — Backend | US-01 (login), sinkronisasi ke Spring Boot + MySQL | Repository server + cache Drift |
+| Tahap 2 — Backend | US-01 (login), sinkronisasi ke Spring Boot + MySQL | Drift tetap disimpan lebih dulu, dikirim lewat antrean (kriteria SY, B.3) |
 | Setelah Tahap 2 — Should | US-17 (Profil) + prototipe UI Premium (bagian 6) | Dikerjakan setelah B.3, sebelum Rilis 2 |
 | Rilis 2 — Should | US-03, US-06, US-08, US-09 | Katalog, filter |
 | Rilis 3 — Could | US-10, US-11, US-13, US-16 | Metode bayar, ekspor, tautan batal, log |
@@ -110,6 +110,72 @@ setelah trial agar saya bisa membatalkan sebelum tertagih.
 Tetap Must Have, tetapi dikerjakan bersama backend. Acceptance criteria sesuai AFL 1:
 password minimal 8 karakter, email ganda ditolak dengan pesan "Email sudah digunakan",
 password salah menampilkan pesan dan tetap di layar login.
+
+### SY — Sinkronisasi langganan (Tahap 2, B.3) *(2026-12-09, tugas B.3.0)*
+
+Sebagai pengguna yang sudah masuk, saya ingin langganan saya tersimpan di akun dan sama di
+setiap perangkat, tanpa kehilangan perubahan saat offline.
+
+Kriteria ini menurunkan keputusan S1–S10 (`docs/progress.md`, entri B.3.0) dan rancangan
+`docs/architecture.md` 7.4. Tanda kurung di akhir = subtugas roadmap yang membuktikannya
+dengan test otomatis atau uji manual. Pemberitahuan yang disebut di bawah boleh dipangkas
+menjadi log saja bila waktu sempit (roadmap B.3).
+
+1. **SY-1** Jika server mati atau HP offline, ketika saya menambah, mengubah, atau menghapus
+   langganan, maka perubahan tersimpan di HP seperti tahap 1 tanpa pesan error, dan terkirim
+   ke server pada sinkronisasi berikutnya yang berhasil. *(B.3.1, B.3.3, B.3.7)*
+2. **SY-2** Jika HP berisi langganan yang dibuat sebelum saya masuk (termasuk data tahap 1),
+   ketika saya masuk dan sinkronisasi pertama selesai, maka semua langganan itu tersimpan di
+   akun saya, digabung dengan data yang sudah ada di server, dan muncul satu kali
+   "N langganan di HP ini disimpan ke akunmu." *(B.3.1, B.3.5)*
+3. **SY-3** Jika pengiriman langganan baru terputus setelah server menyimpannya, ketika
+   langganan itu dikirim ulang, maka server tidak membuat langganan ganda. *(B.3.3)*
+4. **SY-4** Jika saya menambah, mengubah, atau menghapus langganan di perangkat A, ketika
+   perangkat B menyinkronkan (dibuka, kembali dari latar belakang, atau "Sinkronkan
+   sekarang"), maka perubahan itu tampil di B dan pengingat di B dijadwalkan ulang.
+   *(B.3.4, B.3.5, B.3.7)*
+5. **SY-5** Jika dua perangkat memajukan tanggal tagihan atau mengonversi trial yang sama
+   saat dibuka, ketika keduanya menyinkronkan, maka isi kedua perangkat sama dan tidak ada
+   pemberitahuan konflik. *(B.3.3, B.3.7)*
+6. **SY-6** Jika langganan yang sama diubah berbeda di dua perangkat, ketika perangkat kedua
+   menyinkronkan, maka isi dari server yang dipakai, perubahan di perangkat kedua dibuang,
+   dan muncul "<nama> diperbarui dari perangkat lain." *(B.3.3)*
+7. **SY-7** Jika langganan sudah dihapus di perangkat lain, ketika HP ini menyinkronkan, maka
+   langganan itu terhapus dari HP beserta pengingatnya, juga bila sedang diubah di HP ini;
+   dalam kasus itu muncul "<nama> sudah dihapus di perangkat lain." *(B.3.3, B.3.4)*
+8. **SY-8** Jika server menolak satu langganan karena datanya tidak valid, ketika
+   sinkronisasi berjalan, maka langganan lain tetap terkirim, bagian Akun menampilkan jumlah
+   langganan yang gagal disinkronkan, dan langganan itu tidak dikirim lagi sampai saya
+   mengubahnya. *(B.3.3, B.3.5)*
+9. **SY-9** Jika saya menyimpan perubahan saat sinkronisasi sedang berjalan, ketika data
+   server selesai ditarik, maka perubahan saya tidak tertimpa dan terkirim di putaran
+   berikutnya. *(B.3.4)*
+10. **SY-10** Jika server tidak dapat dihubungi, ketika sinkronisasi otomatis gagal, maka
+    tidak ada pesan error; ketika saya menekan "Sinkronkan sekarang", maka muncul "Server
+    tidak dapat dihubungi…". Bagian Akun menampilkan jumlah perubahan yang belum terkirim dan
+    waktu terakhir disinkronkan. *(B.3.5)*
+11. **SY-11** Jika semua perubahan sudah terkirim, ketika saya menekan Keluar dan
+    mengonfirmasi, maka semua langganan dihapus dari HP, semua pengingat dibatalkan, dan
+    setelah saya masuk lagi (server menyala) langganan saya tampil kembali. *(B.3.6)*
+12. **SY-12** Jika masih ada perubahan yang belum terkirim dan server tidak dapat dihubungi,
+    ketika saya menekan Keluar dan mengonfirmasi, maka muncul peringatan berisi jumlah
+    perubahan yang akan hilang dengan Batal sebagai pilihan yang disorot; Batal → saya tetap
+    masuk dan data utuh; "Keluar dan hapus" → keluar seperti SY-11. *(B.3.6)*
+13. **SY-13** Jika sesi saya berakhir (401), ketika saya dikeluarkan, maka langganan,
+    perubahan yang belum terkirim, dan pengingat tetap di HP; setelah saya masuk lagi dengan
+    akun yang sama, perubahan itu terkirim. *(B.3.6)*
+14. **SY-14** Jika setelah sesi berakhir yang masuk adalah akun lain, ketika masuk berhasil,
+    maka data akun sebelumnya dihapus dari HP sebelum sinkronisasi pertama (dengan peringatan
+    bila ada yang belum terkirim) dan tidak pernah terunggah ke akun baru. *(B.3.6)*
+15. **SY-15** Jika HP berisi data dari versi sebelum B.3, ketika versi B.3 pertama kali
+    dibuka, maka semua langganan dan pengingatnya tetap utuh. *(B.3.1, B.3.7, B.3.H)*
+16. **SY-16** Jika database server dikosongkan, ketika HP menyinkronkan, maka langganan yang
+    sudah tersinkron terhapus dari HP beserta pengingatnya, sedangkan yang belum terkirim
+    bertahan dan diunggah ulang. Ini disengaja: setelah B.3 server adalah sumber kebenaran
+    (`docs/architecture.md` 7.4.7). *(B.3.4, B.3.7)*
+
+Perilaku yang disengaja dan bukan cacat: langganan yang dicatat terpisah di dua perangkat
+dengan isi sama menjadi dua langganan (tidak digabung berdasarkan nama).
 
 ## 4. Aturan bisnis (BR)
 
