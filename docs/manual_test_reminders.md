@@ -485,7 +485,7 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
   | B7 = 6.4a-5 | Mulai dari tab Langganan (penanda bahwa aplikasi tidak dimulai ulang). Ke layar beranda HP, matikan Allow Notifications di Settings › Apps › SubsTrack › Notifications, kembali lewat app switcher | ✅ 9 Des 2026. Tab Langganan masih terbuka tanpa splash (aplikasi tidak dimulai ulang). Di tab Beranda banner "Pengingat tidak aktif" sudah tampil. |
   | B7a | Uji tambahan, izin masih mati: tambah "Tes BR07" (ACTIVE, Bulanan, Rp10.000, ditagih 13 Des 2026, pengingat 3 hari) | ✅ Tersimpan normal, tanpa dialog izin iOS (BR-07: dialog hanya sekali, sudah di B3). Banner tetap tampil. |
   | B8 = 6.4a-4 | Dari Beranda: banner › "Buka pengaturan", nyalakan Allow Notifications, kembali lewat "◀ SubsTrack" | ✅ 9 Des 2026. Tanpa dialog, halaman Notifications SubsTrack langsung terbuka. Setelah izin dinyalakan dan kembali lewat "◀ SubsTrack", banner hilang sendiri tanpa splash; total per bulan bertambah Rp10.000 (Tes BR07). SubsTrack lalu ditutup dari app switcher. |
-  | B9 | 10 Des 2026 pukul 09.00: notifikasi "Tagihan Tes BR07 3 hari lagi" | *(menunggu)* |
+  | B9 | 10 Des 2026 pukul 09.00: notifikasi "Tagihan Tes BR07 3 hari lagi" | ✅ 10 Des 2026 sekitar pukul 09.00, di layar kunci, aplikasi tertutup sejak B8: "Tagihan Tes BR07 3 hari lagi" — "Rp10.000 akan ditagih pada 13 Des 2026." Penjadwalan ulang setelah izin dinyalakan terbukti (BR-07, BR-11). |
 
   - **Teks B6** (iPhone dalam mode senyap; ketiganya tampil di layar kunci, dikelompokkan di
     bawah "SubsTrack"):
@@ -506,7 +506,8 @@ Tanggal relatif (1.5): Android memakai H = 18 Nov 2026, iOS memakai H = 19 Nov 2
     belum membuktikan penjadwalan ulang. Sebaliknya, jadwal yang dibuat saat izin ditolak tidak
     tercatat sama sekali di iOS (6.4a-2: daftar terjadwal kosong). Jadi notifikasi Tes BR07
     (B9) hanya bisa tampil bila aplikasi menjadwalkan ulang setelah izin dinyalakan kembali
-    (refresh saat resume, BR-07 dan BR-11). Setelah B9, langganan Tes BR07 dihapus dari iPhone.
+    (refresh saat resume, BR-07 dan BR-11). B9 tampil 10 Des 2026, lalu langganan Tes BR07
+    dihapus dari iPhone. Putaran 8 selesai; 7.4 ditutup.
 
 Ringkasan ini sudah disalin ke `docs/progress.md` dan 6.5 sudah dicentang di `docs/roadmap.md`.
 Tindak lanjut temuan ada di tugas 6.6.

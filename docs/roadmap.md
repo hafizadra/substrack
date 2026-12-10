@@ -101,16 +101,16 @@ aplikasi berjalan, dan perubahan sudah di-commit.
   - [x] R3 Teks keterangan kartu total Dashboard diperbesar
   - [x] R4 (7.5b) Petunjuk satu kali "Mulai dari sini: catat langganan pertamamu." di Dashboard
     kosong; penanda `has_saved_subscription` di shared_preferences, teks EmptyView dikembalikan
-- [ ] 7.4 Uji di perangkat asli
-  - [ ] (a) Persiapan iPhone: signing dengan Apple ID gratis (Personal Team), Developer Mode,
+- [x] 7.4 Uji di perangkat asli (ditutup 10 Des 2026)
+  - [x] (a) Persiapan iPhone: signing dengan Apple ID gratis (Personal Team), Developer Mode,
     percayai profil developer. Perubahan `ios/` dari signing tidak di-commit
-  - [ ] (b) Cek ulang 6.4a-3 di iPhone sungguhan (langkah di `docs/manual_test_reminders.md`
+  - [x] (b) Cek ulang 6.4a-3 di iPhone sungguhan (langkah di `docs/manual_test_reminders.md`
     bagian 4)
-  - [ ] (c) Pengingat pukul 09.00 tampil sungguhan, tanpa notifikasi uji
-  - [ ] (d) Setelah instal ulang, bandingkan sakelar izin di Settings dengan status sebenarnya
+  - [x] (c) Pengingat pukul 09.00 tampil sungguhan, tanpa notifikasi uji
+  - [x] (d) Setelah instal ulang, bandingkan sakelar izin di Settings dengan status sebenarnya
     (notifikasi uji dan daftar terjadwal); patokannya notifikasi uji dan daftar terjadwal,
     bukan sakelar (lihat `docs/manual_test_reminders.md` bagian 4)
-  - [ ] (e) Opsional: HP Android sungguhan bila tersedia
+  - [ ] (e) Opsional: HP Android sungguhan bila tersedia (tidak dikerjakan saat 7.4 ditutup)
 
 ## Urutan setelah MVP
 

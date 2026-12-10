@@ -41,7 +41,7 @@ setelah putaran AT selesai (bagian 3).
 | **2.** Jika saya mengubah pengingat menjadi 1 atau 7 hari sebelumnya, atau mematikannya, ketika saya menyimpan, maka pengingat berikutnya mengikuti pengaturan baru. | `reminder_planner_test` › "H-1 dan H-7 mengikuti reminderDaysBefore"; `scheduling_subscription_repository_test` › "jarak pengingat diubah: mengikuti pengaturan baru", "pengingat dimatikan: jadwal lama dibatalkan" | MTR 6.2a-2 (1 hari), 6.2a-3 (Mati), 6.2a-4; AT-10 (7 hari) | ◐ → ✅ | |
 | **3.** Jika langganan PAUSED, CANCELLED, atau EXPIRED, ketika tanggal pembayarannya mendekat, maka aplikasi tidak mengirim pengingat. | `reminder_planner_test` › "PAUSED, CANCELLED, EXPIRED tidak diingatkan", "PAUSED, CANCELLED, EXPIRED tidak pernah, walaupun hari terisi"; `scheduling_subscription_repository_test` › "${status.name}: pengingat tagihan dibatalkan" (3 kasus) | MTR 6.2a-9 (CANCELLED) | ✅ | Di tahap 1, PAUSED dan EXPIRED tidak bisa dibuat lewat UI (MTR 3.10), jadi bukti manual hanya untuk CANCELLED. |
 | **4.** Untuk satu siklus tagihan, pengingat yang sama hanya muncul satu kali. *(adaptasi, BR-05)* | `reminder_planner_test` › "hanya satu pengingat tagihan per langganan"; `subscription_maintenance_service_test` › "jadwal yang sudah benar tetap ada", "ACTIVE yang dimajukan dijadwalkan untuk siklus baru (BR-05)"; `scheduling_subscription_repository_test` › "tanggal diubah: jadwal diganti dengan ID yang sama" | MTR 6.2a-2, 6.3-1, 6.4a-4; AT-09 | ✅ | |
-| **5.** Jika izin notifikasi ditolak, ketika saya membuka dashboard, maka muncul banner yang menjelaskan bahwa pengingat tidak aktif dan tombol untuk membuka pengaturan. *(adaptasi, BR-07)* | `dashboard_screen_test` › group "banner izin notifikasi (US-04 AC5)"; `reminder_banner_view_model_test` › group "kapan banner tampil (US-04 AC5)", group "tombol "Buka pengaturan" (BR-07)"; `notification_permission_status_provider_test` › group "refresh saat resume (US-04 AC5, BR-11)" | MTR 6.4a-2, 6.4a-3 (✅ Android, ❌ iOS Simulator, ✅ iPhone asli), 6.4a-5, 6.4a-6, 6.2b-C2; 7.4 Putaran A; 7.4 Putaran B (B7, B7a, B8, B9) | ◐, menunggu notifikasi 10 Des 09.00 | Banner terbukti di kedua platform. Di iOS Simulator tombol kadang membuka halaman utama Settings. Di iPhone asli (iOS 27.2.1, 8 Des 2026) 4 dari 4 ketukan membuka halaman Notifications SubsTrack, termasuk tepat setelah pasang ulang (7.4 (b) ✅, MTR bagian 4, putaran 7). Masih ◐ karena BR-07 juga meminta banner hilang atau muncul sendiri saat kembali dari Settings (izin diperiksa ulang saat aplikasi kembali dari latar belakang). Bagian ini tidak bisa diuji dengan build debug di iPhone asli, karena build debug tertutup di latar belakang (MTR 1.6), jadi diuji dengan build release pada 9 Des 2026: banner muncul sendiri saat izin dimatikan (B7 = 6.4a-5) dan hilang sendiri saat izin dinyalakan (B8 = 6.4a-4), keduanya tanpa aplikasi dimulai ulang. Masih ◐ sampai penjadwalan ulang terbukti: "Tes BR07" ditambahkan saat izin mati (B7a), jadi notifikasinya 10 Des 2026 pukul 09.00 (B9) hanya tampil bila aplikasi menjadwalkan ulang setelah izin dinyalakan. |
+| **5.** Jika izin notifikasi ditolak, ketika saya membuka dashboard, maka muncul banner yang menjelaskan bahwa pengingat tidak aktif dan tombol untuk membuka pengaturan. *(adaptasi, BR-07)* | `dashboard_screen_test` › group "banner izin notifikasi (US-04 AC5)"; `reminder_banner_view_model_test` › group "kapan banner tampil (US-04 AC5)", group "tombol "Buka pengaturan" (BR-07)"; `notification_permission_status_provider_test` › group "refresh saat resume (US-04 AC5, BR-11)" | MTR 6.4a-2, 6.4a-3 (✅ Android, ❌ iOS Simulator, ✅ iPhone asli), 6.4a-5, 6.4a-6, 6.2b-C2; 7.4 Putaran A; 7.4 Putaran B (B7, B7a, B8, B9) | ◐ → ✅ | Banner terbukti di kedua platform. Di iOS Simulator tombol kadang membuka halaman utama Settings. Di iPhone asli (iOS 27.2.1, 8 Des 2026) 4 dari 4 ketukan membuka halaman Notifications SubsTrack, termasuk tepat setelah pasang ulang (7.4 (b) ✅, MTR bagian 4, putaran 7). Masih ◐ karena BR-07 juga meminta banner hilang atau muncul sendiri saat kembali dari Settings (izin diperiksa ulang saat aplikasi kembali dari latar belakang). Bagian ini tidak bisa diuji dengan build debug di iPhone asli, karena build debug tertutup di latar belakang (MTR 1.6), jadi diuji dengan build release pada 9 Des 2026: banner muncul sendiri saat izin dimatikan (B7 = 6.4a-5) dan hilang sendiri saat izin dinyalakan (B8 = 6.4a-4), keduanya tanpa aplikasi dimulai ulang. Penjadwalan ulang juga terbukti: "Tes BR07" ditambahkan saat izin mati (B7a), dan notifikasinya "Tagihan Tes BR07 3 hari lagi" — "Rp10.000 akan ditagih pada 13 Des 2026." tampil di layar kunci 10 Des 2026 sekitar pukul 09.00 saat aplikasi tertutup (B9). Notifikasi ini hanya bisa tampil bila aplikasi menjadwalkan ulang setelah izin dinyalakan. |
 
 ### US-05 — Ubah atau hapus langganan
 
@@ -138,13 +138,13 @@ dikembalikan. Reset (`pm clear`) sebelum uji lain.
 | AT-14 (opsional) | Android (emulator API 36) | — | Tidak dijalankan |
 | 7.4 Putaran A (MTR putaran 7) | iPhone 16 Pro, iOS 27.2.1 (debug) | 8 Des 2026 | ✅ 7/7. Tombol "Buka pengaturan" iOS terbukti (7.4 (b)); sakelar Settings cocok dengan status izin (7.4 (d)) |
 | 7.4 Putaran B (MTR putaran 8, B1–B6) | iPhone 16 Pro, iOS 27.2.1 (release) | 8–9 Des 2026 | ✅ 6/6. Tiga pengingat sungguhan tampil 9 Des 2026 pukul 09.00 (7.4 (c)); mengetuk notifikasi membuka aplikasi dari keadaan tertutup |
-| 7.4 Putaran B (MTR putaran 8, B7–B9) | iPhone 16 Pro, iOS 27.2.1 (release) | 9–10 Des 2026 | ✅ B7, B7a, B8: banner muncul dan hilang sendiri saat kembali dari Settings, tanpa aplikasi dimulai ulang. B9 (notifikasi Tes BR07, 10 Des 09.00) menunggu |
+| 7.4 Putaran B (MTR putaran 8, B7–B9) | iPhone 16 Pro, iOS 27.2.1 (release) | 9–10 Des 2026 | ✅ 4/4. B7, B7a, B8: banner muncul dan hilang sendiri saat kembali dari Settings, tanpa aplikasi dimulai ulang. B9: notifikasi Tes BR07 tampil 10 Des 2026 sekitar pukul 09.00 (penjadwalan ulang setelah izin dinyalakan) |
 
-**Status matriks setelah 7.4 Putaran B (B6):** ✅ 22 · ◐ 1 · ✗ 0 (dari 23 AC).
+**Status matriks setelah 7.4 Putaran B (B9):** ✅ 23 · ◐ 0 · ✗ 0 (dari 23 AC).
 - US-04 AC1 dan US-12 AC2: ✅ notifikasi sungguhan pukul 09.00 di iPhone asli, 9 Des 2026.
-- US-04 AC5: tombol dan banner yang diperbarui sendiri saat kembali dari Settings sudah
-  terbukti di iPhone asli (B7, B8). Masih ◐: menunggu notifikasi Tes BR07 10 Des 2026 pukul
-  09.00 (B9) sebagai bukti penjadwalan ulang setelah izin dinyalakan.
+- US-04 AC5: ✅ tombol dan banner yang diperbarui sendiri saat kembali dari Settings terbukti
+  di iPhone asli (B7, B8); penjadwalan ulang setelah izin dinyalakan terbukti lewat notifikasi
+  Tes BR07, 10 Des 2026 sekitar pukul 09.00 (B9).
 
 **Alarm `dumpsys`** (semua pukul 09.00, sesuai hasil yang diharapkan):
 
@@ -161,7 +161,7 @@ dikembalikan. Reset (`pm clear`) sebelum uji lain.
   2026: ✅ di iPhone asli (build release).
 - US-04 AC5, tombol "Buka pengaturan" di iOS → tugas 7.4 (b). Selesai 8 Des 2026: ✅ di
   iPhone asli. Banner yang diperbarui saat kembali dari Settings (BR-07): ✅ build release,
-  9 Des 2026 (B7, B8); penjadwalan ulang menunggu B9 (10 Des 2026 pukul 09.00).
+  9 Des 2026 (B7, B8); penjadwalan ulang: ✅ 10 Des 2026 (B9).
 - US-07 AC3, pembatalan langganan ACTIVE → R2.3 (US-06).
 
 ## 4. US-01 — Daftar dan masuk (tugas B.2.9, tahap 2)

@@ -4,11 +4,11 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: 7 — Penyelesaian MVP (7.4 menunggu B9) dan Tahap 2 — B.3 (B.2 selesai 9 Des 2026)
-- Tugas berikutnya: tutup 7.4 setelah notifikasi Tes BR07 10 Des 2026 09.00 (B9), lalu
-  B.2.H (uji US-01 di iPhone lewat hotspot); B.3.1 (migrasi Drift v2, B.3.0 selesai)
-- Blocker: sampai 7.4 ditutup, tidak ada build yang dipasang atau dijalankan di iPhone asli;
-  B.2.H dan B.3 menunggu itu; sampai saat itu uji hanya di iOS Simulator dan emulator Android
+- Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
+- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.1 (migrasi Drift v2,
+  B.3.0 selesai). Uji iPhone berikutnya B.2.H, lalu B.3.H
+- Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
+  (10 Des 2026)
 
 ## Log
 
@@ -18,6 +18,21 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas 7.4: uji di perangkat asli (ditutup)
+- Yang dibuat/diubah (dokumen saja, tanpa kode): `manual_test_reminders.md` putaran 8 (B9 ✅),
+  `acceptance_test_mvp.md` (US-04 AC5 ◐ → ✅, ringkasan Putaran B), `roadmap.md` (7.4 dan
+  (a)–(d) dicentang; (e) opsional tidak dikerjakan), entri ini.
+- Hasil B9: notifikasi "Tagihan Tes BR07 3 hari lagi" — "Rp10.000 akan ditagih pada 13 Des
+  2026." tampil di layar kunci iPhone asli (build release) 10 Des 2026 sekitar pukul 09.00,
+  saat aplikasi tertutup. Karena Tes BR07 ditambahkan saat izin mati (B7a), ini membuktikan
+  aplikasi menjadwalkan ulang setelah izin dinyalakan (BR-07, BR-11). Matriks AC: ✅ 23 · ◐ 0.
+- Langganan Tes BR07 sudah dihapus dari iPhone.
+- Keputusan penting dan alasannya: larangan memasang atau menjalankan build di iPhone asli
+  dicabut, karena alasannya (menjaga jadwal B9 tetap utuh) sudah selesai.
+- Catatan untuk sesi berikutnya: uji iPhone berikutnya B.2.H (`manual_test_auth.md` bagian 4,
+  `./scripts/run_device.sh --release`), lalu B.3.H. Perubahan signing 7.4(a) tetap tidak
+  di-commit.
 
 ### 2026-12-09 — Tugas B.3.0: dokumen keputusan B.3 (sinkronisasi)
 - Yang dibuat/diubah (dokumen saja, tanpa kode): `architecture.md` (7.4 ditulis ulang menjadi
