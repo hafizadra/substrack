@@ -359,6 +359,24 @@ void main() {
       expect(find.text('Layar Masuk (sementara)'), findsNothing);
     });
 
+    // B.3.7: baris "Sinkronkan (debug)" dihapus; sinkronisasi manual hanya
+    // lewat "Sinkronkan sekarang" di bagian Akun.
+    testWidgets('mode debug: "Sinkronkan sekarang" tepat sekali, tanpa baris '
+        '"Sinkronkan (debug)"', (tester) async {
+      await pumpAccount(tester, showDebugTools: true);
+
+      await tester.scrollUntilVisible(find.text('Sinkronkan sekarang'), 100);
+      expect(find.text('Sinkronkan sekarang'), findsOneWidget);
+
+      // Gulir sampai ujung daftar supaya baris debug terakhir ikut dibangun.
+      await tester.scrollUntilVisible(find.text('Cek server'), 100);
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Cek server'), findsOneWidget);
+      expect(find.text('Sinkronkan (debug)'), findsNothing);
+      expect(find.textContaining('(debug)'), findsNothing);
+    });
+
     testWidgets('belum masuk → bagian Akun tidak tampil', (tester) async {
       await pumpAccount(tester, stored: null);
 

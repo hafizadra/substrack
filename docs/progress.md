@@ -4,12 +4,13 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
-- Tugas berikutnya: B.3.7 (uji menyeluruh sinkronisasi, `manual_test_sync.md`); B.2.H
-  (uji US-01 di iPhone lewat hotspot). Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1 ke atas (skema v2) belum boleh
-  dipasang ke iPhone asli sebelum B.3.H
-- Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
-  (10 Des 2026)
+- Fase: Tahap 2 — B.3 selesai kecuali B.3.H (B.3.7 10 Des 2026; 7.4 ditutup 10 Des 2026; B.2
+  selesai 9 Des 2026)
+- Tugas berikutnya: commit B.3.7 (MTS-01 … MTS-13 lulus 10 Des 2026, kolom Hasil diisi
+  pemilik); lalu B.2.H + B.3.H dalam satu sesi di iPhone asli (persiapan data
+  demo di `manual_test_sync.md` 4.1 lebih dulu); lalu P.1 (US-17)
+- Blocker: tidak ada. Build B.3 belum dipasang ke iPhone asli; dipasang pertama kali di sesi
+  B.2.H + B.3.H
 
 ## Log
 
@@ -19,6 +20,146 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas B.3.7: uji menyeluruh sinkronisasi dan penutupan B.3 (kecuali B.3.H)
+- Yang dibuat/diubah:
+  - **Dihapus (disetujui):** baris "Sinkronkan (debug)": `sync_debug_tile.dart`,
+    `sync_debug_view_model.dart` (+ `.g`), dan pemanggilnya di `settings_screen.dart`.
+    `SubscriptionSyncService.sync()` tetap `@visibleForTesting`; kode aplikasi hanya memakai
+    `syncAndPull()` lewat `SyncTrigger`.
+  - **Test dihapus (13):** `sync_debug_test.dart` (9: 4 teks `syncDebugMessage`, ViewModel
+    `isSyncing`, SnackBar Android dan iOS, server mati, hanya tampil di alat debug) dan
+    `sync_debug_pull_test.dart` (4: 3 teks pull, ViewModel memakai `syncAndPull`). Cakupannya
+    ditanggung `sync_status_view_model_test` (`isSyncing`, `syncNowMessage`, offline),
+    `sync_status_tile_test` (SnackBar dan indikator adaptif Android/iOS, server mati), dan
+    test service (`SyncReport`). Dua yang belum tertanggung diganti test baru T2 dan T3.
+  - **Test baru (7, ditambah 2 dari temuan MTS-06 di bawah):** `subscription_sync_end_to_end_test.dart` (5, baru: dua perangkat + satu
+    server palsu, SY-1 + SY-4, SY-6, SY-7, SY-3, SY-8 yang sebelumnya hanya diuji dengan
+    "perangkat lain" tiruan di server); `sync_status_view_model_test` › "tombol menarik
+    langganan dari server (SY-4)" (T2, pengganti test `syncAndPull` debug);
+    `settings_screen_test` › "mode debug: "Sinkronkan sekarang" tepat sekali, tanpa baris
+    "Sinkronkan (debug)"" (T3). Tidak ada test lama yang diubah.
+  - **Jumlah test:** 1547 lama − 13 dihapus + 7 baru = **1541**, semua lulus; `flutter
+    analyze` bersih; build_runner tanpa perubahan lain. Peringatan drift "AppDatabase created
+    multiple times" di test dua perangkat sudah ada sejak B.3.4 (dua database in-memory
+    terpisah, disengaja).
+  - Dokumen: `docs/manual_test_sync.md` (baru: MTS-01 … MTS-13, catatan server sumber
+    kebenaran, daftar periksa B.3.H), `acceptance_test_mvp.md` bagian 5 (matriks SY-1 …
+    SY-16), `architecture.md` (status 7.4, 7.4.6 dan 7.4.7 batasan, daftar file bagian 2),
+    `roadmap.md` (B.3.7, B.3 kecuali B.3.H, B.2.H digabung dengan B.3.H), README (Account flow
+    butir 6, bagian Sync; Reflection tidak diubah). `pubspec.yaml`, skema Drift, `android/`,
+    `ios/` tidak berubah.
+- Keputusan penting dan alasannya (disetujui 10 Des 2026):
+  - **`remoteId` dipakai ulang setelah database server dibuat ulang = batasan yang diketahui
+    (pilihan a)**, termasuk variasi `last_user_id` dan token lama yang cocok dengan akun baru
+    ber-`id` sama. Pemeriksaan `clientRef` tidak ditambahkan karena kasus terburuk (PUT dengan
+    version sama, DELETE) sudah merusak data server sebelum jawabannya bisa diperiksa. Aturan
+    operasional: hapus hanya dengan `DELETE` (architecture.md 7.4.7).
+  - **HP dari B.3.5 yang keluar tanpa `last_user_id`** = batasan yang diketahui: hanya mungkin
+    di emulator/Simulator uji. iPhone asli berisi build tahap 1 (dokumen 7.4 di-commit
+    sebelum B.2 dimulai; build B.3.x belum pernah dipasang), dan MTS mulai dari data bersih.
+  - **B.2.H dan B.3.H digabung**, B.3.H langsung setelah MTA bagian 4. Sebelum build baru
+    dipasang, pemilik menghapus data uji 7.4 dan mengisi 4–6 langganan demo (termasuk satu
+    trial dan satu tahunan); akun yang pertama masuk di iPhone = akun presentasi, karena
+    akun itu menerima semua data tahap 1.
+  - **MTS-01 memakai build tahap 1 sungguhan** (`ac04bfc`, commit terakhir sebelum kode B.2.1,
+    sama dengan kode di iPhone) di emulator lewat worktree sementara di luar repo.
+- Ditunda setelah B.3 (tidak dikerjakan di B.3):
+  - tarik layar (pull-to-refresh) di daftar langganan (dipangkas no. 1, roadmap B.3);
+  - sinkronisasi saat aplikasi tertutup (butuh package baru);
+  - pengaturan, kategori, dan katalog di server;
+  - pembatasan sinkronisasi untuk paket Gratis (hanya model bisnis);
+  - perlindungan dari database server yang dibuat ulang (butuh GET sebelum PUT/DELETE atau
+    perubahan `substrack-api`);
+  - HP dari B.3.5 tanpa `last_user_id` (tidak ditangani);
+  - ubah email/password/nama tampilan (US-17, P.1);
+  - perubahan `substrack-api` apa pun (tidak dibutuhkan B.3).
+- Uji manual (10 Des 2026, berjalan; A = emulator Android, B = iOS Simulator iPhone 16,
+  `substrack-api` lokal, akun `b37@substrack.test` id 22; perintah terminal oleh agent, layar
+  oleh pemilik; pembaca sqlite/prefs/pengingat, pengamat MySQL, dan curl di luar repo). A
+  dibersihkan (`pm clear` + uninstall), B di-uninstall. Jam emulator tertinggal ±2 jam 47
+  menit dari Mac. Jendela Simulator di Xcode 27 = `DeviceHub.app`:
+  1. MTS-01 ✅: build tahap 1 `ac04bfc` (worktree di scratchpad) di A, 4 langganan (Netflix,
+     Spotify pengingat 1 hari, Canva trial 95.000, iCloud tahunan pengingat Mati); build
+     HEAD dipasang tanpa uninstall → log migrasi "4 langganan ditandai pendingCreate",
+     `user_version` 2, 19 kolom lama identik (`diff`), clientRef unik; Daftar b37 → "4
+     langganan di HP ini disimpan ke akunmu." sekali; MySQL id 31–34, POST 0,34–0,43 detik
+     setelah akun dibuat; pengingat A sama dengan sebelum migrasi; buka ulang tanpa
+     pemberitahuan dan tanpa POST.
+  2. MTS-02 ✅: B masuk → 4 langganan ditarik, tanpa POST, clientRef/remoteId sama dengan A,
+     pengingat isinya sama (ID beda karena ID lokal B, R5). Izin notifikasi iOS lewat banner.
+  3. MTS-03 ✅: tambah Disney+, Netflix 65.000, hapus Spotify di A → masing-masing sampai di
+     server ±2–3 detik setelah disimpan (debounce); B menarik lewat resume; pengingat kedua HP
+     mengikuti (ID Netflix tetap).
+  4. MTS-04 ✅: server mati → A tambah YouTube Premium, Disney+ 45.000, hapus Canva tanpa
+     pesan; Akun "3 perubahan belum terkirim"; tombol → "Server tidak dapat dihubungi…";
+     `remote_version` YouTube kosong (bukan -1). Server menyala → tombol → ketiganya terkirim
+     dalam satu putaran (id 36, tanpa duplikat); B sama.
+  5. MTS-05 ✅: tanggal Netflix dimundurkan di server (curl, version 2) → B memajukan dan
+     mengirim (version 3), A menarik; tanpa pemberitahuan konflik. Jalur "dua HP memajukan
+     bersamaan → 409 isi sama" tidak bisa diatur waktunya dari layar (test otomatis).
+  6. MTS-06 ❌ → diperbaiki: konflik benar (server menang, B 60.000 version 4, pengingat
+     Rp60.000), tetapi SnackBar "Netflix diperbarui dari perangkat lain." tidak terlihat
+     karena tombol "Sinkronkan sekarang" memanggil `hideCurrentSnackBar()`. Lihat temuan di
+     bawah. Build berisi perbaikan dipasang tanpa menghapus data (`adb install -r`,
+     `simctl install`; folder data iOS berpindah, isinya ikut).
+  6b. MTS-06 ulang ✅: A 61.000, B 71.000 saat server mati; A lalu B lewat tombol → di B
+     "Netflix diperbarui dari perangkat lain." ±4 detik, lalu "Sinkronisasi selesai.";
+     server 61.000 version 5 (satu PUT); pengingat B Rp61.000.
+  7. MTS-07 ✅ (peran tertukar dari dokumen: B menghapus, A mengubah 65.000): B lalu A lewat
+     tombol → di A "YouTube Premium sudah dihapus di perangkat lain." lalu "Sinkronisasi
+     selesai."; baris dan pengingat (ID 60) hilang; server id 36 terhapus.
+  8. MTS-08 ✅: "Tes Gagal" (tahunan tanpa bulan) disisipkan ke sqlite A → `failed` dengan
+     pesan server, Akun "1 langganan gagal disinkronkan" merah, tombol tidak mengubah
+     apa pun; diubah lewat form (April) → terkirim lewat debounce (id 37, clientRef sama),
+     B menarik; lalu dihapus.
+  9. MTS-09 ✅: Keluar di A saat online → tanpa dialog kedua; A 0 langganan, 0 pengingat,
+     status sinkron hilang, token hilang, `last_user_id` 22; masuk lagi → 3 baris ditarik
+     tanpa POST, pengingat kembali.
+  10. MTS-10 ✅ (harga 62.000, bukan 61.000 seperti dokumen): server mati, Keluar di B → dialog
+     iOS "Perubahan belum terkirim" / "1 perubahan belum terkirim dan akan hilang bila keluar
+     sekarang.", Batal tebal, "Keluar dan hapus" merah; Batal → data utuh; "Keluar dan
+     hapus" → B kosong, server tetap 61.000; masuk lagi → 61.000.
+  11. MTS-11 ✅: Disney+ 46.000 saat server mati, secret JWT sementara, tutup-buka A → layar
+     Masuk "Sesi tidak valid…"; data, `pendingUpdate`, pengingat, `last_user_id` tetap, token
+     hilang; server normal, masuk b37 → tanpa dialog, 46.000 terkirim tanpa tombol.
+  12. MTS-12 ✅ (diulang dari awal setelah salah input pemilik: percobaan pertama masuk lagi
+     sebagai b37, sehingga 47.000 terkirim ke b37 sesuai SY-13; ulang dengan 48.000): 401,
+     Daftar `b37lain` → dialog "Masuk dengan akun lain?" → Batal → "Masuk dibatalkan. Data
+     akun sebelumnya tetap di HP ini.", data utuh, `last_user_id` 22, b37lain 0 langganan;
+     Masuk b37lain → Hapus dan masuk → A kosong, `last_user_id` 23, tidak ada baris 48.000
+     di server; Keluar, masuk b37 → tanpa dialog, data b37 ditarik.
+  13. MTS-13 ✅: B menambah "Belum Terkirim" saat server mati; agent `DELETE FROM
+     subscriptions WHERE user_id = 22` (3 baris, AUTO_INCREMENT tetap 38) → B lalu A sinkron:
+     kedua HP dan server hanya berisi "Belum Terkirim" (id 38), pengingat lain hilang.
+  - Penutup: akun b37 dan b37lain dihapus lewat MySQL (`DELETE`, langganan ikut); sisa akun
+    `b3%` 0, langganan yatim 0; server dan pengamat dihentikan, port 8080 kosong; worktree
+    tahap 1 dan token curl dihapus. Kolom Hasil `manual_test_sync.md` diisi pemilik.
+- **Temuan MTS-06 dan perbaikannya (disetujui 10 Des 2026):**
+  - Penyebab (dipastikan dari kode dan test): `SyncStatusTile` memakai `ScaffoldMessenger`
+    akar yang sama dengan SnackBar global `app.dart`. Pemberitahuan SY-6 tampil selama
+    putaran, lalu tile menutupnya dengan `hideCurrentSnackBar()` saat menampilkan "Sinkronisasi
+    selesai.". Ada sejak B.3.5; pemicu otomatis tidak terdampak. Tidak tertangkap karena
+    `app_sync_notices_test` memicu putaran lewat `trigger.syncNow()` langsung dan
+    `sync_status_tile_test` memasang tile tanpa SnackBar global.
+  - Perbaikan: `lib/ui/settings/widgets/sync_status_tile.dart`, `hideCurrentSnackBar()`
+    dihapus (aturan yang sama dengan `app.dart`); pesan tombol antre di belakang
+    pemberitahuan.
+  - Test baru: `app_sync_notices_test` › "tombol "Sinkronkan sekarang": pemberitahuan dari
+    putaran itu tetap tampil, lalu "Sinkronisasi selesai." (SY-6)" (Android dan iOS), aplikasi
+    utuh, putaran palsu yang memancarkan pemberitahuan lalu ditahan. Dijalankan dulu dengan
+    kode lama: gagal tepat di pemeriksaan "tidak disingkirkan pesan tombol" (kedua varian);
+    lulus setelah perbaikan. `pumpApp` di file itu diberi variabel `round` (bawaan sama
+    dengan sebelumnya; 3 test lama tidak berubah).
+  - Jumlah test: 1541 → **1543**, semua lulus; `flutter analyze` bersih.
+  - Centang B.3.7 dan B.3 di roadmap dicabut sampai MTS ulang lulus; dicentang lagi setelah
+    MTS-06 ulang sampai MTS-13 lulus (10 Des 2026).
+- Commit setelah MTS lulus.
+- Catatan untuk sesi berikutnya:
+  - Untuk B.3.H: langkah manual dengan "Sinkronkan sekarang" kini menampilkan
+    pemberitahuan sinkron lebih dulu, lalu "Sinkronisasi selesai." (perbaikan MTS-06).
+  - Sesi B.2.H + B.3.H: ikuti `manual_test_sync.md` bagian 4; jangan menghapus aplikasi di
+    iPhone sebelum build baru dipasang (data tahap 1 ikut hilang).
 
 ### 2026-12-10 — Tugas B.3.6: Keluar menghapus data (S7), 401 tetap menyimpan, penjaga ganti akun
 - Yang dibuat/diubah:

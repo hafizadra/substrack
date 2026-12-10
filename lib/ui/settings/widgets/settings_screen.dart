@@ -7,7 +7,6 @@ import 'account_section.dart';
 import 'default_reminder_section.dart';
 import 'pending_notifications_dialog.dart';
 import 'server_check_tile.dart';
-import 'sync_debug_tile.dart';
 
 /// Tab Pengaturan: pengingat bawaan (tugas 6.4b) dan bagian Akun (B.2.7),
 /// ditambah alat uji pengembang di mode debug (notifikasi dan cek server
@@ -35,7 +34,6 @@ class SettingsScreen extends StatelessWidget {
             _TestNotificationTile(),
             _PendingNotificationsTile(),
             ServerCheckTile(),
-            SyncDebugTile(),
           ],
         ],
       ),

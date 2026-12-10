@@ -1,6 +1,6 @@
 # Uji acceptance criteria MVP (tugas 7.3)
 
-US-01 (tahap 2, tugas B.2.9) ada di bagian 4.
+US-01 (tahap 2, tugas B.2.9) ada di bagian 4; sinkronisasi SY-1 … SY-16 (tugas B.3.7) di bagian 5.
 
 Uji ulang semua acceptance criteria (AC) tahap 1: US-02, US-04, US-05, US-07, US-12. Teks AC
 dikutip apa adanya dari `docs/requirements.md` bagian 3. Untuk setiap AC, dokumen ini mencatat
@@ -195,3 +195,52 @@ Kolom **Status**: sebelum MTA → setelah MTA. **Status US-01 setelah MTA (9 Des
 | MTA-01 – MTA-13 | Android (emulator) | 9 Des 2026 | ✅ 13/13 |
 | MTA-01 – MTA-14 | iOS Simulator (iPhone 16, iOS 18.6) | 9 Des 2026 | ✅ 14/14 |
 | MTA bagian 4 | iPhone asli (hotspot) | | Menunggu 7.4 ditutup |
+
+## 5. SY — Sinkronisasi langganan (tugas B.3.7, tahap 2)
+
+Kriteria SY-1 … SY-16 dikutip ringkas dari `docs/requirements.md` bagian 3. Bukti manual:
+`docs/manual_test_sync.md` (disingkat MTS), dua perangkat di akun yang sama (A = emulator
+Android, B = iOS Simulator). SY-15 di HP asli: MTS bagian 4 (B.3.H).
+
+- **Bukti alur utuh:** `subscription_sync_two_devices_test` (B.3.4) dan
+  `subscription_sync_end_to_end_test` (B.3.7) memakai dua "perangkat" (dua container dengan
+  database dan pengingat masing-masing) dan satu server palsu; `app_router_test` › "pengguna
+  lama dengan data di HP: …" menjalankan aplikasi utuh dari data lama sampai Keluar dan masuk
+  lagi.
+- **Server palsu:** `test/fakes/fake_subscription_server.dart` menerapkan aturan validasi
+  `substrack-api` (`subscription_server_rules.dart`, salinan dari commit `8a3779d`).
+- Kolom **Jenis bukti**: *otomatis + manual*; *hanya otomatis* (waktunya tidak bisa diatur dari
+  layar); *manual wajib* untuk bagian yang tidak bisa dibuktikan test (HP asli, gaya dialog
+  sungguhan, jaringan dan jam sungguhan).
+- Kolom **Status**: sebelum MTS → setelah MTS (diisi setelah putaran MTS).
+
+| SY | Kriteria (ringkas) | Bukti otomatis | MTS | Jenis bukti | Status |
+|---|---|---|---|---|---|
+| **SY-1** | Server mati/offline: tambah, ubah, hapus tersimpan tanpa error, terkirim saat sinkron berikutnya berhasil | `subscription_sync_end_to_end_test` › "SY-1 + SY-4: perubahan saat offline di A …"; `subscription_sync_service_test` › "201: remoteId, version 0, synced; …(SY-1)", "offline (koneksi ditolak): penanda dilepas, … (SY-1)"; `local_subscription_repository_sync_test` › group `add`, `update`, `delete` | MTS-04 | otomatis + manual | ◐ → ✅ |
+| **SY-2** | Data sebelum masuk (termasuk tahap 1) diunggah dan digabung; "N langganan di HP ini disimpan ke akunmu." sekali | `sync_trigger_test` › group "unggah pertama (SY-2)"; `subscription_sync_uploaded_test` (seluruh file); `app_sync_notices_test` › "unggah pertama (SY-2): satu kali"; `guarded_sign_in_test` › "7.4.5: belum ada last_user_id (data tahap 1) → …"; `app_router_test` › "pengguna lama dengan data di HP: …" | MTS-01, MTS-02 | otomatis + manual | ◐ → ✅ |
+| **SY-3** | Pengiriman langganan baru terputus setelah server menyimpan → tidak ganda | `subscription_sync_service_test` › "jawaban hilang lalu dikirim ulang: server tidak membuat duplikat (SY-3)"; `subscription_sync_end_to_end_test` › "SY-3: jawaban POST di A hilang …" | — | **hanya otomatis** (uji live B.3.2: POST ulang `clientRef` sama → 200, `id` sama) | ◐ → ✅ |
+| **SY-4** | Perubahan di A tampil di B (dibuka, resume, "Sinkronkan sekarang"); pengingat B dijadwalkan ulang | `subscription_sync_two_devices_test` › "tambah, ubah, lalu hapus di satu perangkat tampil di perangkat lain (SY-4)"; `subscription_sync_end_to_end_test` › "SY-1 + SY-4: …"; `subscription_sync_pull_test` › group "perubahan dari perangkat lain (SY-4)"; `sync_status_view_model_test` › "tombol menarik langganan dari server (SY-4)"; `auto_sync_provider_test` › "saat dibuka dan sudah masuk: …"; `sync_trigger_test` › group "resume paling sering sekali per menit" | MTS-02, MTS-03 | otomatis + **manual wajib** untuk resume dan debounce dengan jam dan jaringan sungguhan | ◐ → ✅ |
+| **SY-5** | Dua HP memajukan tanggal/konversi trial yang sama → isi sama, tanpa pemberitahuan konflik | `subscription_sync_two_devices_test` › "rutinitas harian di kedua HP: isi sama dan tanpa pemberitahuan konflik (SY-5)"; `subscription_sync_service_test` › "409 isi sama: ambil version server, synced, tanpa pemberitahuan (SY-5)"; `subscription_sync_pull_test` › group "data server yang basi: rutinitas harian (K2)" | MTS-05 | otomatis + manual | ◐ → ✅ |
+| **SY-6** | Diubah berbeda di dua HP → isi server dipakai, "<nama> diperbarui dari perangkat lain." | `subscription_sync_end_to_end_test` › "SY-6: diubah berbeda di dua HP …"; `subscription_sync_service_test` › "409 isi beda: isi server menang, pemberitahuan, satu PUT saja (SY-6)"; `app_sync_notices_test` › ""… diperbarui/dihapus dari perangkat lain" tampil di tab Langganan, bergantian", "tombol "Sinkronkan sekarang": pemberitahuan dari putaran itu tetap tampil, lalu "Sinkronisasi selesai." (SY-6)" (temuan MTS-06) | MTS-06 | otomatis + manual | ◐ → ✅ |
+| **SY-7** | Dihapus di perangkat lain → terhapus beserta pengingat, juga bila sedang diubah; "<nama> sudah dihapus di perangkat lain." | `subscription_sync_end_to_end_test` › "SY-7: dihapus di A saat diubah di B …"; `subscription_sync_service_test` › "404: dihapus di perangkat lain → baris dan pengingat dihapus, walaupun sedang diubah (SY-7)"; `subscription_sync_pull_test` › "hapus: baris dan pengingatnya hilang, langganan lain tetap" | MTS-07 | otomatis + manual | ◐ → ✅ |
+| **SY-8** | Satu langganan ditolak → yang lain terkirim, Akun menampilkan jumlah gagal, tidak dikirim lagi sampai diubah | `subscription_sync_service_test` › group "400 VALIDATION (SY-8)"; `subscription_sync_end_to_end_test` › "SY-8: satu langganan ditolak server di A …"; `sync_status_view_model_test` › "langganan yang ditolak server dihitung gagal (SY-8)"; `sync_status_tile_test` › "langganan yang ditolak server: jumlah gagal berwarna error …" | MTS-08 | otomatis + manual | ◐ → ✅ |
+| **SY-9** | Menyimpan saat sinkronisasi berjalan → tidak tertimpa, terkirim di putaran berikutnya | `subscription_sync_pull_concurrency_test` (seluruh file, termasuk "ubah saat GET berjalan: … (SY-9)"); `subscription_sync_concurrency_test` › "diubah selama POST: … (SY-9)", "diubah selama PUT: …" | — | **hanya otomatis** (waktu tidak bisa diatur dari layar) | ◐ → ✅ |
+| **SY-10** | Sinkronisasi otomatis gagal → tanpa pesan; "Sinkronkan sekarang" → "Server tidak dapat dihubungi…"; Akun menampilkan jumlah belum terkirim dan waktu terakhir | `sync_status_view_model_test` › group `syncNowMessage`, "tombol saat offline: pesan B.2, jumlah dan waktu tetap (SY-10)"; `sync_status_tile_test` › "server mati: jumlah belum terkirim tampil; …"; `auto_sync_provider_test` (pemicu otomatis tanpa pesan) | MTS-04 | otomatis + manual | ◐ → ✅ |
+| **SY-11** | Semua terkirim → Keluar menghapus langganan dan pengingat; masuk lagi data kembali | `sign_out_view_model_test` › group "SY-11: semua perubahan terkirim"; `local_account_data_test` › group "erase (SY-11)"; `app_router_test` › "pengguna lama dengan data di HP: …" | MTS-09 | otomatis + manual | ◐ → ✅ |
+| **SY-12** | Ada yang belum terkirim + server mati → peringatan dengan jumlah, Batal disorot; Batal utuh, "Keluar dan hapus" seperti SY-11 | `sign_out_view_model_test` › group "SY-12: masih ada perubahan belum terkirim"; `sign_out_dialogs_test` (Android dan iOS); `adaptive_dialog_action_default_test` | MTS-10 | otomatis + **manual wajib** untuk gaya dialog iOS sungguhan | ◐ → ✅ |
+| **SY-13** | 401 → data, antrean, pengingat tetap; masuk lagi akun sama → terkirim | `session_expiry_account_switch_test` › "SY-13: 401 menyimpan data, antrean, dan pengingat; …"; `guarded_sign_in_test` › "SY-13: akun yang sama → tanpa dialog, …"; `subscription_sync_service_test` › "401: putaran berhenti, antrean utuh, token dilaporkan (SY-13)"; `session_expiry_test` › "data langganan di HP tidak dihapus (K3)" | MTS-11 | otomatis + **manual wajib** untuk token di Keystore/Keychain sungguhan | ◐ → ✅ |
+| **SY-14** | Setelah 401 akun lain masuk → data lama dihapus sebelum sinkron pertama (dengan peringatan bila ada yang belum terkirim), tidak pernah terunggah | `guarded_sign_in_test` › "SY-14: akun lain, semua sudah terkirim → …", "SY-14: akun lain dengan perubahan belum terkirim → …", "selama dialog terbuka, pemicu apa pun tidak mengirim apa pun …"; `session_expiry_account_switch_test` › "SY-14: setelah 401 akun lain masuk → …"; `local_account_data_test` › group "checkSignIn (SY-14)"; `account_switch_dialog_test` | MTS-12 | otomatis + manual | ◐ → ✅ |
+| **SY-15** | Data versi sebelum B.3 → setelah versi B.3 dibuka, langganan dan pengingat utuh | `migration_test` › group "v1 → v2 dengan data (SY-15)", "database v1 kosong juga bermigrasi", "gagal di tengah …"; `local_subscription_repository_sync_test` › "rescheduleAll tidak menjadwalkan tombstone (BR-11)" | MTS-01; MTS bagian 4 (B.3.H) | otomatis + **manual wajib** (build tahap 1 sungguhan; HP asli di B.3.H) | ◐ → ✅ (Simulator/emulator); HP asli menunggu B.3.H |
+| **SY-16** | Database server dikosongkan → baris tersinkron terhapus beserta pengingat, yang belum terkirim bertahan dan diunggah ulang (disengaja) | `subscription_sync_two_devices_test` › "server dikosongkan: baris tersinkron hilang di kedua HP, …(SY-16)"; `subscription_sync_pull_test` › group "daftar server kosong (SY-16)", group "jawaban rusak atau sebagian tidak menghapus apa pun (SY-16)" | MTS-13 | otomatis + manual | ◐ → ✅ |
+
+**Status SY setelah MTS (10 Des 2026):** ✅ 16 dari 16 di emulator Android dan iOS Simulator (MTS-01 … MTS-13, `manual_test_sync.md` bagian 3). SY-3 dan SY-9 ✅ berdasarkan test otomatis. SY-6 dan SY-7 lewat tombol "Sinkronkan sekarang" lulus setelah perbaikan temuan MTS-06. SY-15 di iPhone asli menunggu B.3.H.
+
+**Batasan yang diketahui (bukan cacat SY, architecture.md 7.4.6 dan 7.4.7):**
+
+1. Database server yang **dibuat ulang** (`DROP`, `TRUNCATE`, database baru) setelah ada data
+   tidak didukung: `id` langganan dan akun mulai lagi dari 1, sehingga PUT/DELETE dari antrean
+   lama bisa mengenai langganan lain dan `last_user_id`/token lama bisa cocok dengan akun baru.
+   Aturan operasional: hapus data hanya dengan `DELETE`.
+2. Perangkat yang Keluar saat masih memakai build B.3.5 (data tetap, tanpa `last_user_id`)
+   memperlakukan datanya sebagai data tahap 1 dan mengunggahnya ke akun yang pertama masuk.
+   Hanya mungkin di emulator/Simulator uji; iPhone asli tidak pernah memakai build B.3.x.

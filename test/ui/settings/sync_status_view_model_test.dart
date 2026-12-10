@@ -12,6 +12,7 @@ import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/settings/view_models/sync_status_view_model.dart';
 
 import '../../fakes/fake_subscription_server.dart';
+import '../../fakes/sync_dtos.dart';
 import '../../helpers/test_providers.dart';
 
 // Tugas B.3.5: status sinkron dan tombol "Sinkronkan sekarang" di bagian Akun
@@ -206,6 +207,30 @@ void main() {
       final current = await status();
       expect(current.failedText, '1 langganan gagal disinkronkan');
       expect(current.pendingText, isNull);
+    });
+
+    // B.3.7: pengganti test baris debug yang dihapus. Tombol memakai
+    // SyncTrigger → syncAndPull sungguhan, jadi juga menarik (SY-4).
+    test('tombol menarik langganan dari server (SY-4)', () async {
+      server.addOnServer(
+        dataJson(
+          serverDto(id: 0, clientRef: 'perangkat-lain', name: 'Spotify'),
+        ),
+        clientRef: 'perangkat-lain',
+      );
+
+      await container.read(syncNowViewModelProvider.notifier).sync();
+
+      expect(server.requests, ['GET /subscriptions']);
+      expect(
+        container.read(syncNowViewModelProvider).message,
+        'Sinkronisasi selesai.',
+      );
+      final local = await container
+          .read(subscriptionRepositoryProvider)
+          .watchAll()
+          .first;
+      expect(local.map((s) => s.name), ['Spotify']);
     });
   });
 }

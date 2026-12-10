@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/app.dart';
@@ -15,7 +16,8 @@ import '../helpers/test_providers.dart';
 
 // Tugas B.3.5: pemberitahuan sinkronisasi tampil sebagai SnackBar di layar
 // mana pun lewat scaffoldMessengerKey MaterialApp.router, tanpa layar baru
-// (SY-2, SY-6, SY-7).
+// (SY-2, SY-6, SY-7). Tugas B.3.7: pemberitahuan juga tetap tampil bila
+// putarannya dipicu tombol "Sinkronkan sekarang" (temuan MTS-06).
 
 void main() {
   setUpAll(() async {
@@ -25,6 +27,9 @@ void main() {
   late StreamController<SyncNotice> notices;
   late SyncTrigger trigger;
   late SyncReport nextReport;
+
+  /// Satu putaran palsu; bawaan: langsung selesai dengan [nextReport].
+  late Future<SyncReport> Function() round;
 
   Future<void> pumpApp(WidgetTester tester) async {
     final db = AppDatabase(
@@ -37,6 +42,7 @@ void main() {
     notices = StreamController<SyncNotice>.broadcast();
     addTearDown(notices.close);
     nextReport = const SyncReport();
+    round = () async => nextReport;
 
     await tester.pumpWidget(
       testProviderScope(
@@ -44,7 +50,7 @@ void main() {
         overrides: [
           syncTriggerProvider.overrideWith((ref) {
             trigger = SyncTrigger(
-              syncAndPull: () async => nextReport,
+              syncAndPull: () => round(),
               isSignedIn: () async => true,
               prefs: SyncPrefs(),
               notices: notices.stream,
@@ -138,4 +144,51 @@ void main() {
       findsNothing,
     );
   });
+
+  // Temuan MTS-06 (SY-6, SY-7): baris "Sinkronkan sekarang" dulu memanggil
+  // hideCurrentSnackBar saat menampilkan pesannya, sehingga pemberitahuan
+  // yang muncul selama putaran langsung hilang. Pesan tombol harus antre
+  // setelahnya, seperti aturan SnackBar global di app.dart.
+  testWidgets(
+    'tombol "Sinkronkan sekarang": pemberitahuan dari putaran itu tetap '
+    'tampil, lalu "Sinkronisasi selesai." (SY-6)',
+    (tester) async {
+      await pumpApp(tester);
+      final release = Completer<void>();
+      round = () async {
+        notices.add(const SyncUpdatedElsewhere('Netflix'));
+        await release.future;
+        return const SyncReport(updatedElsewhere: 1);
+      };
+      final notice = find.text('Netflix diperbarui dari perangkat lain.');
+      final done = find.text('Sinkronisasi selesai.');
+
+      await tester.tap(find.text('Pengaturan').last);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Sinkronkan sekarang'), 100);
+      await tester.tap(find.text('Sinkronkan sekarang'));
+      // Selama putaran indikator berputar terus, jadi bukan pumpAndSettle;
+      // 500 ms cukup untuk animasi masuk SnackBar.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(notice, findsOneWidget, reason: 'tampil selama putaran');
+
+      release.complete();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget, reason: 'tidak disingkirkan pesan tombol');
+      expect(done, findsNothing, reason: 'pesan tombol antre di belakang');
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+      expect(done, findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 }

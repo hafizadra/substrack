@@ -12,11 +12,15 @@ class SyncStatusTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Tidak memanggil hideCurrentSnackBar (aturan yang sama dengan SnackBar
+    // global di app.dart): pemberitahuan "… dari perangkat lain" dari putaran
+    // ini sedang tampil, jadi pesan tombol antre di belakangnya (temuan
+    // MTS-06, B.3.7). Pesan tombol tidak menumpuk karena tombol nonaktif
+    // selama putaran.
     ref.listen(syncNowViewModelProvider.select((s) => s.message), (_, message) {
       if (message == null) return;
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+          .showSnackBar(SnackBar(content: Text(message)));
     });
     final isSyncing = ref.watch(
       syncNowViewModelProvider.select((s) => s.isSyncing),

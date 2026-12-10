@@ -226,8 +226,8 @@ lib/data/
     ├── sync_content.dart             # hasSameContent (15 kolom data), javaTrim (R4 no. 7)
     └── subscription_sync_service.dart # push satu putaran, konflik, SyncReport, SyncNotice
 lib/ui/settings/
-├── view_models/sync_debug_view_model.dart # syncDebugMessage: "Terkirim N · gagal M · konflik K"
-└── widgets/sync_debug_tile.dart      # "Sinkronkan (debug)", hanya mode debug, sampai B.3.5
+├── view_models/sync_debug_view_model.dart # (dihapus di B.3.7) syncDebugMessage
+└── widgets/sync_debug_tile.dart      # (dihapus di B.3.7) "Sinkronkan (debug)", hanya mode debug
 test/fakes/
 └── fake_subscription_server.dart     # server palsu (HttpClientAdapter): offline, 401, 5xx,
                                       #   jawaban hilang, hold(method) untuk test R7
@@ -243,7 +243,7 @@ lib/data/
 └── services/
     └── subscription_sync_service.dart # + syncAndPull (push → pull → rescheduleAll);
                                       #   sync() = push saja, @visibleForTesting
-lib/ui/settings/view_models/sync_debug_view_model.dart # syncAndPull; "· ditarik N · dihapus M"
+lib/ui/settings/view_models/sync_debug_view_model.dart # (dihapus di B.3.7) syncAndPull
 test/fakes/
 ├── fake_subscription_server.dart     # + addOnServer, deleteOnServer, recreateDatabase,
 │                                     #   listResponse (jawaban daftar mentah/rusak)
@@ -300,6 +300,16 @@ lib/ui/settings/
 ├── view_models/sign_out_view_model.dart # SignOutViewModel, SignOutResult, signOutSyncTimeout
 └── widgets/sign_out_dialogs.dart     # konfirmasi, "Mengirim perubahan…", perubahan belum terkirim
 lib/ui/core/widgets/adaptive_dialog_action.dart # + isDefault (pilihan bawaan yang disorot)
+```
+
+### Tambahan Tahap 2 (B.3.7, uji menyeluruh dan penutupan B.3)
+
+```text
+lib/ui/settings/widgets/settings_screen.dart # baris "Sinkronkan (debug)" dihapus dari alat debug
+test/data/services/
+└── subscription_sync_end_to_end_test.dart # dua perangkat + satu server palsu: SY-1, SY-3,
+                                           #   SY-4, SY-6, SY-7, SY-8
+docs/manual_test_sync.md              # MTS-01 … MTS-13 + daftar periksa B.3.H
 ```
 
 `SubscriptionSyncStore` adalah pintu data khusus petugas sinkronisasi (baca antrean, tulis
@@ -765,7 +775,15 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   tahap 1; pengguna yang belum pernah masuk tertahan di layar login sampai server menyala
   (harga dari K2).
 
-### 7.4 B.3: sinkronisasi langganan (rancangan, B.3.0)
+### 7.4 B.3: sinkronisasi langganan (rancangan B.3.0; selesai B.3.7, 10 Des 2026)
+
+**Status:** B.3.0–B.3.7 selesai; tersisa B.3.H (uji iPhone asli, digabung dengan B.2.H).
+Bukti per kriteria: `docs/acceptance_test_mvp.md` bagian 5; uji manual
+`docs/manual_test_sync.md`. Sejak B.3.7 sinkronisasi manual hanya lewat "Sinkronkan
+sekarang" di bagian Akun; baris debug "Sinkronkan (debug)" dihapus, dan
+`SubscriptionSyncService.sync()` (push saja) tetap `@visibleForTesting`. Batasan yang
+diketahui: 7.4.6 (HP dari B.3.5 tanpa `last_user_id`) dan 7.4.7 (database server dibuat
+ulang).
 
 Keputusan S1–S10 (disetujui 9 Des 2026) ada di `docs/progress.md` entri B.3.0; rencana lengkap
 di luar repo: `~/Documents/project/_review/b3_rencana.md`. Kriteria penerimaan: SY-1 … SY-16
@@ -959,7 +977,8 @@ Pelaksanaan push (B.3.3, `SubscriptionSyncService`):
   Tombstone yang baru mendapat `remoteId` dari POST langsung di-DELETE.
 - Hasil putaran: `SyncReport` (terkirim, gagal, konflik isi beda, dihapus di perangkat lain,
   alasan berhenti) dan `Stream<SyncNotice>` untuk pemberitahuan "… dari perangkat lain"
-  (ditampilkan baris debug sekarang, SnackBar global di B.3.5). 409 isi sama dihitung
+  (SnackBar global sejak B.3.5; baris debug yang menampilkannya di B.3.3–B.3.6 dihapus di
+  B.3.7). 409 isi sama dihitung
   "terkirim"; 409 isi beda dihitung "konflik", bukan "terkirim".
 
 Pull (`GET /`, selalu daftar lengkap, tidak ada filter "berubah sejak"):
@@ -1138,6 +1157,12 @@ pemilik dari tahap 1 tidak terkena aturan ini (ia mengikuti 7.4.5).
   penjaga terbuka, atau token gagal dihapus setelah Batal.
 - `last_user_id` tidak dihapus saat Keluar: datanya sudah kosong, dan nilai itu tetap
   melindungi bila penghapusan gagal di tengah.
+- **Batasan yang diketahui (B.3.7):** HP yang **keluar** saat masih memakai build B.3.5
+  (Keluar waktu itu masih K3: data tetap, sesi dihapus) tidak punya `last_user_id` dan tidak
+  punya sesi untuk diadopsi. Setelah naik ke B.3.6 ke atas, datanya diperlakukan seperti data
+  tahap 1 dan diunggah ke akun yang pertama masuk (7.4.5). Hanya mungkin di emulator dan
+  Simulator uji: build B.3.x tidak pernah dipasang di iPhone asli (yang berisi build tahap 1),
+  dan uji manual selalu mulai dari data bersih. Tidak ditangani.
 - Test di `helpers/test_providers` tidak berubah; tes widget yang menunggu sinkronisasi atau
   penghapusan menyelipkan waktu nyata (`tester.runAsync`) di antara `pump`, karena
   `pumpAndSettle` berhenti begitu tidak ada frame.
@@ -1172,10 +1197,32 @@ Untuk uji dan demo: jangan mengosongkan database server kecuali memang menguji p
 dan **jangan membuat ulang database server (`DROP`/`TRUNCATE`, database `substrack` baru)
 setelah ada data**: `id` server mulai lagi dari 1, padahal HP masih menyimpan `remoteId`
 lama. Pull menangani baris `synced` (B.3.4, `clientRef` beda), tetapi baris yang belum
-terkirim dengan `remoteId` lama bisa mengirim PUT/DELETE ke langganan lain (risiko yang
-dicatat untuk B.3.7).
+terkirim dengan `remoteId` lama bisa mengirim PUT/DELETE ke langganan lain.
+
+**Batasan yang diketahui (keputusan B.3.7): database server yang dibuat ulang tidak
+didukung.** Dampak bila itu terjadi dan perangkat lain sudah mengunggah ulang:
+
+- PUT dari baris `pendingUpdate` dengan `remoteId` lama mengenai langganan lain milik akun
+  yang sama. Bila `version` kebetulan sama (mudah, karena baris baru mulai dari 0), server
+  menjawab 200 dan **langganan lain itu tertimpa diam-diam**. Bila beda, 409 → `fetchOne`
+  membaca langganan lain dan baris lokal ditimpa isinya (bisa bentrok dengan indeks unik
+  `clientRef`).
+- DELETE dari tombstone lama menghapus langganan lain di server.
+- POST yang mendapat `id` yang masih dipegang baris `synced` lain di HP melanggar indeks unik
+  `remote_id`; putaran berhenti dengan error.
+- `id` akun juga mulai lagi dari 1: `last_user_id` di HP bisa kebetulan sama dengan akun baru
+  (penjaga ganti akun tidak bertanya), dan token lama yang masih berlaku (secret JWT sama)
+  bisa diterima sebagai akun baru dengan `id` itu.
+
+Pemeriksaan `clientRef` pada jawaban PUT/`fetchOne` sengaja **tidak** ditambahkan: kasus
+terburuk (PUT dengan version sama, DELETE) sudah merusak data server sebelum jawabannya bisa
+diperiksa. Pencegahan penuh butuh GET sebelum setiap PUT/DELETE atau server yang memeriksa
+`clientRef` (perubahan `substrack-api`, di luar B.3). **Aturan operasional:** data uji dan
+akun dihapus hanya dengan `DELETE` (AUTO_INCREMENT InnoDB tidak kembali ke 1, juga setelah
+MySQL 8 dijalankan ulang); database, tabel, dan volume MySQL tidak dibuat ulang setelah ada
+data.
 Uji sesi berakhir tetap memakai secret JWT sementara (MTA-11), bukan menghapus akun. Catatan
-ini wajib masuk `docs/manual_test_sync.md` (B.3.7) dan dirujuk dari `manual_test_auth.md`
+ini ada di `docs/manual_test_sync.md` (B.3.7) dan dirujuk dari `manual_test_auth.md`
 (B.3.6).
 
 #### 7.4.8 Aturan server vs aplikasi (risiko R4, diperiksa di B.3.0)

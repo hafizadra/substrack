@@ -187,8 +187,12 @@ Penilaian lewat presentasi. Konsekuensinya:
     B.2.H (keputusan 9 Des 2026)
 - [ ] B.2.H Uji US-01 di iPhone asli lewat hotspot (oleh pemilik, segera setelah 7.4 ditutup):
   `docs/manual_test_auth.md` bagian 4. Build debug di iPhone iOS 27 tertutup saat pindah ke
-  latar belakang, jadi memakai `./scripts/run_device.sh --release`
-- [ ] B.3 Sinkronisasi langganan: HP lebih dulu dengan antrean kirim, unggah data lokal saat
+  latar belakang, jadi memakai `./scripts/run_device.sh --release`.
+  **Digabung dengan B.3.H dalam satu sesi** (keputusan B.3.7, 10 Des 2026): build sekarang
+  sudah memuat B.3, jadi memasangnya sekaligus memigrasikan dan mengunggah data iPhone.
+  Persiapan data demo (`docs/manual_test_sync.md` 4.1) dikerjakan lebih dulu; B.3.H langsung
+  setelah MTA bagian 4
+- [x] B.3 Sinkronisasi langganan *(selesai kecuali B.3.H, 10 Des 2026)*: HP lebih dulu dengan antrean kirim, unggah data lokal saat
   pertama masuk, keluar menghapus data dari HP. Dibangun untuk semua pengguna tanpa pembatasan
   premium. Keputusan S1–S10: `docs/progress.md` (entri B.3.0); rancangan:
   `docs/architecture.md` 7.4; kriteria SY-1 … SY-16: `docs/requirements.md` bagian 3.
@@ -245,12 +249,22 @@ Penilaian lewat presentasi. Konsekuensinya:
     `SubscriptionSyncService.pause`; penjaga ganti akun sebelum `signedIn` (Batal →
     "Masuk dibatalkan. Data akun sebelumnya tetap di HP ini."); sesi yang dipulihkan untuk
     akun selain `last_user_id` ditolak, `last_user_id` kosong → diadopsi
-  - [ ] B.3.7 (S) Uji menyeluruh: `docs/manual_test_sync.md` (dua perangkat = iOS Simulator +
+  - [x] B.3.7 (S) Uji menyeluruh: `docs/manual_test_sync.md` (dua perangkat = iOS Simulator +
     emulator Android di akun yang sama, offline, konflik, migrasi dari data tahap 1, catatan
     "server sumber kebenaran"); matriks SY di `acceptance_test_mvp.md`. Test alur sinkron
-    utuh: dua "perangkat" = dua database dan satu server palsu, termasuk server kosong
-  - [ ] B.3.H Uji di iPhone asli lewat hotspot (oleh pemilik, setelah 7.4 ditutup), termasuk
-    migrasi data uji 7.4 yang sudah ada di iPhone (SY-15)
+    utuh: dua "perangkat" = dua database dan satu server palsu, termasuk server kosong.
+    **Keputusan (disetujui 10 Des 2026):** baris "Sinkronkan (debug)" dihapus beserta
+    ViewModel dan test-nya (diganti test "Sinkronkan sekarang"); `remoteId` yang dipakai ulang
+    setelah database server dibuat ulang dan HP dari B.3.5 tanpa `last_user_id` dicatat
+    sebagai batasan yang diketahui (architecture.md 7.4.6, 7.4.7); MTS-01 memakai build tahap
+    1 sungguhan di emulator.
+    **Temuan MTS-06 (10 Des 2026, diperbaiki):** "Sinkronkan sekarang" menyingkirkan
+    pemberitahuan "… dari perangkat lain" dengan `hideCurrentSnackBar`; centang B.3.7 dan B.3
+    dicabut sampai MTS ulang lulus; MTS-06 ulang sampai MTS-13 lulus, dicentang lagi
+  - [ ] B.3.H Uji di iPhone asli lewat hotspot (oleh pemilik, digabung dengan B.2.H, langsung
+    setelah MTA bagian 4): `docs/manual_test_sync.md` bagian 4. Data uji 7.4 dihapus dan
+    diganti 4–6 langganan demo (termasuk satu trial dan satu tahunan) di build tahap 1 sebelum
+    build baru dipasang; migrasi data itu (SY-15) dan unggah ke akun presentasi (SY-2)
   - Bila waktu sempit, dipangkas berurutan: (1) tarik layar di daftar, (2) pemicu resume,
     (3) pemberitahuan konflik dan "dihapus di perangkat lain" (cukup log), (4) "Terakhir
     disinkronkan" dan jumlah gagal, (5) debounce (kirim langsung).

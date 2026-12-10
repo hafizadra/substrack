@@ -148,9 +148,40 @@ Settings shows the server address and a "Cek server" button.
    Logging in or signing up shows "Server tidak dapat dihubungi…" until the server is back.
 5. If the server rejects the session (expired or invalid token), the app returns to Masuk
    with "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali."
-6. Settings → Akun → **Keluar** logs out. Subscription data on the device is kept.
+6. Settings → Akun → **Keluar** logs out and removes the subscriptions and their reminders
+   from the device; they stay in the account and come back when you log in again (see
+   *Sync* below). An expired session (401) does **not** remove anything.
 
 Manual test steps: `docs/manual_test_auth.md`.
+
+### Sync
+
+Subscriptions are stored in the account on the server, so every device logged in to the same
+account shows the same list. Details: `docs/architecture.md` 7.4.
+
+1. **Local first.** Adding, editing or deleting a subscription always saves on the device
+   first, also offline or when the server is down, without an error message. The change is
+   queued and sent on the next successful sync.
+2. **When it runs:** after logging in, when the app opens, when it returns from the
+   background (at most once a minute), about 2 seconds after each change, and with
+   Settings → Akun → **Sinkronkan sekarang**. Each sync sends the queue, then pulls the full
+   list from the server and reschedules reminders. Nothing runs while the app is closed.
+3. **First login:** subscriptions that were on the device before logging in (including data
+   from the offline-only version) are uploaded to that account once: "N langganan di HP ini
+   disimpan ke akunmu."
+4. **Conflicts:** if the same subscription was changed differently on another device, the
+   server version wins ("… diperbarui dari perangkat lain."). If it was deleted elsewhere,
+   it is deleted here too ("… sudah dihapus di perangkat lain.").
+5. **Status:** Settings → Akun shows when the last sync happened and how many changes are not
+   sent yet or were rejected by the server.
+6. **Logging out** first tries to send the queue. If changes still cannot be sent, the app
+   asks before deleting them. If a different account logs in after an expired session, the
+   previous account's data is removed first and never uploaded to the new account.
+7. **The server is the source of truth.** Emptying the server database removes synced
+   subscriptions from the devices on their next sync. Never recreate the `substrack` database
+   (`DROP`/`TRUNCATE`) once it has data; delete test data with `DELETE` only.
+
+Manual test steps for two devices: `docs/manual_test_sync.md`.
 
 Checks and tests:
 
