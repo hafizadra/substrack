@@ -205,10 +205,12 @@ Penilaian lewat presentasi. Konsekuensinya:
     tombstone; `watchAll`/`getById` menyembunyikan tombstone; test ID seed kategori dan katalog
     sama dengan `V2__seed.sql` (temuan R4). Test: migrasi v1 → v2 dengan data (SY-15); setiap
     operasi menandai status yang benar; test lama repository lulus tanpa diubah
-  - [ ] B.3.2 (S) `SubscriptionDto` (JSON manual, enum huruf besar, null dikirim eksplisit) +
+  - [x] B.3.2 (S) `SubscriptionDto` (JSON manual, enum huruf besar, null dikirim eksplisit) +
     `SubscriptionApi` (GET daftar, POST, PUT, DELETE) + pemetaan error (404, 409, 400). Test:
     bolak-balik dengan contoh `SubscriptionExamples` backend; setiap kode status lewat
-    `FakeHttpAdapter`; contoh data MTR/AT diperiksa dengan aturan server (R4)
+    `FakeHttpAdapter`; contoh data MTR/AT diperiksa dengan aturan server (R4).
+    **Tambahan (disetujui 10 Des 2026):** `SubscriptionApi.fetchOne` (`GET /{id}`), karena
+    penanganan 409 di architecture.md 7.4.4 langkah 1 perlu membaca isi server satu baris
   - [ ] B.3.3 (B) `SubscriptionSyncService`: push antrean, satu putaran pada satu waktu,
     konflik (7.4.4). Test: offline; POST timeout lalu ulang tanpa duplikat (SY-3); POST 200
     dengan isi beda → PUT; 409 isi sama / beda (SY-5, SY-6); 404 saat PUT dan DELETE (SY-7);

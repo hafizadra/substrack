@@ -193,6 +193,23 @@ Setiap kali skema berubah: naikkan `schemaVersion`, `dart run build_runner build
 `generated/`; `migration_test.dart` yang sudah ada tidak ditimpa), lalu tulis langkah
 `fromNToM` dan test datanya.
 
+### Tambahan Tahap 2 (B.3.2, API langganan)
+
+```text
+lib/data/api/
+├── subscription_dto.dart             # SubscriptionDto: fromJson ketat, toCreateJson/toUpdateJson
+│                                     #   (null eksplisit, enum huruf besar), fromRow/toCompanion
+├── subscription_api.dart             # SubscriptionApi: fetchAll, fetchOne, create, update, delete
+└── subscription_api_failure.dart     # sealed SubscriptionApiFailure: RemoteNotFound, RemoteConflict,
+                                      #   RemoteRejected, RemoteSessionExpired, RemoteUnreachable,
+                                      #   RemoteServerError, RemoteUnexpected (status + code)
+test/fakes/
+├── subscription_examples.dart        # salinan SubscriptionExamples.java (sumber + hash di atas file)
+└── subscription_server_rules.dart    # salinan aturan validasi server (sumber + hash di atas file)
+```
+
+Provider `subscriptionApiProvider` dibuat di B.3.3, tempat ia pertama kali dipakai.
+
 Override provider di test:
 
 - Widget test satu layar: ganti repository dengan versi palsu

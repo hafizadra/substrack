@@ -5,9 +5,9 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
-- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.2 (`SubscriptionDto` +
-  `SubscriptionApi`, B.3.1 selesai). Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1
-  (skema v2) belum boleh dipasang ke iPhone asli sebelum B.3.H
+- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.3
+  (`SubscriptionSyncService`, B.3.2 selesai). Uji iPhone berikutnya B.2.H, lalu B.3.H. Build
+  B.3.1 (skema v2) belum boleh dipasang ke iPhone asli sebelum B.3.H
 - Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
   (10 Des 2026)
 
@@ -19,6 +19,82 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas B.3.2: SubscriptionDto dan SubscriptionApi
+- Yang dibuat/diubah:
+  - `lib/data/api/subscription_dto.dart`: `SubscriptionDto` (JSON manual, S9). `fromJson`
+    ketat: kunci hilang (juga kunci yang boleh null), tipe salah (`"54990"`, `54990.0`), enum
+    tidak dikenal atau huruf kecil, tanggal yang tidak ada atau berjam → `FormatException`;
+    kunci tambahan (`createdAt`, `updatedAt`) diabaikan. `toCreateJson` (`clientRef` + 15
+    kolom data) dan `toUpdateJson` (15 kolom + `version`) selalu mengirim semua kunci termasuk
+    `null` (R4 no. 5) dan enum huruf besar lewat `switch` eksplisit (R4 no. 6).
+    `fromRow`/`toCompanion` untuk B.3.3/B.3.4 (`syncState` tidak diisi).
+  - `lib/data/api/subscription_api_failure.dart`: `sealed SubscriptionApiFailure` dari
+    pasangan status + `code`: `RemoteNotFound` (404 `SUBSCRIPTION_NOT_FOUND`), `RemoteConflict`
+    (409 `SUBSCRIPTION_CONFLICT`), `RemoteRejected` (400 `VALIDATION` + `errors`),
+    `RemoteSessionExpired` (401 `UNAUTHORIZED`), `RemoteUnreachable`, `RemoteServerError`
+    (5xx), `RemoteUnexpected` (sisanya).
+  - `lib/data/api/subscription_api.dart`: `fetchAll`, `fetchOne`, `create` (201 →
+    `created: true`, 200 → `false`), `update`, `delete` (204). Status 2xx lain, body yang
+    tidak sesuai kontrak, `id`/`clientRef` jawaban yang beda dengan yang diminta →
+    `RemoteUnexpected`.
+  - Test: `test/fakes/subscription_examples.dart` (salinan `SubscriptionExamples.java`),
+    `test/fakes/subscription_server_rules.dart` (salinan aturan server; sumber dan hash
+    commit `substrack-api` `8a3779d` di atas kedua file), `subscription_dto_test.dart` (39),
+    `subscription_api_test.dart` (97), `subscription_server_rules_test.dart` (26). Total
+    1254: 1092 lama lulus tanpa diubah, 162 baru.
+  - `roadmap.md` (catatan `fetchOne`), `architecture.md` bagian 2 (daftar file B.3.2).
+    `providers.dart`, Drift, repository, ViewModel, UI, `pubspec.yaml`, `android/`, `ios/`
+    tidak berubah.
+- Keputusan penting dan alasannya:
+  - **`fetchOne` ditambahkan** (di luar daftar roadmap, disetujui 10 Des 2026): langkah 1
+    penanganan 409 (architecture.md 7.4.4) perlu membaca isi server satu baris.
+  - Provider `subscriptionApiProvider` ditunda ke B.3.3, tempat ia pertama kali dipakai.
+  - Pencocokan **status + `code`**, bukan status saja: `RemoteNotFound` akan menghapus baris
+    lokal di B.3.3, jadi 404 tanpa `code` (HTML proxy, alamat salah) menjadi
+    `RemoteUnexpected`. 400 `MALFORMED_REQUEST` juga `RemoteUnexpected` (bug kirim, bukan
+    data pengguna), bukan `failed`.
+  - **Satu item rusak menolak seluruh daftar** `fetchAll`: daftar sebagian akan membuat pull
+    (B.3.4) menghapus baris `synced` yang "hilang" (7.4.7).
+  - Sebelum mengunci aturan ketat `fromJson`, serialisasi server diperiksa (atas permintaan
+    pemilik): harga `int`/`Integer` di entity, DTO, dan kolom `INT` (`Subscription.java:52,
+    100`, `SubscriptionResponse`, `V1__init.sql:63, 77`), tanggal `LocalDate` → `"YYYY-MM-DD"`
+    (dikunci test server `SubscriptionCreateTest`), konfigurasi Jackson di `application.yml`
+    hanya untuk membaca request; tidak ada pengaturan inklusi, jadi null tetap ditulis.
+    Bukan BigDecimal, jadi `54990.0` aman ditolak.
+  - Salinan aturan server di `test/fakes/` (disetujui): dicek terhadap keempat contoh server
+    dan pelanggaran yang sudah diketahui; dipakai ulang server palsu B.3.3/B.3.7. Bila
+    `substrack-api` berubah, bandingkan ulang dengan file sumber yang tertulis di atas file.
+- Uji live (10 Des 2026, `substrack-api` lokal di `localhost:8080`, skrip sementara di luar
+  repo memakai `SubscriptionApi` asli dengan akun khusus `b32@substrack.test`; dijalankan
+  agent, server dinyalakan dan dimatikan pemilik):
+  - create: GET awal kosong; POST Netflix → 201 (id 9, version 0); POST ulang clientRef sama
+    → 200, id sama, harga tetap 54990 walau request membawa 99999 (SY-3); POST iCloud
+    pengingat mati → `reminderDaysBefore` null; POST Canva TRIAL; GET daftar 3; GET satu sama
+    dengan jawaban POST; PUT harga 65000 → version 1; PUT version lama → `RemoteConflict`;
+    POST mingguan + pengingat 7 → `RemoteRejected` dengan pesan server; token palsu →
+    `RemoteSessionExpired` dan token dilaporkan ke `SessionRejectionSignal`.
+  - Database (kredensial dari `.env` lewat `MYSQL_PWD`, tidak pernah dicetak, seperti
+    `scripts/demo.sh`): tepat 3 baris (Netflix sekali, tanpa "Tes Mingguan"); enum huruf
+    besar; `billing_month` NULL; clientRef 22 karakter; Netflix 65000 version 1; iCloud
+    `reminder_days_before` NULL; Canva TRIAL dengan tanggal trial dan harga setelah trial;
+    tanggal tidak bergeser.
+  - cleanup: DELETE ketiganya → 204; DELETE, PUT, dan GET ke id yang sudah dihapus →
+    `RemoteNotFound`; daftar kosong. Akun uji dihapus lewat MySQL (1 baris); sisa akun dan
+    langganannya 0.
+  - unreachable (server dimatikan pemilik, `curl` health gagal tersambung): GET dan POST →
+    `RemoteUnreachable(connectionError)`.
+- Smoke test (pemilik, emulator Android dan iOS Simulator): masuk, tambah langganan, daftar
+  dan Dashboard normal.
+- Catatan untuk sesi berikutnya:
+  - **B.3.3:** buat `subscriptionApiProvider` (keepAlive, dari `apiClientProvider`).
+    `RemoteConflict` → `fetchOne` lalu bandingkan isi (7.4.4); perbandingan "isi sama" perlu
+    fungsi tersendiri (tanpa `remoteId`, `version`, `clientRef`), bukan `==` DTO yang ikut
+    membandingkan `version`. Setelah POST/PUT berhasil, simpan isi jawaban server
+    (`toCompanion`), bukan isi lokal (R4 no. 7).
+  - `create` 200 mengembalikan isi yang tersimpan di server; bila beda dengan isi lokal →
+    `pendingUpdate` lalu PUT (7.4.3).
+  - Server palsu B.3.3/B.3.7 bisa memakai `serverRuleViolations` untuk menjawab 400.
 
 ### 2026-12-10 — Tugas B.3.1: migrasi Drift v2 dan penandaan sinkron
 - Yang dibuat/diubah:
