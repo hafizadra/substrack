@@ -1,0 +1,10 @@
+# Konfigurasi build_runner. Hanya menambah daftar database untuk
+# `dart run drift_dev make-migrations` (snapshot skema dan test migrasi,
+# B.3.1); opsi generator lain tetap bawaan.
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          databases:
+            app_database: lib/data/database/app_database.dart
