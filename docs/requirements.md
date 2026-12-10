@@ -149,7 +149,8 @@ menjadi log saja bila waktu sempit (roadmap B.3).
    mengubahnya. *(B.3.3, B.3.5)*
 9. **SY-9** Jika saya menyimpan perubahan saat sinkronisasi sedang berjalan, ketika data
    server selesai ditarik, maka perubahan saya tidak tertimpa dan terkirim di putaran
-   berikutnya. *(B.3.4)*
+   berikutnya. Bila langganan yang sama juga diubah di perangkat lain, SY-6 tetap berlaku
+   (isi server menang dengan pemberitahuan). *(B.3.4)*
 10. **SY-10** Jika server tidak dapat dihubungi, ketika sinkronisasi otomatis gagal, maka
     tidak ada pesan error; ketika saya menekan "Sinkronkan sekarang", maka muncul "Server
     tidak dapat dihubungi…". Bagian Akun menampilkan jumlah perubahan yang belum terkirim dan

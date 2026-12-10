@@ -8,21 +8,21 @@ part of 'sync_debug_view_model.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// ViewModel tombol debug "Sinkronkan" (tugas B.3.3): menjalankan satu
-/// putaran push sebelum ada pemicu otomatis (B.3.5). Hanya tampil di mode
-/// debug.
+/// ViewModel tombol debug "Sinkronkan" (tugas B.3.3, B.3.4): menjalankan
+/// satu putaran lengkap (push lalu pull) sebelum ada pemicu otomatis
+/// (B.3.5). Hanya tampil di mode debug.
 
 @ProviderFor(SyncDebugViewModel)
 final syncDebugViewModelProvider = SyncDebugViewModelProvider._();
 
-/// ViewModel tombol debug "Sinkronkan" (tugas B.3.3): menjalankan satu
-/// putaran push sebelum ada pemicu otomatis (B.3.5). Hanya tampil di mode
-/// debug.
+/// ViewModel tombol debug "Sinkronkan" (tugas B.3.3, B.3.4): menjalankan
+/// satu putaran lengkap (push lalu pull) sebelum ada pemicu otomatis
+/// (B.3.5). Hanya tampil di mode debug.
 final class SyncDebugViewModelProvider
     extends $NotifierProvider<SyncDebugViewModel, SyncDebugState> {
-  /// ViewModel tombol debug "Sinkronkan" (tugas B.3.3): menjalankan satu
-  /// putaran push sebelum ada pemicu otomatis (B.3.5). Hanya tampil di mode
-  /// debug.
+  /// ViewModel tombol debug "Sinkronkan" (tugas B.3.3, B.3.4): menjalankan
+  /// satu putaran lengkap (push lalu pull) sebelum ada pemicu otomatis
+  /// (B.3.5). Hanya tampil di mode debug.
   SyncDebugViewModelProvider._()
     : super(
         from: null,
@@ -51,11 +51,11 @@ final class SyncDebugViewModelProvider
 }
 
 String _$syncDebugViewModelHash() =>
-    r'694423ee4079c067565a3d67a18db1cc583b52be';
+    r'64b315e8837b3e0e606b6efca5feed2aeff4c3df';
 
-/// ViewModel tombol debug "Sinkronkan" (tugas B.3.3): menjalankan satu
-/// putaran push sebelum ada pemicu otomatis (B.3.5). Hanya tampil di mode
-/// debug.
+/// ViewModel tombol debug "Sinkronkan" (tugas B.3.3, B.3.4): menjalankan
+/// satu putaran lengkap (push lalu pull) sebelum ada pemicu otomatis
+/// (B.3.5). Hanya tampil di mode debug.
 
 abstract class _$SyncDebugViewModel extends $Notifier<SyncDebugState> {
   SyncDebugState build();

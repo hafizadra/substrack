@@ -218,9 +218,12 @@ Penilaian lewat presentasi. Konsekuensinya:
     **Tambahan (disetujui 10 Des 2026):** penanda `remoteVersion = -1` (POST terkirim, jawaban
     belum diterima) dan `requestNotSent` di `ApiUnreachable`/`RemoteUnreachable`; baris debug
     "Sinkronkan (debug)" di Pengaturan sampai pemicu B.3.5 ada
-  - [ ] B.3.4 (S) Pull + penggabungan + `rescheduleAll`. Test: tambah/ubah/hapus dari server
+  - [x] B.3.4 (S) Pull + penggabungan + `rescheduleAll`. Test: tambah/ubah/hapus dari server
     (SY-4); baris belum terkirim tidak ditimpa (SY-9); ID lokal tetap; pengingat dijadwalkan
-    ulang; server kosong → baris `synced` terhapus (SY-16)
+    ulang; server kosong → baris `synced` terhapus (SY-16).
+    **Keputusan (disetujui 10 Des 2026):** `syncAndPull()` untuk kode aplikasi, `sync()` = push
+    saja (`@visibleForTesting`); baris tarikan yang dimajukan rutinitas harian dikirim lewat
+    satu ulangan; "ditarik/dihapus" di baris debug hanya bila > 0
   - [ ] B.3.5 (S) Pemicu (masuk, buka setelah rutinitas, resume, debounce setelah perubahan);
     unggah pertama dan pemberitahuannya (SY-2); bagian Akun: "Sinkronkan sekarang",
     "Terakhir disinkronkan", jumlah belum terkirim/gagal (SY-10). Test: ViewModel status

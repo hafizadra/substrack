@@ -2,8 +2,8 @@ import '../../domain/models/subscription.dart';
 import '../api/subscription_dto.dart';
 import '../database/sync_state.dart';
 
-/// Pintu data khusus petugas sinkronisasi (tugas B.3.3, architecture.md
-/// 7.4.3). Diterapkan `LocalSubscriptionRepository` di samping
+/// Pintu data khusus petugas sinkronisasi (tugas B.3.3 dan B.3.4,
+/// architecture.md 7.4.3). Diterapkan `LocalSubscriptionRepository` di samping
 /// `SubscriptionRepository`; ViewModel tidak pernah memakainya.
 ///
 /// **Bandingkan lalu tulis (R7).** Setiap method `mark…`/`accept…`/
@@ -68,6 +68,75 @@ abstract interface class SubscriptionSyncStore {
   /// 400 `VALIDATION`: `failed` dengan [message]. Tidak melakukan apa-apa
   /// bila pengguna sudah mengubah baris selama request berjalan.
   Future<StoreWrite> markFailed(PendingChange change, String message);
+
+  /// Pull (tugas B.3.4, architecture.md 7.4.3): menggabungkan daftar
+  /// lengkap [server] dengan data di HP dalam **satu transaksi**. Semua
+  /// baris lokal dibaca ulang di dalam transaksi itu, jadi simpanan pengguna
+  /// selama GET berjalan sudah terlihat (R7, SY-9).
+  ///
+  /// - Baris server yang belum ada di HP → ditambah dengan ID lokal baru,
+  ///   `synced`.
+  /// - Baris `synced` yang isinya beda → ditimpa, ID lokal tetap. Isi sama
+  ///   tetapi version beda → hanya `remoteVersion`.
+  /// - Baris `synced` yang tidak ada di [server] → dihapus (SY-16).
+  /// - Baris `pending*` (termasuk tombstone) dan `failed` tidak disentuh.
+  /// - Baris server yang tidak bisa disimpan dengan aman (kategori/katalog
+  ///   tidak dikenal, `clientRef` sudah dipakai baris lain) dilewati.
+  ///
+  /// [refresh] (rutinitas harian) dijalankan pada setiap baris yang ditulis;
+  /// bila hasilnya beda, baris menjadi `pendingUpdate`.
+  ///
+  /// Pemanggil wajib memastikan [server] utuh (tanpa `id`/`clientRef`
+  /// ganda), karena daftar ini menentukan baris mana yang dihapus.
+  Future<PullResult> applyServerList(
+    List<SubscriptionDto> server, {
+    required Subscription Function(Subscription) refresh,
+  });
+}
+
+/// Hasil [SubscriptionSyncStore.applyServerList].
+class PullResult {
+  const PullResult({
+    this.added = 0,
+    this.updated = 0,
+    this.versionOnly = 0,
+    this.removed = 0,
+    this.untouched = 0,
+    this.skipped = 0,
+    this.refreshed = 0,
+  });
+
+  /// Baris server baru di HP.
+  final int added;
+
+  /// Baris `synced` yang isinya ditimpa isi server.
+  final int updated;
+
+  /// Isi sama, hanya `remoteVersion` yang diperbarui.
+  final int versionOnly;
+
+  /// Baris `synced` yang hilang dari daftar server, dihapus dari HP.
+  final int removed;
+
+  /// Baris `pending*`/`failed` yang dibiarkan (push yang menanganinya).
+  final int untouched;
+
+  /// Baris server yang dilewati karena tidak bisa disimpan dengan aman.
+  final int skipped;
+
+  /// Baris yang ditulis pull lalu diubah rutinitas harian (sekarang
+  /// `pendingUpdate`).
+  final int refreshed;
+
+  /// `true` bila isi langganan di HP berubah (pengingat perlu dijadwalkan
+  /// ulang).
+  bool get changedContent => added + updated + removed > 0;
+
+  @override
+  String toString() =>
+      'PullResult(added: $added, updated: $updated, versionOnly: '
+      '$versionOnly, removed: $removed, untouched: $untouched, skipped: '
+      '$skipped, refreshed: $refreshed)';
 }
 
 /// Satu baris antrean kirim, seperti saat dibaca dari database.

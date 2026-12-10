@@ -69,6 +69,36 @@ class FakeSubscriptionServer implements HttpClientAdapter {
   /// "Perangkat lain" menyimpan ulang tanpa perubahan: version naik saja.
   void touchOnServer(int id) => editOnServer(id, const {});
 
+  /// "Perangkat lain" menambah langganan (B.3.4): [data] berisi kolom
+  /// [SubscriptionDto.dataKeys] dalam bentuk JSON. Mengembalikan `id`
+  /// server; version 0.
+  int addOnServer(Map<String, Object?> data, {required String clientRef}) {
+    final id = _nextId++;
+    rows[id] = _stored(data)
+      ..['id'] = id
+      ..['clientRef'] = clientRef
+      ..['version'] = 0;
+    return id;
+  }
+
+  /// "Perangkat lain" menghapus langganan [id] (B.3.4).
+  void deleteOnServer(int id) {
+    if (rows.remove(id) == null) {
+      throw StateError('Tidak ada langganan $id di server');
+    }
+  }
+
+  /// Database server dibuat ulang (B.3.4): semua langganan hilang dan `id`
+  /// mulai lagi dari 1, seperti `TRUNCATE` di MySQL.
+  void recreateDatabase() {
+    rows.clear();
+    _nextId = 1;
+  }
+
+  /// Bila diisi, `GET /subscriptions` (daftar) dijawab apa adanya dengan
+  /// [listResponse] (B.3.4), misalnya JSON terpotong atau halaman HTML.
+  ({int status, String body, String contentType})? listResponse;
+
   /// Langganan [id] di server sebagai DTO.
   SubscriptionDto dtoOf(int id) => SubscriptionDto.fromJson(rows[id]);
 
@@ -96,6 +126,19 @@ class FakeSubscriptionServer implements HttpClientAdapter {
         requestOptions: options,
         reason: 'Connection refused',
         error: const SocketException('Connection refused'),
+      );
+    }
+    if ((method, path, listResponse) case (
+      'GET',
+      '/subscriptions',
+      final override?,
+    )) {
+      return ResponseBody.fromString(
+        override.body,
+        override.status,
+        headers: {
+          Headers.contentTypeHeader: [override.contentType],
+        },
       );
     }
     final (status, json) = _handle(method, path, options, body);

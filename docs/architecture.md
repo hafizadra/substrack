@@ -233,6 +233,23 @@ test/fakes/
                                       #   jawaban hilang, hold(method) untuk test R7
 ```
 
+### Tambahan Tahap 2 (B.3.4, pull sinkronisasi)
+
+```text
+lib/data/
+├── repositories/
+│   ├── subscription_sync_store.dart  # + applyServerList, PullResult
+│   └── local_subscription_repository.dart # applyServerList: gabung daftar server, satu transaksi
+└── services/
+    └── subscription_sync_service.dart # + syncAndPull (push → pull → rescheduleAll);
+                                      #   sync() = push saja, @visibleForTesting
+lib/ui/settings/view_models/sync_debug_view_model.dart # syncAndPull; "· ditarik N · dihapus M"
+test/fakes/
+├── fake_subscription_server.dart     # + addOnServer, deleteOnServer, recreateDatabase,
+│                                     #   listResponse (jawaban daftar mentah/rusak)
+└── sync_dtos.dart                    # serverDto, withRemote, dataJson
+```
+
 `SubscriptionSyncStore` adalah pintu data khusus petugas sinkronisasi (baca antrean, tulis
 hasil server). Ia terpisah dari `SubscriptionRepository` supaya ViewModel tidak bisa
 memanggilnya, tetapi diimplementasikan oleh kelas Drift yang sama dan memakai database yang
@@ -839,6 +856,58 @@ Pull (`GET /`, selalu daftar lengkap, tidak ada filter "berubah sejak"):
   baris dilakukan dalam transaksi Drift yang memeriksa `syncState` lagi, supaya simpanan
   pengguna di tengah putaran tidak tertimpa (R7).
 
+Pelaksanaan pull (B.3.4, `SubscriptionSyncService.syncAndPull` dan
+`SubscriptionSyncStore.applyServerList`):
+
+- **Pintu:** kode aplikasi hanya memakai `syncAndPull()` (push → pull → `rescheduleAll`).
+  `sync()` tetap push saja (perilaku B.3.3) dan ditandai `@visibleForTesting`, karena test
+  push memeriksa daftar request persis. `syncAndPull()` yang dipanggil saat `sync()` berjalan
+  bergabung dan ulangannya ikut menarik.
+- **Pull hanya berjalan bila push selesai tanpa berhenti** (bukan 401, offline, 5xx, atau di
+  luar kontrak). GET yang gagal dipetakan ke `SyncStop` yang sama; tidak ada baris yang
+  disentuh.
+- **Satu transaksi** untuk seluruh daftar. Semua baris lokal (termasuk tombstone) dibaca ulang
+  di dalam transaksi, lalu keputusan per baris diambil dari bacaan itu. Simpanan pengguna
+  selama GET sudah terlihat (barisnya `pending*`, dilewati); simpanan selama transaksi
+  menunggu sampai transaksi selesai lalu menulis di atasnya sebagai `pendingUpdate`. Error di
+  tengah membatalkan seluruh penggabungan.
+- Pencocokan memakai `remoteId` **dan** `clientRef`:
+
+  | Kasus | Tindakan |
+  | --- | --- |
+  | baris server belum ada di HP | ditambah, ID lokal baru, `clientRef`/`remoteId`/`remoteVersion` dari server, `synced` |
+  | `synced`, isi beda (`hasSameContent(exact: true)`) | kolom data + `remoteVersion` ditimpa, ID lokal tetap |
+  | `synced`, isi sama, version beda | hanya `remoteVersion` (bukan "ditarik", pengingat tidak dijadwalkan ulang) |
+  | `synced`, tidak ada di daftar | dihapus |
+  | `pending*` (termasuk tombstone) atau `failed` | tidak disentuh; tombstone tidak dihidupkan lagi |
+  | `clientRef` server dipakai baris lokal lain (misalnya `failed` dengan penanda -1) | baris server dilewati, dicatat di log (indeks unik `clientRef` akan menolak INSERT) |
+  | `remoteId` sama, `clientRef` beda (id server dipakai ulang) | baris lokal `synced` dihapus dan baris server ditambah sebagai baris baru; bila baris lokal pending, baris server dilewati |
+  | kategori/katalog tidak dikenal di HP (FK) | baris server dilewati dan dicatat; tidak pernah menghapus apa pun |
+
+- **Rutinitas harian pada baris tarikan:** setiap baris yang ditulis pull (baru atau
+  ditimpa) dijalankan konversi trial (BR-06) lalu roll-forward (BR-03), seperti 409 isi beda.
+  Bila hasilnya beda, baris menjadi `pendingUpdate` dengan version server, dan putaran
+  **diulang sekali** (paling banyak sekali per panggilan) supaya PUT langsung terkirim.
+  Perangkat lain yang memajukan baris yang sama mendapat 409 isi sama (SY-5).
+- **Pengaman SY-16** (daftar ini menentukan baris mana yang dihapus): `fetchAll` menolak
+  seluruh daftar bila status bukan 200, body bukan array (halaman HTML), JSON rusak, atau satu
+  item tidak sesuai kontrak (B.3.2); service menolak daftar dengan `id` atau `clientRef`
+  ganda. Semua penolakan = `SyncStop.unexpected` tanpa tulisan. Daftar `[]` yang sah memang
+  menghapus semua baris `synced` (disengaja, 7.4.7) dan dicatat di log. Tidak ada batas
+  "jangan hapus bila lebih dari X%", karena bertentangan dengan SY-16.
+- **Pengingat (R5):** `rescheduleAll` sekali di akhir putaran, hanya bila push mengubah isi
+  atau pull menambah, menimpa isi, atau menghapus baris. ID lokal tidak berubah saat
+  ditimpa, jadi ID notifikasi tetap; baris baru mendapat ID `AUTOINCREMENT` yang tidak pernah
+  dipakai ulang.
+- **`SyncReport`:** + `pulled` (baru + ditimpa), `removedByPull`, `refreshedAfterPull`. Baris
+  debug menambahkan "· ditarik N · dihapus M" hanya bila salah satunya lebih dari 0. Pull
+  tidak memunculkan pemberitahuan per baris.
+- **SY-9 dan SY-6 (keputusan B.3.4):** SY-9 menjamin pull tidak menimpa perubahan pengguna
+  yang belum terkirim. Bila baris yang sama juga diubah di perangkat lain, PUT berikutnya
+  dijawab 409 dan SY-6 tetap berlaku: isi server menang dengan pemberitahuan "<nama>
+  diperbarui dari perangkat lain." (7.4.4). Bila baris itu dihapus di perangkat lain, hapus
+  menang (SY-7).
+
 Perilaku gagal:
 
 | Keadaan | Yang terjadi |
@@ -933,7 +1002,12 @@ belum terkirim. Akibat yang **disengaja**:
   (B.2.8); data tetap di HP sampai yang masuk berikutnya akun lain (penjaga ganti akun).
 - Ini berbeda dengan B.2, saat menghapus database server tidak menyentuh data di HP.
 
-Untuk uji dan demo: jangan mengosongkan database server kecuali memang menguji perilaku ini.
+Untuk uji dan demo: jangan mengosongkan database server kecuali memang menguji perilaku ini,
+dan **jangan membuat ulang database server (`DROP`/`TRUNCATE`, database `substrack` baru)
+setelah ada data**: `id` server mulai lagi dari 1, padahal HP masih menyimpan `remoteId`
+lama. Pull menangani baris `synced` (B.3.4, `clientRef` beda), tetapi baris yang belum
+terkirim dengan `remoteId` lama bisa mengirim PUT/DELETE ke langganan lain (risiko yang
+dicatat untuk B.3.7).
 Uji sesi berakhir tetap memakai secret JWT sementara (MTA-11), bukan menghapus akun. Catatan
 ini wajib masuk `docs/manual_test_sync.md` (B.3.7) dan dirujuk dari `manual_test_auth.md`
 (B.3.6).

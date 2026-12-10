@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:developer';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../domain/date_only.dart';
 import '../../domain/logic/billing_date_calculator.dart';
 import '../../domain/logic/trial_resolver.dart';
@@ -14,9 +16,12 @@ import 'subscription_maintenance_service.dart';
 import 'sync_content.dart';
 import 'token_storage.dart';
 
-/// Petugas sinkronisasi langganan, bagian kirim antrean (*push*; tugas
-/// B.3.3, architecture.md 7.4.3–7.4.4). Pull menyusul di B.3.4, pemicu
-/// otomatis di B.3.5.
+/// Petugas sinkronisasi langganan (architecture.md 7.4.3–7.4.4): kirim
+/// antrean (*push*, tugas B.3.3), lalu tarik daftar server (*pull*, tugas
+/// B.3.4). Pemicu otomatis menyusul di B.3.5.
+///
+/// Satu putaran [syncAndPull]: push → pull → `rescheduleAll` bila ada yang
+/// berubah. Pull hanya berjalan bila push selesai tanpa berhenti.
 ///
 /// - Hanya satu putaran berjalan pada satu waktu. [sync] yang dipanggil saat
 ///   putaran berjalan menandai "ulangi sekali lagi" dan menunggu putaran
@@ -47,6 +52,9 @@ class SubscriptionSyncService {
   Future<SyncReport>? _running;
   bool _rerun = false;
 
+  /// Ulangan yang diminta lewat [syncAndPull] ikut menarik daftar server.
+  bool _rerunPull = false;
+
   /// Pemberitahuan untuk pengguna ("… diperbarui/dihapus dari perangkat
   /// lain"). SnackBar di semua layar dipasang di B.3.5.
   Stream<SyncNotice> get notices => _notices.stream;
@@ -54,36 +62,61 @@ class SubscriptionSyncService {
   /// `true` selama putaran berjalan.
   bool get isRunning => _running != null;
 
-  /// Menjalankan satu putaran push, atau bergabung dengan putaran yang
-  /// sedang berjalan (lalu putaran itu diulang sekali setelah selesai).
-  Future<SyncReport> sync() {
+  /// Satu putaran lengkap: push, pull, lalu jadwal ulang pengingat bila
+  /// ada yang berubah. Bila putaran sedang berjalan, bergabung dengannya dan
+  /// putaran itu diulang sekali (dengan pull) setelah selesai.
+  ///
+  /// Satu-satunya pintu yang dipakai kode aplikasi (baris debug, pemicu
+  /// B.3.5).
+  Future<SyncReport> syncAndPull() => _start(pull: true);
+
+  /// **Hanya push** (perilaku B.3.3), tanpa pull. Dipertahankan untuk test
+  /// push yang memeriksa daftar request persis; kode aplikasi memakai
+  /// [syncAndPull].
+  @visibleForTesting
+  Future<SyncReport> sync() => _start(pull: false);
+
+  Future<SyncReport> _start({required bool pull}) {
     final running = _running;
     if (running != null) {
       _rerun = true;
+      _rerunPull |= pull;
       return running;
     }
-    final started = _runRounds();
+    final started = _runRounds(pull: pull);
     _running = started;
     return started;
   }
 
   Future<void> dispose() => _notices.close();
 
-  Future<SyncReport> _runRounds() async {
+  Future<SyncReport> _runRounds({required bool pull}) async {
+    // K2 (B.3.4): baris tarikan yang dimajukan rutinitas harian dikirim
+    // lewat satu ulangan, paling banyak sekali per panggilan.
+    var refreshRerunUsed = false;
     try {
-      var report = await _round();
-      while (_rerun && report.stoppedBy == null) {
+      var report = await _round(pull: pull);
+      while (report.stoppedBy == null) {
+        if (!refreshRerunUsed && report.refreshedAfterPull > 0) {
+          refreshRerunUsed = true;
+          _rerun = true;
+          _rerunPull = true;
+        }
+        if (!_rerun) break;
+        final nextPull = pull || _rerunPull;
         _rerun = false;
-        report = report.merge(await _round());
+        _rerunPull = false;
+        report = report.merge(await _round(pull: nextPull));
       }
       return report;
     } finally {
       _rerun = false;
+      _rerunPull = false;
       _running = null;
     }
   }
 
-  Future<SyncReport> _round() async {
+  Future<SyncReport> _round({required bool pull}) async {
     if (await _tokenStorage.read() == null) {
       return const SyncReport(stoppedBy: SyncStop.notSignedIn);
     }
@@ -101,14 +134,61 @@ class SubscriptionSyncService {
         break;
       }
     }
+    // Pull tidak berjalan bila push berhenti (401, offline, 5xx, di luar
+    // kontrak): daftar server tidak bisa dipercaya atau tidak bisa diambil.
+    if (pull && stop == null) {
+      try {
+        await _pull(round);
+      } on SubscriptionApiFailure catch (failure) {
+        stop = _stopFor(failure);
+        log('Pull berhenti: $failure', name: _logName);
+      }
+    }
     if (round.remindersDirty) await _maintenance.rescheduleAll();
     return SyncReport(
       pushed: round.pushed,
       failed: round.failed,
       updatedElsewhere: round.updatedElsewhere,
       deletedElsewhere: round.deletedElsewhere,
+      pulled: round.pulled,
+      removedByPull: round.removedByPull,
+      refreshedAfterPull: round.refreshedAfterPull,
       stoppedBy: stop,
     );
+  }
+
+  /// Pull (B.3.4, architecture.md 7.4.3): `GET /` lalu gabung.
+  ///
+  /// Pengaman SY-16 (daftar ini menentukan baris mana yang dihapus):
+  /// `fetchAll` sudah menolak seluruh daftar bila status bukan 200, body
+  /// bukan array, atau satu item tidak sesuai kontrak (B.3.2); di sini
+  /// daftar dengan `id` atau `clientRef` ganda juga ditolak. Daftar kosong
+  /// yang sah memang menghapus semua baris `synced` (disengaja, 7.4.7).
+  Future<void> _pull(_Round round) async {
+    final server = await _api.fetchAll();
+    final ids = <int?>{};
+    final refs = <String>{};
+    for (final dto in server) {
+      if (!ids.add(dto.remoteId) || !refs.add(dto.clientRef)) {
+        throw RemoteUnexpected(
+          'Daftar langganan berisi id atau clientRef ganda '
+          '(id ${dto.remoteId})',
+        );
+      }
+    }
+    final result = await _store.applyServerList(server, refresh: _dailyRoutine);
+    round.pulled += result.added + result.updated;
+    round.removedByPull += result.removed;
+    round.refreshedAfterPull += result.refreshed;
+    if (result.changedContent) round.remindersDirty = true;
+    log('Pull ${server.length} baris dari server: $result', name: _logName);
+    if (server.isEmpty && result.removed > 0) {
+      log(
+        'Daftar server kosong: ${result.removed} langganan tersinkron '
+        'dihapus dari HP (SY-16)',
+        name: _logName,
+      );
+    }
   }
 
   Future<void> _push(PendingChange change, _Round round) =>
@@ -317,7 +397,7 @@ class SubscriptionSyncService {
   }
 
   /// Rutinitas harian (BR-06 lalu BR-03) untuk baris yang baru diganti isi
-  /// server. Data rusak dilewati seperti di `SubscriptionMaintenanceService`.
+  /// server (409 isi beda, atau ditulis pull). Data rusak dilewati seperti di `SubscriptionMaintenanceService`.
   Subscription _dailyRoutine(Subscription subscription) {
     final today = dateOnly(_clock());
     try {
@@ -367,6 +447,9 @@ class _Round {
   int failed = 0;
   int updatedElsewhere = 0;
   int deletedElsewhere = 0;
+  int pulled = 0;
+  int removedByPull = 0;
+  int refreshedAfterPull = 0;
   bool remindersDirty = false;
 }
 
@@ -395,6 +478,9 @@ class SyncReport {
     this.failed = 0,
     this.updatedElsewhere = 0,
     this.deletedElsewhere = 0,
+    this.pulled = 0,
+    this.removedByPull = 0,
+    this.refreshedAfterPull = 0,
     this.stoppedBy,
   });
 
@@ -407,8 +493,18 @@ class SyncReport {
   /// 409 isi beda: isi server dipakai.
   final int updatedElsewhere;
 
-  /// Dihapus di perangkat lain.
+  /// Dihapus di perangkat lain (PUT/GET dijawab 404 saat push).
   final int deletedElsewhere;
+
+  /// Pull: baris baru dari server dan baris yang isinya ditimpa server.
+  final int pulled;
+
+  /// Pull: baris tersinkron yang hilang dari daftar server, dihapus dari HP.
+  final int removedByPull;
+
+  /// Pull: baris tarikan yang dimajukan rutinitas harian (menjadi
+  /// `pendingUpdate`).
+  final int refreshedAfterPull;
 
   /// `null` = semua antrean diproses.
   final SyncStop? stoppedBy;
@@ -418,6 +514,9 @@ class SyncReport {
     failed: failed + next.failed,
     updatedElsewhere: updatedElsewhere + next.updatedElsewhere,
     deletedElsewhere: deletedElsewhere + next.deletedElsewhere,
+    pulled: pulled + next.pulled,
+    removedByPull: removedByPull + next.removedByPull,
+    refreshedAfterPull: refreshedAfterPull + next.refreshedAfterPull,
     stoppedBy: next.stoppedBy,
   );
 
@@ -425,7 +524,8 @@ class SyncReport {
   String toString() =>
       'SyncReport(pushed: $pushed, failed: $failed, updatedElsewhere: '
       '$updatedElsewhere, deletedElsewhere: $deletedElsewhere, '
-      'stoppedBy: ${stoppedBy?.name})';
+      'pulled: $pulled, removedByPull: $removedByPull, refreshedAfterPull: '
+      '$refreshedAfterPull, stoppedBy: ${stoppedBy?.name})';
 }
 
 /// Pemberitahuan dari putaran sinkronisasi untuk pengguna.

@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:drift/drift.dart';
 
 import '../../domain/models/subscription.dart';
@@ -5,6 +7,7 @@ import '../api/subscription_dto.dart';
 import '../database/app_database.dart';
 import '../database/client_ref.dart';
 import '../database/sync_state.dart';
+import '../services/sync_content.dart';
 import 'subscription_repository.dart';
 import 'subscription_sync_store.dart';
 
@@ -30,7 +33,8 @@ import 'subscription_sync_store.dart';
 /// bisa diubah lagi (diperlakukan seperti id yang tidak ada).
 ///
 /// Juga menerapkan [SubscriptionSyncStore] untuk petugas sinkronisasi
-/// (B.3.3); lihat dokumentasi antarmuka itu untuk aturan R7.
+/// (B.3.3 push, B.3.4 pull); lihat dokumentasi antarmuka itu untuk aturan
+/// R7.
 class LocalSubscriptionRepository
     implements SubscriptionRepository, SubscriptionSyncStore {
   /// [clock] memberi waktu sekarang; test mengisinya dengan waktu tetap.
@@ -316,6 +320,182 @@ class LocalSubscriptionRepository
       return const StoreWrite(applied: true);
     });
   }
+
+  // ---------------------------------------------------------------------
+  // Pull (B.3.4)
+  // ---------------------------------------------------------------------
+
+  @override
+  Future<PullResult> applyServerList(
+    List<SubscriptionDto> server, {
+    required Subscription Function(Subscription) refresh,
+  }) {
+    // Satu transaksi: semua baris dibaca dan ditulis sebagai satu langkah.
+    // Simpanan pengguna menunggu transaksi selesai (atau sudah terlihat di
+    // dalamnya), dan error di tengah membatalkan semuanya, jadi tidak ada
+    // keadaan "setengah digabung".
+    return _db.transaction(() async {
+      final rows = await _db.select(_db.subscriptions).get();
+      final byRemoteId = {for (final row in rows) ?row.remoteId: row};
+      final byClientRef = {for (final row in rows) row.clientRef: row};
+      final categoryIds = {
+        for (final c in await _db.select(_db.categories).get()) c.id,
+      };
+      final catalogIds = {
+        for (final c in await _db.select(_db.catalogServices).get()) c.id,
+      };
+      bool knownReferences(SubscriptionDto dto) =>
+          (dto.categoryId == null || categoryIds.contains(dto.categoryId)) &&
+          (dto.catalogServiceId == null ||
+              catalogIds.contains(dto.catalogServiceId));
+
+      final now = _truncateToSeconds(_clock());
+      final serverIds = <int>{};
+      final deleted = <int>{};
+      var added = 0;
+      var updated = 0;
+      var versionOnly = 0;
+      var removed = 0;
+      var untouched = 0;
+      var skipped = 0;
+      var refreshed = 0;
+
+      for (final dto in server) {
+        final remoteId = dto.remoteId;
+        if (remoteId == null) {
+          throw ArgumentError.value(dto, 'server', 'Baris server tanpa id');
+        }
+        serverIds.add(remoteId);
+        var local = byRemoteId[remoteId];
+        if (local != null && local.clientRef != dto.clientRef) {
+          // id server dipakai ulang untuk langganan lain (database server
+          // dibuat ulang): baris lokal itu sudah tidak ada di server.
+          if (local.syncState != SyncState.synced) {
+            _logPull(
+              'Baris server $remoteId dilewati: id yang sama dipakai '
+              'langganan lokal id ${local.id} yang belum terkirim',
+            );
+            skipped++;
+            continue;
+          }
+          await _deleteRow(local.id);
+          deleted.add(local.id);
+          removed++;
+          local = null;
+        }
+
+        if (local == null) {
+          final sameRef = byClientRef[dto.clientRef];
+          if (sameRef != null && !deleted.contains(sameRef.id)) {
+            // Misalnya baris `failed` yang POST-nya dulu sempat tersimpan.
+            // Indeks unik clientRef akan menolak INSERT; push yang
+            // menyelesaikannya.
+            _logPull(
+              'Baris server $remoteId dilewati: clientRef sudah dipakai '
+              'langganan lokal id ${sameRef.id} (${sameRef.syncState.name})',
+            );
+            skipped++;
+            continue;
+          }
+          if (!knownReferences(dto)) {
+            _logUnknownReferences(dto);
+            skipped++;
+            continue;
+          }
+          final id = await _db
+              .into(_db.subscriptions)
+              .insert(
+                dto.toCompanion().copyWith(
+                  createdAt: Value(now),
+                  updatedAt: Value(now),
+                  syncState: const Value(SyncState.synced),
+                ),
+              );
+          added++;
+          if (await _refreshPulled(id, now, refresh)) refreshed++;
+          continue;
+        }
+
+        if (local.syncState != SyncState.synced) {
+          // pending* (termasuk tombstone) dan failed: perubahan di HP yang
+          // belum terkirim tidak ditimpa (SY-9).
+          untouched++;
+          continue;
+        }
+        if (hasSameContent(_contentOf(local), dto, exact: true)) {
+          if (local.remoteVersion != dto.version) {
+            await _write(
+              local.id,
+              SubscriptionsCompanion(remoteVersion: Value(dto.version)),
+            );
+            versionOnly++;
+          }
+          continue;
+        }
+        if (!knownReferences(dto)) {
+          _logUnknownReferences(dto);
+          skipped++;
+          continue;
+        }
+        // ID lokal tetap, jadi ID notifikasinya juga tetap (R5).
+        await _write(
+          local.id,
+          _serverContent(dto).copyWith(updatedAt: Value(now)),
+        );
+        updated++;
+        if (await _refreshPulled(local.id, now, refresh)) refreshed++;
+      }
+
+      // Baris synced yang tidak ada lagi di server: dihapus di perangkat
+      // lain, atau database server dikosongkan (SY-16, 7.4.7).
+      for (final row in rows) {
+        if (row.syncState != SyncState.synced || deleted.contains(row.id)) {
+          continue;
+        }
+        final remoteId = row.remoteId;
+        if (remoteId == null || serverIds.contains(remoteId)) continue;
+        await _deleteRow(row.id);
+        removed++;
+      }
+
+      return PullResult(
+        added: added,
+        updated: updated,
+        versionOnly: versionOnly,
+        removed: removed,
+        untouched: untouched,
+        skipped: skipped,
+        refreshed: refreshed,
+      );
+    });
+  }
+
+  /// Rutinitas harian [refresh] untuk baris [id] yang baru ditulis pull.
+  /// `true` bila hasilnya beda; baris lalu menjadi `pendingUpdate`.
+  Future<bool> _refreshPulled(
+    int id,
+    DateTime now,
+    Subscription Function(Subscription) refresh,
+  ) async {
+    final row = await _rawRow(id);
+    if (row == null) throw StateError('Baris $id hilang');
+    final model = _toModel(row);
+    final refreshed = refresh(model);
+    if (refreshed == model) return false;
+    await _write(
+      id,
+      _toCompanion(refreshed.copyWith(updatedAt: now))
+          .copyWith(syncState: const Value(SyncState.pendingUpdate)),
+    );
+    return true;
+  }
+
+  void _logUnknownReferences(SubscriptionDto dto) => _logPull(
+    'Baris server ${dto.remoteId} dilewati: kategori ${dto.categoryId} atau '
+    'katalog ${dto.catalogServiceId} tidak dikenal di HP ini',
+  );
+
+  void _logPull(String message) => log(message, name: 'SubscriptionSync');
 
   static const _pendingStates = [
     SyncState.pendingCreate,

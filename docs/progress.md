@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
-- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.4 (pull, B.3.3 selesai).
+- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.5 (pemicu, B.3.4 selesai).
   Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1 ke atas (skema v2) belum boleh
   dipasang ke iPhone asli sebelum B.3.H
 - Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
@@ -19,6 +19,79 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas B.3.4: pull, penggabungan, dan rescheduleAll
+- Yang dibuat/diubah:
+  - `lib/data/repositories/subscription_sync_store.dart`: `applyServerList` dan `PullResult`.
+  - `lib/data/repositories/local_subscription_repository.dart`: `applyServerList` dalam satu
+    transaksi Drift (tabel kasus di architecture.md 7.4.3).
+  - `lib/data/services/subscription_sync_service.dart`: `syncAndPull()` (push → pull →
+    `rescheduleAll`); `sync()` tetap push saja dan ditandai `@visibleForTesting`; pemeriksaan
+    `id`/`clientRef` ganda; satu ulangan untuk baris basi (K2); `SyncReport.pulled`,
+    `removedByPull`, `refreshedAfterPull`.
+  - Pengaturan (debug): `sync_debug_view_model.dart` memakai `syncAndPull()` dan menambah
+    "· ditarik N · dihapus M" bila > 0; subjudul `sync_debug_tile.dart` menjadi "Debug: kirim dan
+    tarik perubahan".
+  - Test: `fake_subscription_server.dart` hanya ditambah helper (`addOnServer`,
+    `deleteOnServer`, `recreateDatabase`, `listResponse`); `sync_dtos.dart` (baru);
+    `local_subscription_repository_pull_test.dart` (19), `subscription_sync_pull_test.dart`
+    (24), `subscription_sync_pull_concurrency_test.dart` (5),
+    `subscription_sync_two_devices_test.dart` (4), `fake_subscription_server_pull_test.dart`
+    (3), `sync_debug_pull_test.dart` (4). Total 1406: 1347 lama lulus tanpa diubah, 59 baru.
+  - `architecture.md` bagian 2, 7.4.3 (pelaksanaan pull, pengaman SY-16, catatan SY-9/SY-6),
+    7.4.7 (jangan membuat ulang database server); `requirements.md` SY-9 (satu kalimat SY-6);
+    `roadmap.md`. `pubspec.yaml`, skema Drift, `android/`, `ios/` tidak berubah.
+- Keputusan penting dan alasannya:
+  - **`sync()` tetap push saja** (K1): test B.3.3 memeriksa daftar request persis, jadi pull
+    tidak bisa masuk ke `sync()` tanpa mengubah test lama. Kode aplikasi hanya memakai
+    `syncAndPull()`.
+  - **Satu transaksi untuk seluruh daftar:** baris lokal dibaca ulang di dalam transaksi; pull
+    hanya menulis baris yang masih `synced`. Uji mutasi: mematikan pemeriksaan itu membuat 4
+    test gagal (2 repository, 2 konkurensi).
+  - **Rutinitas harian pada baris tarikan** (K2): baris yang dimajukan menjadi `pendingUpdate`
+    dan putaran diulang sekali per panggilan.
+  - **Pengaman SY-16:** daftar ditolak seluruhnya bila status bukan 200, body bukan array, JSON
+    rusak, satu item tidak valid (B.3.2), atau ada `id`/`clientRef` ganda (baru). Tidak ada
+    batas persentase, karena bertentangan dengan SY-16.
+  - Baris server dengan kategori/katalog tak dikenal, atau `clientRef` yang dipakai baris lokal
+    lain, dilewati dan dicatat di log; `remoteId` sama dengan `clientRef` beda diperlakukan
+    sebagai dua langganan berbeda.
+- Uji manual (10 Des 2026, emulator Android = A dan iOS Simulator iPhone 16 = B, `substrack-api`
+  lokal, akun khusus `b34@substrack.test`; perintah terminal oleh agent, layar oleh pemilik;
+  pembaca sqlite kedua HP dan skrip MySQL ada di luar repo). Data lama kedua HP sengaja
+  dibiarkan (keputusan pemilik):
+  1. Persiapan: A daftar, B masuk. A sinkron → "dihapus 6" (6 baris `synced` milik akun b33 yang
+     sudah dihapus); B sinkron → Tes B32 IOS (pending sejak B.3.2) terunggah; A sinkron →
+     "ditarik 1", ID lokal baru 12 (bukan 1–9).
+  2. Tambah Netflix di A → B "ditarik 1"; ID jadwal Tes B32 IOS di B tetap.
+  3. Ubah di B (Netflix Premium, 65.000) → A "ditarik 1"; ID lokal A tetap 13, ID jadwal tetap,
+     judul pengingat ikut nama baru; server version 1.
+  4. Hapus Tes B32 IOS di A → B "dihapus 1"; jadwalnya hilang, jadwal Netflix Premium tetap.
+  5. Data basi: agent memundurkan tanggal di server ke 2026-11-20 lewat curl (version 2) → B
+     "Terkirim 1 · … · ditarik 1 · dihapus 0", tampil 20 Des; server 2026-12-20 version 3. A
+     "Terkirim 0 · gagal 0 · konflik 0" tanpa pemberitahuan, version 3 (SY-5).
+  6. Server mati: ubah di B 70.000 tanpa error; sinkron di A dan B → "Server tidak dapat
+     dihubungi…", tidak ada yang terhapus, B `pendingUpdate`. Server menyala: B "Terkirim 1", A
+     "ditarik 1"; version 4.
+  7. SY-16: Spotify ditambah di A dan ditarik B; "Belum Terkirim" ditambah di B tanpa sinkron;
+     agent menghapus semua langganan akun b34 di MySQL (akun tetap) → B "Terkirim 1 · … ·
+     ditarik 0 · dihapus 2", jadwal B hanya 40 (20 dan 30 hilang); A "ditarik 1 · dihapus 2";
+     kedua HP dan MySQL hanya berisi Belum Terkirim.
+  - Akun b34 dihapus lewat MySQL (langganan ikut, ON DELETE CASCADE); sisa akun `b3%` 0,
+    langganan yatim 0. Server yang dijalankan agent dihentikan; port 8080 kosong.
+- Catatan untuk sesi berikutnya:
+  - **Risiko untuk B.3.7: `remoteId` yang dipakai ulang setelah database server dibuat ulang**
+    (`DROP`/`TRUNCATE`/database baru, AUTO_INCREMENT kembali ke 1). Pull sudah menanganinya
+    untuk baris `synced` (`clientRef` beda → dianggap langganan lain). Push belum: baris
+    `pendingUpdate`/`pendingDelete` dengan `remoteId` lama bisa mengirim PUT/DELETE ke langganan
+    lain milik akun yang sama, dan POST yang mendapat `remoteId` yang masih dipegang baris
+    `synced` lain di HP akan melanggar indeks unik `remote_id`. Catatan "jangan membuat ulang
+    database server setelah ada data" sudah ada di architecture.md 7.4.7. `DELETE` biasa (seperti
+    skenario 7) tidak memicu masalah ini.
+  - **Data akun lain di HP:** skenario 1 memperlihatkan celah yang ditutup B.3.6. Baris
+    `synced` milik akun yang sudah dihapus terhapus saat akun lain sinkron, dan baris pending
+    terunggah ke akun baru. Penjaga ganti akun (`lastUserId`) wajib ada di B.3.6.
+  - **B.3.5:** pemicu memakai `syncAndPull()`, bukan `sync()`.
 
 ### 2026-12-10 — Tugas B.3.3: SubscriptionSyncService (push)
 - Yang dibuat/diubah:

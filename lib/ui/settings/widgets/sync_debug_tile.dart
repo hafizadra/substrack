@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../view_models/sync_debug_view_model.dart';
 
-/// Baris debug "Sinkronkan (debug)" (tugas B.3.3), khusus mode debug:
-/// mengirim antrean perubahan ke server sebelum ada pemicu otomatis.
+/// Baris debug "Sinkronkan (debug)" (tugas B.3.3, B.3.4), khusus mode
+/// debug: mengirim antrean perubahan lalu menarik daftar server sebelum ada
+/// pemicu otomatis.
 class SyncDebugTile extends ConsumerWidget {
   const SyncDebugTile({super.key});
 
@@ -23,9 +24,7 @@ class SyncDebugTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(Icons.sync),
       title: const Text('Sinkronkan (debug)'),
-      subtitle: Text(
-        state.message ?? 'Debug: kirim perubahan yang belum terkirim',
-      ),
+      subtitle: Text(state.message ?? 'Debug: kirim dan tarik perubahan'),
       trailing: state.isSyncing
           ? const SizedBox.square(
               dimension: 24,
