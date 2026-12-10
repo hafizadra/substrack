@@ -603,7 +603,7 @@ final class ApiClientProvider
   }
 }
 
-String _$apiClientHash() => r'5cf0bd1557a24680cfc8e46469c4613ae2859251';
+String _$apiClientHash() => r'a47992a8eefcda563832b31e3a5984264c6791ff';
 
 /// Kabar token ditolak server, dari [AuthInterceptor] ke
 /// `AuthSessionNotifier` (tugas B.2.8).
