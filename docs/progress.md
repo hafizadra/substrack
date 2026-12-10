@@ -5,8 +5,9 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
-- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.1 (migrasi Drift v2,
-  B.3.0 selesai). Uji iPhone berikutnya B.2.H, lalu B.3.H
+- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.2 (`SubscriptionDto` +
+  `SubscriptionApi`, B.3.1 selesai). Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1
+  (skema v2) belum boleh dipasang ke iPhone asli sebelum B.3.H
 - Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
   (10 Des 2026)
 
@@ -18,6 +19,81 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas B.3.1: migrasi Drift v2 dan penandaan sinkron
+- Yang dibuat/diubah:
+  - Commit terpisah `4688bc1` (sudah di-push): `build.yaml` (daftar database untuk
+    `make-migrations`) dan `drift_schemas/app_database/drift_schema_v1.json`, dibuat sebelum
+    `tables.dart` diubah. build_runner dengan dan tanpa `build.yaml` menghasilkan kode yang
+    sama.
+  - `tables.dart`: kolom `clientRef` (NOT NULL, `clientDefault`), `remoteVersion`,
+    `syncState` (default `pendingCreate`, CHECK nilai enum seperti kolom enum lain),
+    `syncError`; indeks unik `subscriptions_client_ref`. Baru: `sync_state.dart`,
+    `client_ref.dart`. `app_database.dart`: `schemaVersion` 2, `onUpgrade` (architecture.md
+    7.4.2). Generate: `app_database.g.dart`, `app_database.steps.dart`,
+    `drift_schema_v2.json`, `test/drift/app_database/generated/`.
+  - `local_subscription_repository.dart`: add → `pendingCreate` + clientRef; update →
+    `pendingUpdate` (tetap `pendingCreate` bila belum terkirim; `failed` kembali pending,
+    `syncError` dikosongkan); delete baris ber-`remoteId` → tombstone `pendingDelete`, tanpa
+    `remoteId` → hapus langsung; tombstone disembunyikan dari `watchAll`/`getById` dan
+    `update` padanya = `StateError`.
+  - Model domain, `SubscriptionRepository`, `SchedulingSubscriptionRepository`, ViewModel, UI,
+    `pubspec.yaml`, `android/`, `ios/` tidak berubah.
+  - Test baru (30): `migration_test.dart` (validasi skema 1→2; data v1 bulanan/tahunan/
+    trial/paused/cancelled/mingguan/triwulanan/pengingat mati/tanpa kategori/katalog/trial
+    terkonversi: 19 kolom lama identik, semua `pendingCreate`, clientRef unik 22 karakter,
+    indeks unik; database kosong; **gagal di tengah**), `client_ref_test.dart`,
+    `seed_ids_test.dart` (R4 no. 9), `local_subscription_repository_sync_test.dart` (status
+    per operasi; pengingat dibatalkan walau baris masih tombstone; `rescheduleAll` tidak
+    menjadwalkan tombstone). Total 1092: 1062 lama lulus tanpa diubah, 30 baru.
+- Keputusan penting dan alasannya:
+  - K1: `clientRef` NOT NULL lewat `alterTable` (bukan kolom nullable lewat `ADD COLUMN`),
+    seluruh migrasi dalam satu transaksi bersama `user_version`. Drift tidak membungkus
+    `onUpgrade` dalam transaksi; tanpa itu migrasi yang gagal di tengah membuat database tidak
+    bisa dibuka lagi.
+  - Test "gagal di tengah" memakai trigger SQLite `BEFORE UPDATE` yang ikut dipasang ulang
+    oleh `alterTable` lalu menggagalkan langkah 2 (setelah tabel dibangun ulang). Hasil:
+    `user_version` 1, tanpa `client_ref`, tanpa tabel sementara, data identik; setelah trigger
+    dibuang migrasi berhasil. Dibuktikan bermakna: tanpa `transaction` test ini gagal (kolom
+    `client_ref` tertinggal dengan versi 1).
+  - Template data-integrity bawaan generator diganti test sendiri, karena clientRef acak tidak
+    bisa dicocokkan dengan daftar baris yang diharapkan.
+  - **Di luar rencana (disetujui pemilik 10 Des 2026):** kolom `syncState` diberi CHECK
+    `sync_state IN ('synced', 'pendingCreate', 'pendingUpdate', 'pendingDelete', 'failed')`.
+    Alasan: sama dengan pola kolom enum lain di tabel ini (`billing_period`, `status`);
+    `textEnum` hanya memetakan nilai di Dart, jadi tanpa CHECK nilai salah yang ditulis lewat
+    SQL mentah (migrasi atau petugas sinkronisasi B.3.3) baru ketahuan sebagai error saat
+    dibaca. Dengan CHECK, penulisan itu langsung ditolak. Tidak mengubah perilaku untuk data
+    yang ditulis repository; ikut divalidasi test skema 1→2.
+- Uji manual (emulator Android, 10 Des 2026; perintah terminal oleh agent, layar oleh
+  pemilik): database lama di emulator (v1, 1 langganan) dipertahankan; build v1 dari worktree
+  `4688bc1` dipasang tanpa uninstall, pemilik menambah data (bulanan, trial, tahunan, trial
+  dibatalkan, pengingat mati tanpa kategori; total 7). Database disalin hanya setelah
+  `am force-stop` (tidak ada file `-wal`/`-shm`): `user_version` 1, 19 kolom. Build B.3.1
+  dipasang tanpa uninstall → logcat `SubsTrack: migrasi database v1 → v2 selesai, 7
+  langganan ditandai pendingCreate`; salinan sesudahnya `user_version` 2, 23 kolom, 19 kolom
+  lama dan tabel kategori/katalog identik (`diff`), clientRef unik 22 karakter, indeks unik
+  ada, `integrity_check` ok, `foreign_key_check` kosong. Dibuka ulang: log migrasi tidak
+  muncul lagi. Pemilik mencocokkan Dashboard, daftar, detail trial, dan daftar notifikasi
+  terjadwal dengan screenshot v1: sama. Tambah/ubah/hapus: baru `pendingCreate` dengan
+  clientRef baru, yang diubah tetap `pendingCreate` dengan clientRef sama, yang dihapus
+  hilang dari tabel (belum punya `remoteId`). Tombstone hanya teruji otomatis sampai B.3.3.
+- Catatan uji: katalog (US-03, R2.2) belum ada di UI, jadi `catalogServiceId` tidak bisa
+  diisi lewat layar; nilai itu diuji di `migration_test.dart`. Netflix tanpa kategori di uji
+  manual karena kategori memang tidak dipilih (bukan cacat).
+- Catatan untuk sesi berikutnya:
+  - **B.3.3:** baris `pendingCreate` yang POST-nya mungkin sudah sampai ke server tetapi
+    jawabannya hilang (`remoteId` masih null), lalu dihapus pengguna, langsung terhapus di HP
+    (aturan 7.4.2). Pull berikutnya bisa memunculkannya kembali dari server. Perlu ditangani
+    di B.3.3, misalnya baris yang pernah dicoba POST tidak dihapus langsung tetapi dikirim
+    ulang dengan clientRef yang sama (server menjawab 200 dengan `remoteId`), lalu DELETE.
+  - B.3.3 butuh method repository untuk membaca baris pending dan menandai `synced`; belum
+    dibuat di B.3.1.
+  - `lib/data/providers.g.dart` sudah basi sejak B.2.8 (`e9dda2d`): build_runner selalu
+    mengganti `_$apiClientHash`. Tidak di-commit di B.3.1 karena di luar tugas; sebaiknya
+    di-commit tersendiri.
+  - Skema berubah lagi → `schemaVersion` 3, build_runner, `make-migrations`, `from2To3`,
+    test data (architecture.md bagian 2, "Tambahan Tahap 2 (B.3.1)").
 
 ### 2026-12-10 — Tugas 7.4: uji di perangkat asli (ditutup)
 - Yang dibuat/diubah (dokumen saja, tanpa kode): `manual_test_reminders.md` putaran 8 (B9 ✅),

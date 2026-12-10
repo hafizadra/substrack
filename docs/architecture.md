@@ -172,6 +172,27 @@ test/fakes/                           # + fake_http_adapter, offline_http_adapte
 
 Repository langganan, Drift, dan pengingat tidak berubah di B.2; sinkronisasi baru di B.3.
 
+### Tambahan Tahap 2 (B.3.1, skema v2)
+
+```text
+build.yaml                            # daftar database untuk `drift_dev make-migrations`
+drift_schemas/app_database/
+├── drift_schema_v1.json              # snapshot skema per versi (generate, jangan diedit)
+└── drift_schema_v2.json
+lib/data/database/
+├── app_database.steps.dart           # pembantu stepByStep + bentuk tabel per versi (generate)
+├── sync_state.dart                   # enum SyncState (synced, pending*, failed)
+└── client_ref.dart                   # generateClientRef(): 22 karakter base64url dari Random.secure
+test/drift/app_database/
+├── migration_test.dart               # validasi skema + migrasi dengan data + gagal di tengah
+└── generated/                        # database per versi untuk test (generate)
+```
+
+Setiap kali skema berubah: naikkan `schemaVersion`, `dart run build_runner build`, lalu
+`dart run drift_dev make-migrations` (menambah snapshot, memperbarui file steps dan
+`generated/`; `migration_test.dart` yang sudah ada tidak ditimpa), lalu tulis langkah
+`fromNToM` dan test datanya.
+
 Override provider di test:
 
 - Widget test satu layar: ganti repository dengan versi palsu
@@ -277,8 +298,13 @@ disimpan sebagai kolom di langganan dan dijadwalkan di perangkat.
 | priceAfterTrialIdr | int nullable | BR-06 |
 | isConverted | bool, default false | BR-06 |
 | createdAt, updatedAt | DateTime | |
+| clientRef | text, unik (indeks) | skema v2 (B.3.1), lihat 7.4.2 |
+| remoteVersion | int nullable | skema v2 |
+| syncState | text (enum `SyncState`), default `pendingCreate` | skema v2 |
+| syncError | text nullable | skema v2 |
 
-Indeks: `(status)`, `(nextPaymentDate)`.
+Indeks: `(status)`, `(nextPaymentDate)`, `(categoryId)`, `(catalogServiceId)`, dan sejak v2
+indeks unik `(clientRef)`.
 
 Tanggal disimpan sebagai teks ISO tanpa jam supaya tidak bergeser karena zona waktu.
 Konversi ke/dari `DateTime` lokal hanya di repository.
@@ -674,13 +700,27 @@ ViewModel ──► SchedulingSubscriptionRepository ──► LocalSubscription
   dibatalkan saat itu juga (BR-10), bukan menunggu server.
 - **ID lokal tidak pernah berubah**, jadi ID notifikasi (`id × 10 + slot`, bagian 6) tetap
   stabil. Baris yang baru datang dari server mendapat ID lokal baru.
-- Migrasi v1 → v2 (migrasi pertama proyek): `schemaVersion` 2; `onUpgrade` `from < 2` menambah
-  keempat kolom, mengisi `clientRef` acak untuk setiap baris lama, menandai semua baris lama
-  `pendingCreate`, lalu membuat indeks unik `clientRef` (SQLite tidak bisa `ADD COLUMN …
-  UNIQUE`). Snapshot skema v1 dibuat dari commit sebelum B.3.1 dengan
-  `dart run drift_dev make-migrations`; test migrasi membuka database v1 berisi data dan
-  memeriksa datanya utuh. Dipasang ke HP berisi data (iPhone pemilik) hanya setelah test ini
-  lulus dan diuji di emulator dengan data tahap 1.
+- Migrasi v1 → v2 (migrasi pertama proyek, B.3.1): `schemaVersion` 2; `onUpgrade` memakai
+  `stepByStep(from1To2: …)` dan seluruhnya berada dalam **satu transaksi**, termasuk
+  `PRAGMA user_version = 2`. Langkahnya:
+  1. `alterTable` membangun ulang tabel `subscriptions` dalam bentuk v2 dan menyalin semua
+     baris. `clientRef` wajib (NOT NULL) dan SQLite tidak bisa `ADD COLUMN … NOT NULL` tanpa
+     bawaan tetap, jadi diisi penampung `v1-<id>`; `syncState` terisi `pendingCreate` dari
+     bawaannya.
+  2. Setiap penampung diganti `generateClientRef()`. `v1-<id>` tidak boleh tersisa: dua HP
+     sama-sama punya id 1, dan server menganggap clientRef sama di satu akun sebagai
+     langganan yang sama.
+  3. Indeks unik `subscriptions_client_ref` dibuat setelah semua baris terisi.
+
+  Drift sendiri tidak membungkus `onUpgrade` dalam transaksi. Tanpa transaksi, kegagalan di
+  tengah meninggalkan kolom baru dengan `user_version` masih 1, dan setiap pembukaan
+  berikutnya gagal ("duplicate column"). Dengan transaksi, kegagalan mengembalikan database
+  ke v1 yang utuh, dan pembukaan berikutnya mencoba lagi dari awal (diuji di
+  `migration_test.dart`). Keunikan `clientRef` memakai indeks terpisah, bukan `.unique()` di
+  kolom, supaya hasil migrasi sama persis dengan install baru (divalidasi `SchemaVerifier`).
+  Snapshot skema v1 dibuat dari commit sebelum perubahan skema (`4688bc1`). Uji manual di
+  emulator Android dengan data tahap 1 lulus 10 Des 2026 (entri B.3.1 di `progress.md`);
+  iPhone pemilik baru di B.3.H.
 
 #### 7.4.3 Satu putaran sinkronisasi
 
@@ -823,7 +863,7 @@ pembandingan (rincian file dan baris di `docs/progress.md` entri B.3.0):
 - Wajib di DTO (B.3.2): enum huruf besar; `reminderDaysBefore` null dikirim eksplisit (Drift
   punya bawaan 3, server tidak); nama dibandingkan setelah dinormalisasi server.
 - ID kategori dan katalog lokal mengikuti urutan insert seed (tanpa ID eksplisit). Urutannya
-  sama dengan `V2__seed.sql`, tetapi belum ada test yang mengunci ID-nya; ditambahkan di B.3.1.
+  sama dengan `V2__seed.sql`; sejak B.3.1 dikunci oleh `test/data/database/seed_ids_test.dart`.
 
 ## 8. Keputusan
 

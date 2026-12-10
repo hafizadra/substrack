@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../domain/models/subscription.dart';
 import '../database/app_database.dart';
+import '../database/client_ref.dart';
+import '../database/sync_state.dart';
 import 'subscription_repository.dart';
 
 /// [SubscriptionRepository] tahap 1: data disimpan di Drift (offline).
@@ -11,6 +13,17 @@ import 'subscription_repository.dart';
 /// - enum: sudah diubah otomatis oleh kolom `textEnum`;
 /// - `createdAt`/`updatedAt`: Drift menyimpan detik Unix dan membacanya
 ///   sebagai waktu lokal, jadi waktu dari [clock] dipotong ke detik lebih dulu.
+///
+/// Setiap perubahan juga menandai status sinkron baris (B.3.1,
+/// architecture.md 7.4.2). Model domain tidak tahu soal ini:
+/// - `add` → `pendingCreate` dengan `clientRef` baru;
+/// - `update` → `pendingUpdate`, kecuali baris yang belum pernah terkirim
+///   tetap `pendingCreate`; baris `failed` kembali pending;
+/// - `delete` baris yang sudah punya `remoteId` → *tombstone*
+///   (`pendingDelete`), supaya penghapusan sampai ke server walaupun sedang
+///   offline. Baris yang belum pernah terkirim langsung dihapus.
+/// Tombstone tidak pernah dikembalikan `watchAll` dan `getById`, dan tidak
+/// bisa diubah lagi (diperlakukan seperti id yang tidak ada).
 class LocalSubscriptionRepository implements SubscriptionRepository {
   /// [clock] memberi waktu sekarang; test mengisinya dengan waktu tetap.
   LocalSubscriptionRepository(this._db, {DateTime Function()? clock})
@@ -22,6 +35,7 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
   @override
   Stream<List<Subscription>> watchAll() {
     final query = _db.select(_db.subscriptions)
+      ..where(_isVisible)
       ..orderBy([
         (s) => OrderingTerm.asc(s.nextPaymentDate),
         (s) => OrderingTerm.asc(s.id),
@@ -48,7 +62,13 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
     final saved = subscription.copyWith(createdAt: now, updatedAt: now);
     final id = await _db
         .into(_db.subscriptions)
-        .insert(_toCompanion(saved).copyWith(createdAt: Value(now)));
+        .insert(
+          _toCompanion(saved).copyWith(
+            createdAt: Value(now),
+            clientRef: Value(generateClientRef()),
+            syncState: const Value(SyncState.pendingCreate),
+          ),
+        );
     return saved.copyWith(id: () => id);
   }
 
@@ -68,26 +88,64 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
         createdAt: existing.createdAt,
         updatedAt: _truncateToSeconds(_clock()),
       );
-      // createdAt dan remoteId tidak ada di companion (Value.absent), jadi
-      // nilai lamanya di database tidak tertimpa.
+      // createdAt, remoteId, clientRef, dan remoteVersion tidak ada di
+      // companion (Value.absent), jadi nilai lamanya tidak tertimpa.
       await (_db.update(
         _db.subscriptions,
-      )..where((s) => s.id.equals(id))).write(_toCompanion(saved));
+      )..where((s) => s.id.equals(id))).write(
+        _toCompanion(saved).copyWith(
+          syncState: Value(_syncStateAfterEdit(existing)),
+          syncError: const Value(null),
+        ),
+      );
       return saved;
     });
   }
 
   @override
-  Future<void> delete(int id) async {
-    await (_db.delete(_db.subscriptions)..where((s) => s.id.equals(id))).go();
+  Future<void> delete(int id) {
+    // Transaksi: keputusan hapus langsung atau tombstone memakai isi baris
+    // yang sama dengan yang ditulis.
+    return _db.transaction(() async {
+      final existing = await _findRow(id);
+      if (existing == null) return;
+      final byId = _db.subscriptions.id.equals(id);
+      if (existing.remoteId == null) {
+        await (_db.delete(_db.subscriptions)..where((_) => byId)).go();
+      } else {
+        await (_db.update(_db.subscriptions)..where((_) => byId)).write(
+          const SubscriptionsCompanion(
+            syncState: Value(SyncState.pendingDelete),
+            syncError: Value(null),
+          ),
+        );
+      }
+    });
   }
+
+  /// Baris yang terlihat pemanggil: semua kecuali tombstone.
+  Expression<bool> _isVisible($SubscriptionsTable s) =>
+      s.syncState.equalsValue(SyncState.pendingDelete).not();
 
   Future<SubscriptionRow?> _findRow(int id) {
     return (_db.select(
       _db.subscriptions,
-    )..where((s) => s.id.equals(id))).getSingleOrNull();
+    )..where((s) => s.id.equals(id) & _isVisible(s))).getSingleOrNull();
   }
 }
+
+/// Status sinkron setelah pengguna mengubah baris [row].
+SyncState _syncStateAfterEdit(SubscriptionRow row) => switch (row.syncState) {
+  SyncState.pendingCreate => SyncState.pendingCreate,
+  SyncState.synced || SyncState.pendingUpdate => SyncState.pendingUpdate,
+  // Pengguna mengubah baris yang ditolak server: dicoba kirim lagi.
+  SyncState.failed =>
+    row.remoteId == null ? SyncState.pendingCreate : SyncState.pendingUpdate,
+  // `_findRow` tidak pernah mengembalikan tombstone.
+  SyncState.pendingDelete => throw StateError(
+    'Langganan id ${row.id} sudah dihapus',
+  ),
+};
 
 Subscription _toModel(SubscriptionRow row) => Subscription(
   id: row.id,
@@ -110,8 +168,9 @@ Subscription _toModel(SubscriptionRow row) => Subscription(
   updatedAt: row.updatedAt,
 );
 
-/// Semua kolom yang boleh diubah pemanggil. `id`, `remoteId`, dan `createdAt`
-/// sengaja tidak diisi; `add` menambahkan `createdAt` sendiri.
+/// Semua kolom yang boleh diubah pemanggil. `id`, `remoteId`, `createdAt`,
+/// dan kolom sinkron sengaja tidak diisi; `add` dan `update` menambahkan
+/// yang perlu sendiri.
 SubscriptionsCompanion _toCompanion(Subscription s) => SubscriptionsCompanion(
   name: Value(s.name),
   priceIdr: Value(s.priceIdr),

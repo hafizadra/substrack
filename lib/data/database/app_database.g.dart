@@ -963,6 +963,51 @@ class $SubscriptionsTable extends Subscriptions
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _clientRefMeta = const VerificationMeta(
+    'clientRef',
+  );
+  @override
+  late final GeneratedColumn<String> clientRef = GeneratedColumn<String>(
+    'client_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: generateClientRef,
+  );
+  static const VerificationMeta _remoteVersionMeta = const VerificationMeta(
+    'remoteVersion',
+  );
+  @override
+  late final GeneratedColumn<int> remoteVersion = GeneratedColumn<int>(
+    'remote_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SyncState, String> syncState =
+      GeneratedColumn<String>(
+        'sync_state',
+        aliasedName,
+        false,
+        check: () => syncState.isIn(SyncState.values.map((s) => s.name)),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(SyncState.pendingCreate.name),
+      ).withConverter<SyncState>($SubscriptionsTable.$convertersyncState);
+  static const VerificationMeta _syncErrorMeta = const VerificationMeta(
+    'syncError',
+  );
+  @override
+  late final GeneratedColumn<String> syncError = GeneratedColumn<String>(
+    'sync_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -984,6 +1029,10 @@ class $SubscriptionsTable extends Subscriptions
     isConverted,
     createdAt,
     updatedAt,
+    clientRef,
+    remoteVersion,
+    syncState,
+    syncError,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1137,6 +1186,27 @@ class $SubscriptionsTable extends Subscriptions
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('client_ref')) {
+      context.handle(
+        _clientRefMeta,
+        clientRef.isAcceptableOrUnknown(data['client_ref']!, _clientRefMeta),
+      );
+    }
+    if (data.containsKey('remote_version')) {
+      context.handle(
+        _remoteVersionMeta,
+        remoteVersion.isAcceptableOrUnknown(
+          data['remote_version']!,
+          _remoteVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_error')) {
+      context.handle(
+        _syncErrorMeta,
+        syncError.isAcceptableOrUnknown(data['sync_error']!, _syncErrorMeta),
+      );
+    }
     return context;
   }
 
@@ -1226,6 +1296,24 @@ class $SubscriptionsTable extends Subscriptions
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      clientRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_ref'],
+      )!,
+      remoteVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_version'],
+      ),
+      syncState: $SubscriptionsTable.$convertersyncState.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}sync_state'],
+        )!,
+      ),
+      syncError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_error'],
+      ),
     );
   }
 
@@ -1242,6 +1330,8 @@ class $SubscriptionsTable extends Subscriptions
   $converterstatus = const EnumNameConverter<SubscriptionStatus>(
     SubscriptionStatus.values,
   );
+  static JsonTypeConverter2<SyncState, String, String> $convertersyncState =
+      const EnumNameConverter<SyncState>(SyncState.values);
 }
 
 class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
@@ -1283,6 +1373,17 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
   /// Disimpan Drift sebagai detik Unix (tanpa milidetik).
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Penanda acak buatan HP, unik (indeks `subscriptions_client_ref`).
+  /// `clientDefault` diisi Dart saat insert, jadi tidak ada bawaan di SQL.
+  final String clientRef;
+
+  /// `version` server terakhir yang diketahui; `null` = belum pernah terkirim.
+  final int? remoteVersion;
+  final SyncState syncState;
+
+  /// Pesan 400 dari server untuk baris `failed`.
+  final String? syncError;
   const SubscriptionRow({
     required this.id,
     this.remoteId,
@@ -1303,6 +1404,10 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
     required this.isConverted,
     required this.createdAt,
     required this.updatedAt,
+    required this.clientRef,
+    this.remoteVersion,
+    required this.syncState,
+    this.syncError,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1350,6 +1455,18 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
     map['is_converted'] = Variable<bool>(isConverted);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['client_ref'] = Variable<String>(clientRef);
+    if (!nullToAbsent || remoteVersion != null) {
+      map['remote_version'] = Variable<int>(remoteVersion);
+    }
+    {
+      map['sync_state'] = Variable<String>(
+        $SubscriptionsTable.$convertersyncState.toSql(syncState),
+      );
+    }
+    if (!nullToAbsent || syncError != null) {
+      map['sync_error'] = Variable<String>(syncError);
+    }
     return map;
   }
 
@@ -1390,6 +1507,14 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
       isConverted: Value(isConverted),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      clientRef: Value(clientRef),
+      remoteVersion: remoteVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteVersion),
+      syncState: Value(syncState),
+      syncError: syncError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncError),
     );
   }
 
@@ -1422,6 +1547,12 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
       isConverted: serializer.fromJson<bool>(json['isConverted']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      clientRef: serializer.fromJson<String>(json['clientRef']),
+      remoteVersion: serializer.fromJson<int?>(json['remoteVersion']),
+      syncState: $SubscriptionsTable.$convertersyncState.fromJson(
+        serializer.fromJson<String>(json['syncState']),
+      ),
+      syncError: serializer.fromJson<String?>(json['syncError']),
     );
   }
   @override
@@ -1451,6 +1582,12 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
       'isConverted': serializer.toJson<bool>(isConverted),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'clientRef': serializer.toJson<String>(clientRef),
+      'remoteVersion': serializer.toJson<int?>(remoteVersion),
+      'syncState': serializer.toJson<String>(
+        $SubscriptionsTable.$convertersyncState.toJson(syncState),
+      ),
+      'syncError': serializer.toJson<String?>(syncError),
     };
   }
 
@@ -1474,6 +1611,10 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
     bool? isConverted,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? clientRef,
+    Value<int?> remoteVersion = const Value.absent(),
+    SyncState? syncState,
+    Value<String?> syncError = const Value.absent(),
   }) => SubscriptionRow(
     id: id ?? this.id,
     remoteId: remoteId.present ? remoteId.value : this.remoteId,
@@ -1502,6 +1643,12 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
     isConverted: isConverted ?? this.isConverted,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    clientRef: clientRef ?? this.clientRef,
+    remoteVersion: remoteVersion.present
+        ? remoteVersion.value
+        : this.remoteVersion,
+    syncState: syncState ?? this.syncState,
+    syncError: syncError.present ? syncError.value : this.syncError,
   );
   SubscriptionRow copyWithCompanion(SubscriptionsCompanion data) {
     return SubscriptionRow(
@@ -1548,6 +1695,12 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
           : this.isConverted,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      clientRef: data.clientRef.present ? data.clientRef.value : this.clientRef,
+      remoteVersion: data.remoteVersion.present
+          ? data.remoteVersion.value
+          : this.remoteVersion,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      syncError: data.syncError.present ? data.syncError.value : this.syncError,
     );
   }
 
@@ -1572,13 +1725,17 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
           ..write('priceAfterTrialIdr: $priceAfterTrialIdr, ')
           ..write('isConverted: $isConverted, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('clientRef: $clientRef, ')
+          ..write('remoteVersion: $remoteVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('syncError: $syncError')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     remoteId,
     name,
@@ -1598,7 +1755,11 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
     isConverted,
     createdAt,
     updatedAt,
-  );
+    clientRef,
+    remoteVersion,
+    syncState,
+    syncError,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1621,7 +1782,11 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
           other.priceAfterTrialIdr == this.priceAfterTrialIdr &&
           other.isConverted == this.isConverted &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.clientRef == this.clientRef &&
+          other.remoteVersion == this.remoteVersion &&
+          other.syncState == this.syncState &&
+          other.syncError == this.syncError);
 }
 
 class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
@@ -1644,6 +1809,10 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
   final Value<bool> isConverted;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String> clientRef;
+  final Value<int?> remoteVersion;
+  final Value<SyncState> syncState;
+  final Value<String?> syncError;
   const SubscriptionsCompanion({
     this.id = const Value.absent(),
     this.remoteId = const Value.absent(),
@@ -1664,6 +1833,10 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
     this.isConverted = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.clientRef = const Value.absent(),
+    this.remoteVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.syncError = const Value.absent(),
   });
   SubscriptionsCompanion.insert({
     this.id = const Value.absent(),
@@ -1685,6 +1858,10 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
     this.isConverted = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.clientRef = const Value.absent(),
+    this.remoteVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.syncError = const Value.absent(),
   }) : name = Value(name),
        priceIdr = Value(priceIdr),
        billingPeriod = Value(billingPeriod),
@@ -1714,6 +1891,10 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
     Expression<bool>? isConverted,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? clientRef,
+    Expression<int>? remoteVersion,
+    Expression<String>? syncState,
+    Expression<String>? syncError,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1737,6 +1918,10 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
       if (isConverted != null) 'is_converted': isConverted,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (clientRef != null) 'client_ref': clientRef,
+      if (remoteVersion != null) 'remote_version': remoteVersion,
+      if (syncState != null) 'sync_state': syncState,
+      if (syncError != null) 'sync_error': syncError,
     });
   }
 
@@ -1760,6 +1945,10 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
     Value<bool>? isConverted,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String>? clientRef,
+    Value<int?>? remoteVersion,
+    Value<SyncState>? syncState,
+    Value<String?>? syncError,
   }) {
     return SubscriptionsCompanion(
       id: id ?? this.id,
@@ -1781,6 +1970,10 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
       isConverted: isConverted ?? this.isConverted,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      clientRef: clientRef ?? this.clientRef,
+      remoteVersion: remoteVersion ?? this.remoteVersion,
+      syncState: syncState ?? this.syncState,
+      syncError: syncError ?? this.syncError,
     );
   }
 
@@ -1848,6 +2041,20 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (clientRef.present) {
+      map['client_ref'] = Variable<String>(clientRef.value);
+    }
+    if (remoteVersion.present) {
+      map['remote_version'] = Variable<int>(remoteVersion.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(
+        $SubscriptionsTable.$convertersyncState.toSql(syncState.value),
+      );
+    }
+    if (syncError.present) {
+      map['sync_error'] = Variable<String>(syncError.value);
+    }
     return map;
   }
 
@@ -1872,7 +2079,11 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
           ..write('priceAfterTrialIdr: $priceAfterTrialIdr, ')
           ..write('isConverted: $isConverted, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('clientRef: $clientRef, ')
+          ..write('remoteVersion: $remoteVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('syncError: $syncError')
           ..write(')'))
         .toString();
   }
@@ -1906,6 +2117,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'subscriptions_catalog_service_id',
     'CREATE INDEX subscriptions_catalog_service_id ON subscriptions (catalog_service_id)',
   );
+  late final Index subscriptionsClientRef = Index(
+    'subscriptions_client_ref',
+    'CREATE UNIQUE INDEX subscriptions_client_ref ON subscriptions (client_ref)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1919,6 +2134,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     subscriptionsNextPaymentDate,
     subscriptionsCategoryId,
     subscriptionsCatalogServiceId,
+    subscriptionsClientRef,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2765,6 +2981,10 @@ typedef $$SubscriptionsTableCreateCompanionBuilder =
       Value<bool> isConverted,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<String> clientRef,
+      Value<int?> remoteVersion,
+      Value<SyncState> syncState,
+      Value<String?> syncError,
     });
 typedef $$SubscriptionsTableUpdateCompanionBuilder =
     SubscriptionsCompanion Function({
@@ -2787,6 +3007,10 @@ typedef $$SubscriptionsTableUpdateCompanionBuilder =
       Value<bool> isConverted,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<String> clientRef,
+      Value<int?> remoteVersion,
+      Value<SyncState> syncState,
+      Value<String?> syncError,
     });
 
 final class $$SubscriptionsTableReferences
@@ -2927,6 +3151,27 @@ class $$SubscriptionsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clientRef => $composableBuilder(
+    column: $table.clientRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remoteVersion => $composableBuilder(
+    column: $table.remoteVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SyncState, SyncState, String> get syncState =>
+      $composableBuilder(
+        column: $table.syncState,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get syncError => $composableBuilder(
+    column: $table.syncError,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3071,6 +3316,26 @@ class $$SubscriptionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get clientRef => $composableBuilder(
+    column: $table.clientRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remoteVersion => $composableBuilder(
+    column: $table.remoteVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncError => $composableBuilder(
+    column: $table.syncError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3199,6 +3464,20 @@ class $$SubscriptionsTableAnnotationComposer
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
+  GeneratedColumn<String> get clientRef =>
+      $composableBuilder(column: $table.clientRef, builder: (column) => column);
+
+  GeneratedColumn<int> get remoteVersion => $composableBuilder(
+    column: $table.remoteVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<SyncState, String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<String> get syncError =>
+      $composableBuilder(column: $table.syncError, builder: (column) => column);
+
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -3293,6 +3572,10 @@ class $$SubscriptionsTableTableManager
                 Value<bool> isConverted = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> clientRef = const Value.absent(),
+                Value<int?> remoteVersion = const Value.absent(),
+                Value<SyncState> syncState = const Value.absent(),
+                Value<String?> syncError = const Value.absent(),
               }) => SubscriptionsCompanion(
                 id: id,
                 remoteId: remoteId,
@@ -3313,6 +3596,10 @@ class $$SubscriptionsTableTableManager
                 isConverted: isConverted,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                clientRef: clientRef,
+                remoteVersion: remoteVersion,
+                syncState: syncState,
+                syncError: syncError,
               ),
           createCompanionCallback:
               ({
@@ -3335,6 +3622,10 @@ class $$SubscriptionsTableTableManager
                 Value<bool> isConverted = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<String> clientRef = const Value.absent(),
+                Value<int?> remoteVersion = const Value.absent(),
+                Value<SyncState> syncState = const Value.absent(),
+                Value<String?> syncError = const Value.absent(),
               }) => SubscriptionsCompanion.insert(
                 id: id,
                 remoteId: remoteId,
@@ -3355,6 +3646,10 @@ class $$SubscriptionsTableTableManager
                 isConverted: isConverted,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                clientRef: clientRef,
+                remoteVersion: remoteVersion,
+                syncState: syncState,
+                syncError: syncError,
               ),
           withReferenceMapper: (p0) => p0
               .map(

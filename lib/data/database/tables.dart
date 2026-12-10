@@ -6,6 +6,8 @@ import 'package:drift/drift.dart';
 
 import '../../domain/models/billing_period.dart';
 import '../../domain/models/subscription_status.dart';
+import 'client_ref.dart';
+import 'sync_state.dart';
 
 // Definisi tabel Drift tahap 1 (architecture.md bagian 4).
 //
@@ -63,6 +65,14 @@ class CatalogServices extends Table {
 @TableIndex(
   name: 'subscriptions_catalog_service_id',
   columns: {#catalogServiceId},
+)
+// Keunikan lewat indeks terpisah, bukan `.unique()` di kolom: SQLite tidak
+// bisa menambah kolom UNIQUE, dan migrasi v1 → v2 membuat indeks ini setelah
+// kolomnya terisi. Bentuknya sama untuk install baru dan hasil migrasi.
+@TableIndex(
+  name: 'subscriptions_client_ref',
+  columns: {#clientRef},
+  unique: true,
 )
 class Subscriptions extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -125,6 +135,22 @@ class Subscriptions extends Table {
   /// Disimpan Drift sebagai detik Unix (tanpa milidetik).
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  // Kolom sinkron (skema v2, B.3.1; architecture.md 7.4.2). Sengaja di akhir
+  // tabel, supaya urutan kolom hasil migrasi sama dengan install baru.
+
+  /// Penanda acak buatan HP, unik (indeks `subscriptions_client_ref`).
+  /// `clientDefault` diisi Dart saat insert, jadi tidak ada bawaan di SQL.
+  TextColumn get clientRef => text().clientDefault(generateClientRef)();
+
+  /// `version` server terakhir yang diketahui; `null` = belum pernah terkirim.
+  IntColumn get remoteVersion => integer().nullable()();
+  TextColumn get syncState => textEnum<SyncState>()
+      .withDefault(Constant(SyncState.pendingCreate.name))
+      .check(syncState.isIn(SyncState.values.map((s) => s.name)))();
+
+  /// Pesan 400 dari server untuk baris `failed`.
+  TextColumn get syncError => text().nullable()();
 
   // GLOB mencocokkan seluruh teks; NULL lolos CHECK, jadi kolom nullable aman.
   @override

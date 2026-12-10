@@ -200,7 +200,7 @@ Penilaian lewat presentasi. Konsekuensinya:
     architecture 7.4 ditulis ulang (local-first, kolom sinkron, alur, konflik, keluar, penjaga
     ganti akun, server sumber kebenaran), rincian roadmap ini, kriteria SY di requirements,
     pemeriksaan risiko R4 (aturan aplikasi vs CHECK dan DTO `substrack-api`)
-  - [ ] B.3.1 (S) Migrasi Drift v1 → v2 + snapshot skema v1 (`drift_dev make-migrations`);
+  - [x] B.3.1 (S) Migrasi Drift v1 → v2 + snapshot skema v1 (`drift_dev make-migrations`);
     `LocalSubscriptionRepository` mengisi `clientRef`/`syncState`; hapus baris terkirim =
     tombstone; `watchAll`/`getById` menyembunyikan tombstone; test ID seed kategori dan katalog
     sama dengan `V2__seed.sql` (temuan R4). Test: migrasi v1 → v2 dengan data (SY-15); setiap
