@@ -20,3 +20,13 @@ enum SyncState {
   /// Ditolak server (400); alasannya di `syncError`.
   failed,
 }
+
+/// Nilai `remoteVersion` untuk baris `pendingCreate` yang POST-nya sudah
+/// dikirim tetapi jawabannya belum diterima (B.3.3, architecture.md 7.4.2).
+///
+/// `version` dari server selalu ≥ 0, jadi nilai ini tidak pernah tertukar
+/// dengan versi sungguhan. Selama penanda ini ada, menghapus baris membuat
+/// *tombstone* (bukan hapus langsung), karena server mungkin sudah
+/// menyimpannya. Penanda ini tidak pernah dikirim ke server: repository
+/// mengubahnya menjadi `null` sebelum baris keluar sebagai DTO.
+const unconfirmedCreateVersion = -1;

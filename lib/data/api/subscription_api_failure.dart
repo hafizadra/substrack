@@ -15,7 +15,8 @@ sealed class SubscriptionApiFailure implements Exception {
   /// Menerjemahkan [ApiError] (hasil `ApiError.fromDioException`).
   factory SubscriptionApiFailure.fromApiError(ApiError error) =>
       switch (error) {
-        ApiUnreachable(:final reason) => RemoteUnreachable(reason),
+        ApiUnreachable(:final reason, :final requestNotSent) =>
+          RemoteUnreachable(reason, requestNotSent: requestNotSent),
         ApiProblem(statusCode: 404, code: 'SUBSCRIPTION_NOT_FOUND') =>
           const RemoteNotFound(),
         ApiProblem(statusCode: 409, code: 'SUBSCRIPTION_CONFLICT') =>
@@ -88,12 +89,17 @@ final class RemoteSessionExpired extends SubscriptionApiFailure {
 
 /// Server mati, tidak tersambung, atau timeout. [reason] untuk debug.
 final class RemoteUnreachable extends SubscriptionApiFailure {
-  const RemoteUnreachable(this.reason);
+  const RemoteUnreachable(this.reason, {this.requestNotSent = false});
 
   final String reason;
 
+  /// Lihat `ApiUnreachable.requestNotSent`: `true` hanya bila request pasti
+  /// belum sampai ke server.
+  final bool requestNotSent;
+
   @override
-  String toString() => 'RemoteUnreachable($reason)';
+  String toString() =>
+      'RemoteUnreachable($reason${requestNotSent ? ', belum terkirim' : ''})';
 }
 
 /// 5xx dari server.

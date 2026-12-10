@@ -12,8 +12,21 @@ sealed class ApiError implements Exception {
 
   /// Menerjemahkan [DioException] menjadi [ApiError].
   factory ApiError.fromDioException(DioException e) => switch (e.type) {
-    DioExceptionType.connectionError ||
-    DioExceptionType.connectionTimeout ||
+    // Gagal saat membuka koneksi: byte request belum terkirim (B.3.3).
+    // Dio 5 melempar `connectionTimeout` hanya dari `openUrl`, dan
+    // `connectionError` berisi `SocketException` juga dari `openUrl`
+    // (koneksi ditolak, host tidak ditemukan, tanpa jaringan).
+    DioExceptionType.connectionTimeout => ApiUnreachable(
+      e.type.name,
+      requestNotSent: true,
+    ),
+    DioExceptionType.connectionError => ApiUnreachable(
+      e.type.name,
+      // `connectionError` berisi `HttpException` ("Connection closed before
+      // full header was received") terjadi setelah request terkirim; server
+      // mungkin sudah memprosesnya.
+      requestNotSent: e.error is SocketException,
+    ),
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout => ApiUnreachable(e.type.name),
     DioExceptionType.cancel => const ApiCancelled(),
@@ -38,12 +51,19 @@ sealed class ApiError implements Exception {
 
 /// Server tidak tersambung atau koneksi putus. [reason] untuk debug saja.
 final class ApiUnreachable extends ApiError {
-  const ApiUnreachable(this.reason);
+  const ApiUnreachable(this.reason, {this.requestNotSent = false});
 
   final String reason;
 
+  /// `true` hanya bila pasti request belum terkirim (gagal saat membuka
+  /// koneksi). `false` = mungkin sudah sampai ke server, misalnya timeout
+  /// saat menunggu jawaban; petugas sinkronisasi menganggap POST-nya mungkin
+  /// sudah tersimpan (architecture.md 7.4.2).
+  final bool requestNotSent;
+
   @override
-  String toString() => 'ApiUnreachable($reason)';
+  String toString() =>
+      'ApiUnreachable($reason${requestNotSent ? ', belum terkirim' : ''})';
 }
 
 /// Server menjawab dengan status error.

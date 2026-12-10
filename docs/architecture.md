@@ -210,6 +210,34 @@ test/fakes/
 
 Provider `subscriptionApiProvider` dibuat di B.3.3, tempat ia pertama kali dipakai.
 
+### Tambahan Tahap 2 (B.3.3, push sinkronisasi)
+
+```text
+lib/data/
+├── api/api_error.dart                # + ApiUnreachable.requestNotSent (7.4.2)
+├── api/subscription_api_failure.dart # + RemoteUnreachable.requestNotSent
+├── database/sync_state.dart          # + unconfirmedCreateVersion = -1
+├── providers.dart                    # + subscriptionApiProvider, subscriptionSyncStoreProvider,
+│                                     #   subscriptionSyncServiceProvider (keepAlive)
+├── repositories/
+│   ├── subscription_sync_store.dart  # interface SubscriptionSyncStore + PendingChange, StoreWrite
+│   └── local_subscription_repository.dart # juga mengimplementasikan SubscriptionSyncStore
+└── services/
+    ├── sync_content.dart             # hasSameContent (15 kolom data), javaTrim (R4 no. 7)
+    └── subscription_sync_service.dart # push satu putaran, konflik, SyncReport, SyncNotice
+lib/ui/settings/
+├── view_models/sync_debug_view_model.dart # syncDebugMessage: "Terkirim N · gagal M · konflik K"
+└── widgets/sync_debug_tile.dart      # "Sinkronkan (debug)", hanya mode debug, sampai B.3.5
+test/fakes/
+└── fake_subscription_server.dart     # server palsu (HttpClientAdapter): offline, 401, 5xx,
+                                      #   jawaban hilang, hold(method) untuk test R7
+```
+
+`SubscriptionSyncStore` adalah pintu data khusus petugas sinkronisasi (baca antrean, tulis
+hasil server). Ia terpisah dari `SubscriptionRepository` supaya ViewModel tidak bisa
+memanggilnya, tetapi diimplementasikan oleh kelas Drift yang sama dan memakai database yang
+sama.
+
 Override provider di test:
 
 - Widget test satu layar: ganti repository dengan versi palsu
@@ -705,7 +733,7 @@ ViewModel ──► SchedulingSubscriptionRepository ──► LocalSubscription
 | --- | --- |
 | `remoteId` | sudah ada sejak tahap 1 (nullable, unik); diisi setelah POST berhasil |
 | `clientRef` (baru) | 22 karakter base64url acak dari `Random.secure()`, dibuat saat baris dibuat; unik. Cocok dengan pola server `^[A-Za-z0-9_-]{1,64}$` |
-| `remoteVersion` (baru) | `version` server terakhir yang diketahui; null bila belum pernah terkirim |
+| `remoteVersion` (baru) | `version` server terakhir yang diketahui; null bila belum pernah terkirim; **-1** (`unconfirmedCreateVersion`, B.3.3) bila POST sudah dikirim tetapi jawabannya belum diterima |
 | `syncState` (baru) | `synced`, `pendingCreate`, `pendingUpdate`, `pendingDelete`, `failed` |
 | `syncError` (baru, nullable) | pesan 400 dari server untuk baris `failed` |
 
@@ -713,8 +741,20 @@ ViewModel ──► SchedulingSubscriptionRepository ──► LocalSubscription
   terkirim; `failed` kembali ke pending karena pengguna mengubahnya).
 - `delete` baris yang punya `remoteId` → `pendingDelete` (*tombstone*), tidak langsung
   dihapus, supaya DELETE ke server tidak terlupa saat offline. Baris tanpa `remoteId` langsung
-  dihapus. `watchAll` dan `getById` tidak menampilkan baris `pendingDelete`. Pengingat
+  dihapus, **kecuali** `remoteVersion = -1`: POST-nya mungkin sudah tersimpan di server, jadi
+  baris itu juga menjadi tombstone (push: POST ulang dengan `clientRef` yang sama untuk
+  mendapat `remoteId`, lalu DELETE). `watchAll` dan `getById` tidak menampilkan baris `pendingDelete`. Pengingat
   dibatalkan saat itu juga (BR-10), bukan menunggu server.
+- Penanda -1 (B.3.3) dipasang tepat sebelum POST dan diganti `version` server saat jawaban
+  datang. Bila POST gagal dan request **pasti belum terkirim** (`requestNotSent`), penanda
+  dikembalikan ke null. Dio 5 `IOHttpClientAdapter` melempar `connectionTimeout` dan
+  `connectionError` + `SocketException` (koneksi ditolak, tanpa jaringan, host tidak dikenal)
+  dari `openUrl`, sebelum request ditulis, jadi keduanya `requestNotSent = true`.
+  `sendTimeout`, `receiveTimeout`, `connectionError` + `HttpException` ("Connection closed
+  before full header was received"), dan `unknown` + `SocketException` terjadi setelah
+  request mungkin sampai, jadi -1 tetap. Nilai -1 tidak pernah keluar ke server: baris
+  diubah ke DTO dengan `remoteVersion` null, dan PUT hanya untuk baris yang punya
+  `remoteId`. Skema v2 tidak punya CHECK pada `remote_version`, jadi tidak ada migrasi.
 - **ID lokal tidak pernah berubah**, jadi ID notifikasi (`id × 10 + slot`, bagian 6) tetap
   stabil. Baris yang baru datang dari server mendapat ID lokal baru.
 - Migrasi v1 → v2 (migrasi pertama proyek, B.3.1): `schemaVersion` 2; `onUpgrade` memakai
@@ -765,7 +805,29 @@ Push, per baris pending:
 | `pendingCreate` | `POST /` dengan `clientRef` | 201 → simpan `remoteId`, `remoteVersion`, `synced`. **200** (clientRef sudah ada, POST sebelumnya sampai tetapi jawabannya hilang) → simpan `remoteId`/`version` dari jawaban; bila isinya beda dengan isi lokal sekarang → `pendingUpdate` lalu PUT. Tidak pernah membuat duplikat |
 | `pendingUpdate` | `PUT /{remoteId}` isi lengkap + `remoteVersion` | 200 → `remoteVersion` baru, `synced`. 409 / 404 → lihat 7.4.4 |
 | `pendingDelete` | `DELETE /{remoteId}` | 204 atau 404 → hapus baris lokal |
+| `pendingDelete` tanpa `remoteId` (penanda -1) | `POST /` dengan `clientRef` sama, lalu `DELETE` | 201/200 → DELETE langsung di putaran yang sama. 400 → tombstone dibuang (dicatat di log) |
 | semua | — | 400 `VALIDATION` → `failed` + `syncError`; tidak dicoba lagi sampai pengguna mengubah baris itu, dan tidak menahan baris lain |
+
+Pelaksanaan push (B.3.3, `SubscriptionSyncService`):
+
+- Antrean dibaca sekali di awal putaran, urut `id`. Tanpa token → putaran tidak dimulai.
+  Offline, 5xx, 401, atau jawaban di luar kontrak menghentikan putaran (baris berikutnya
+  pasti gagal juga); 400/404/409 hanya memengaruhi baris itu.
+- Setelah POST/PUT berhasil, yang disimpan adalah **isi jawaban server** (sudah dinormalisasi,
+  misalnya nama di-*trim* seperti `String.trim()` Java), bukan isi lokal. Pengingat dijadwalkan
+  ulang sekali di akhir putaran bila ada isi yang berubah.
+- **Satu putaran pada satu waktu:** `sync()` yang dipanggil saat putaran berjalan
+  mengembalikan `Future` yang sama dan menandai "ulangi sekali". 401 membatalkan ulangan.
+- **Perubahan pengguna selama request berjalan (R7):** setiap tulisan hasil server dilakukan
+  dalam transaksi Drift yang membandingkan baris sekarang dengan yang dibaca saat request
+  dikirim (seluruh isi DTO persis + `syncState`; bukan `updatedAt`, karena resolusinya detik). Bila beda, isi
+  pengguna dipertahankan: hanya `remoteId`/`remoteVersion` dari server yang disimpan, baris
+  tetap pending dan dikirim di putaran berikutnya (log "perubahan pengguna dipertahankan").
+  Tombstone yang baru mendapat `remoteId` dari POST langsung di-DELETE.
+- Hasil putaran: `SyncReport` (terkirim, gagal, konflik isi beda, dihapus di perangkat lain,
+  alasan berhenti) dan `Stream<SyncNotice>` untuk pemberitahuan "… dari perangkat lain"
+  (ditampilkan baris debug sekarang, SnackBar global di B.3.5). 409 isi sama dihitung
+  "terkirim"; 409 isi beda dihitung "konflik", bukan "terkirim".
 
 Pull (`GET /`, selalu daftar lengkap, tidak ada filter "berubah sejak"):
 
@@ -801,6 +863,14 @@ padahal isinya sama.
 4. Paling banyak satu 409 per baris per putaran; 409 kedua ditunda ke putaran berikutnya.
 5. PUT dijawab **404** (dihapus di perangkat lain) → **hapus menang**: baris lokal dihapus,
    pengingatnya dibatalkan, pemberitahuan "<nama> sudah dihapus di perangkat lain."
+
+6. **Pengguna mengubah baris saat 409-nya sedang diselesaikan** (keputusan B.3.3, disetujui
+   10 Des 2026) → **perubahan pengguna menang**. Transaksi R7 (7.4.3) melihat baris sudah
+   berbeda dari isi yang dikirim, jadi isi server tidak ditulis; hanya `remoteId` dan
+   `version` server yang disimpan, baris tetap `pendingUpdate`, dan PUT dengan `version`
+   baru dikirim di putaran berikutnya. Tidak ada pemberitahuan; log mencatat "409 isi beda …
+   perubahan pengguna dipertahankan". Alasannya: perubahan itu dibuat pengguna setelah
+   melihat data, jadi lebih baru daripada isi server yang dibaca.
 
 Duplikat karena isi sama tidak digabung: Netflix yang dicatat terpisah di dua HP menjadi dua
 baris, dan pengguna menghapus salah satunya. Penggabungan berdasarkan nama terlalu berisiko.

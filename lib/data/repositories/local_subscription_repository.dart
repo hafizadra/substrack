@@ -1,10 +1,12 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/models/subscription.dart';
+import '../api/subscription_dto.dart';
 import '../database/app_database.dart';
 import '../database/client_ref.dart';
 import '../database/sync_state.dart';
 import 'subscription_repository.dart';
+import 'subscription_sync_store.dart';
 
 /// [SubscriptionRepository] tahap 1: data disimpan di Drift (offline).
 ///
@@ -19,12 +21,18 @@ import 'subscription_repository.dart';
 /// - `add` → `pendingCreate` dengan `clientRef` baru;
 /// - `update` → `pendingUpdate`, kecuali baris yang belum pernah terkirim
 ///   tetap `pendingCreate`; baris `failed` kembali pending;
-/// - `delete` baris yang sudah punya `remoteId` → *tombstone*
-///   (`pendingDelete`), supaya penghapusan sampai ke server walaupun sedang
-///   offline. Baris yang belum pernah terkirim langsung dihapus.
+/// - `delete` baris yang sudah punya `remoteId`, atau yang POST-nya sudah
+///   dikirim tanpa jawaban ([unconfirmedCreateVersion], B.3.3) →
+///   *tombstone* (`pendingDelete`), supaya penghapusan sampai ke server
+///   walaupun sedang offline. Baris yang belum pernah dikirim langsung
+///   dihapus.
 /// Tombstone tidak pernah dikembalikan `watchAll` dan `getById`, dan tidak
 /// bisa diubah lagi (diperlakukan seperti id yang tidak ada).
-class LocalSubscriptionRepository implements SubscriptionRepository {
+///
+/// Juga menerapkan [SubscriptionSyncStore] untuk petugas sinkronisasi
+/// (B.3.3); lihat dokumentasi antarmuka itu untuk aturan R7.
+class LocalSubscriptionRepository
+    implements SubscriptionRepository, SubscriptionSyncStore {
   /// [clock] memberi waktu sekarang; test mengisinya dengan waktu tetap.
   LocalSubscriptionRepository(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -110,7 +118,12 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
       final existing = await _findRow(id);
       if (existing == null) return;
       final byId = _db.subscriptions.id.equals(id);
-      if (existing.remoteId == null) {
+      // Baris yang POST-nya mungkin sudah tersimpan di server tetap menjadi
+      // tombstone, supaya petugas sinkronisasi bisa menghapusnya di server.
+      final maybeOnServer =
+          existing.remoteId != null ||
+          existing.remoteVersion == unconfirmedCreateVersion;
+      if (!maybeOnServer) {
         await (_db.delete(_db.subscriptions)..where((_) => byId)).go();
       } else {
         await (_db.update(_db.subscriptions)..where((_) => byId)).write(
@@ -123,6 +136,248 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
     });
   }
 
+  // ---------------------------------------------------------------------
+  // SubscriptionSyncStore (B.3.3)
+  // ---------------------------------------------------------------------
+
+  @override
+  Future<List<PendingChange>> pendingChanges() async {
+    final rows =
+        await (_db.select(_db.subscriptions)
+              ..where((s) => s.syncState.isInValues(_pendingStates))
+              ..orderBy([(s) => OrderingTerm.asc(s.id)]))
+            .get();
+    return [for (final row in rows) ?_pendingOf(row)];
+  }
+
+  @override
+  Future<bool> markCreateAttempted(PendingChange change) {
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null) return false;
+      if (row.remoteId == null && row.remoteVersion == null) {
+        await _write(
+          row.id,
+          const SubscriptionsCompanion(
+            remoteVersion: Value(unconfirmedCreateVersion),
+          ),
+        );
+      }
+      return true;
+    });
+  }
+
+  @override
+  Future<void> clearCreateAttempted(PendingChange change) {
+    // Penanda dari percobaan sebelumnya tetap dipasang: POST waktu itu
+    // mungkin sudah sampai.
+    if (change.createAttempted) return Future.value();
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null ||
+          row.remoteId != null ||
+          row.remoteVersion != unconfirmedCreateVersion) {
+        return;
+      }
+      if (row.syncState == SyncState.pendingDelete) {
+        // Dihapus pengguna selama POST yang ternyata tidak terkirim.
+        await _deleteRow(row.id);
+      } else {
+        await _write(
+          row.id,
+          const SubscriptionsCompanion(remoteVersion: Value(null)),
+        );
+      }
+    });
+  }
+
+  @override
+  Future<StoreWrite> markPushed(PendingChange change, SubscriptionDto saved) {
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null) return StoreWrite.rowGone;
+      if (!_unchanged(row, change)) {
+        return _keepLocal(row, saved.remoteId, saved.version);
+      }
+      await _write(row.id, _serverContent(saved));
+      return const StoreWrite(applied: true);
+    });
+  }
+
+  @override
+  Future<StoreWrite> markCreatedWithNewerLocal(
+    PendingChange change,
+    SubscriptionDto saved,
+  ) {
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null) return StoreWrite.rowGone;
+      final kept = await _keepLocal(row, saved.remoteId, saved.version);
+      return StoreWrite(applied: true, current: kept.current);
+    });
+  }
+
+  @override
+  Future<StoreWrite> acceptServerVersion(
+    PendingChange change,
+    SubscriptionDto server,
+  ) {
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null) return StoreWrite.rowGone;
+      if (!_unchanged(row, change)) {
+        return _keepLocal(row, row.remoteId, server.version);
+      }
+      await _write(
+        row.id,
+        SubscriptionsCompanion(
+          remoteVersion: Value(server.version),
+          syncState: const Value(SyncState.synced),
+          syncError: const Value(null),
+        ),
+      );
+      return const StoreWrite(applied: true);
+    });
+  }
+
+  @override
+  Future<StoreWrite> overwriteWithServer(
+    PendingChange change,
+    SubscriptionDto server, {
+    required Subscription Function(Subscription) refresh,
+  }) {
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null) return StoreWrite.rowGone;
+      if (!_unchanged(row, change)) {
+        // Perubahan pengguna selama request menang (keputusan B.3.3).
+        return _keepLocal(row, row.remoteId, server.version);
+      }
+      final now = _truncateToSeconds(_clock());
+      await _write(
+        row.id,
+        _serverContent(server).copyWith(updatedAt: Value(now)),
+      );
+      final overwritten = await _rawRow(row.id);
+      if (overwritten == null) throw StateError('Baris ${row.id} hilang');
+      final model = _toModel(overwritten);
+      final refreshed = refresh(model);
+      if (refreshed == model) return const StoreWrite(applied: true);
+      await _write(
+        row.id,
+        _toCompanion(refreshed.copyWith(updatedAt: now))
+            .copyWith(syncState: const Value(SyncState.pendingUpdate)),
+      );
+      final after = await _rawRow(row.id);
+      return StoreWrite(
+        applied: true,
+        routineChanged: true,
+        current: after == null ? null : _pendingOf(after),
+      );
+    });
+  }
+
+  @override
+  Future<void> removeTombstone(PendingChange change) async {
+    await (_db.delete(_db.subscriptions)..where(
+          (s) =>
+              s.id.equals(change.localId) &
+              s.syncState.equalsValue(SyncState.pendingDelete),
+        ))
+        .go();
+  }
+
+  @override
+  Future<String?> removeDeletedRemotely(PendingChange change) {
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null) return null;
+      await _deleteRow(row.id);
+      return row.name;
+    });
+  }
+
+  @override
+  Future<StoreWrite> markFailed(PendingChange change, String message) {
+    return _db.transaction(() async {
+      final row = await _rawRow(change.localId);
+      if (row == null) return StoreWrite.rowGone;
+      if (!_unchanged(row, change)) {
+        // Pengguna sudah mengubahnya; dicoba lagi di putaran berikutnya.
+        return StoreWrite(applied: false, current: _pendingOf(row));
+      }
+      await _write(
+        row.id,
+        SubscriptionsCompanion(
+          syncState: const Value(SyncState.failed),
+          syncError: Value(message),
+        ),
+      );
+      return const StoreWrite(applied: true);
+    });
+  }
+
+  static const _pendingStates = [
+    SyncState.pendingCreate,
+    SyncState.pendingUpdate,
+    SyncState.pendingDelete,
+  ];
+
+  /// Isi dari server: kolom data, `remoteId`, `remoteVersion`, lalu
+  /// `synced`. `clientRef` tidak ditulis ulang (sama dengan milik baris).
+  SubscriptionsCompanion _serverContent(SubscriptionDto server) =>
+      server.toCompanion().copyWith(
+        clientRef: const Value.absent(),
+        syncState: const Value(SyncState.synced),
+        syncError: const Value(null),
+      );
+
+  /// Baris berubah selama request: isi pengguna tetap, hanya `remoteId` dan
+  /// `remoteVersion` server yang disimpan. Baris tetap perlu dikirim:
+  /// `pendingUpdate`, atau tetap `pendingDelete` bila sudah dihapus.
+  Future<StoreWrite> _keepLocal(
+    SubscriptionRow row,
+    int? remoteId,
+    int? remoteVersion,
+  ) async {
+    await _write(
+      row.id,
+      SubscriptionsCompanion(
+        remoteId: Value(remoteId),
+        remoteVersion: Value(remoteVersion),
+        syncState: Value(
+          row.syncState == SyncState.pendingDelete
+              ? SyncState.pendingDelete
+              : SyncState.pendingUpdate,
+        ),
+      ),
+    );
+    final after = await _rawRow(row.id);
+    return StoreWrite(
+      applied: false,
+      current: after == null ? null : _pendingOf(after),
+    );
+  }
+
+  /// `true` bila baris masih persis seperti saat [change] dibaca: kolom
+  /// data, `remoteId`, `clientRef`, `version`, dan `syncState`. Tidak
+  /// memakai `updatedAt`, karena disimpan per detik dan dua simpanan dalam
+  /// detik yang sama tidak bisa dibedakan.
+  bool _unchanged(SubscriptionRow row, PendingChange change) =>
+      row.syncState == change.syncState && _contentOf(row) == change.content;
+
+  /// Baris apa adanya, termasuk tombstone.
+  Future<SubscriptionRow?> _rawRow(int id) => (_db.select(
+    _db.subscriptions,
+  )..where((s) => s.id.equals(id))).getSingleOrNull();
+
+  Future<void> _write(int id, SubscriptionsCompanion values) => (_db.update(
+    _db.subscriptions,
+  )..where((s) => s.id.equals(id))).write(values);
+
+  Future<void> _deleteRow(int id) =>
+      (_db.delete(_db.subscriptions)..where((s) => s.id.equals(id))).go();
+
   /// Baris yang terlihat pemanggil: semua kecuali tombstone.
   Expression<bool> _isVisible($SubscriptionsTable s) =>
       s.syncState.equalsValue(SyncState.pendingDelete).not();
@@ -133,6 +388,28 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
     )..where((s) => s.id.equals(id) & _isVisible(s))).getSingleOrNull();
   }
 }
+
+/// [PendingChange] untuk [row], atau `null` bila baris tidak perlu dikirim.
+PendingChange? _pendingOf(SubscriptionRow row) => switch (row.syncState) {
+  SyncState.pendingCreate ||
+  SyncState.pendingUpdate ||
+  SyncState.pendingDelete => PendingChange(
+    localId: row.id,
+    syncState: row.syncState,
+    content: _contentOf(row),
+    createAttempted: row.remoteVersion == unconfirmedCreateVersion,
+  ),
+  SyncState.synced || SyncState.failed => null,
+};
+
+/// Isi [row] sebagai DTO. [unconfirmedCreateVersion] dibuang di sini, jadi
+/// penanda itu tidak pernah keluar dari repository dan tidak pernah sampai
+/// ke server.
+SubscriptionDto _contentOf(SubscriptionRow row) => SubscriptionDto.fromRow(
+  row.remoteVersion == unconfirmedCreateVersion
+      ? row.copyWith(remoteVersion: const Value(null))
+      : row,
+);
 
 /// Status sinkron setelah pengguna mengubah baris [row].
 SyncState _syncStateAfterEdit(SubscriptionRow row) => switch (row.syncState) {

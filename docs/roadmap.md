@@ -211,10 +211,13 @@ Penilaian lewat presentasi. Konsekuensinya:
     `FakeHttpAdapter`; contoh data MTR/AT diperiksa dengan aturan server (R4).
     **Tambahan (disetujui 10 Des 2026):** `SubscriptionApi.fetchOne` (`GET /{id}`), karena
     penanganan 409 di architecture.md 7.4.4 langkah 1 perlu membaca isi server satu baris
-  - [ ] B.3.3 (B) `SubscriptionSyncService`: push antrean, satu putaran pada satu waktu,
+  - [x] B.3.3 (B) `SubscriptionSyncService`: push antrean, satu putaran pada satu waktu,
     konflik (7.4.4). Test: offline; POST timeout lalu ulang tanpa duplikat (SY-3); POST 200
     dengan isi beda → PUT; 409 isi sama / beda (SY-5, SY-6); 404 saat PUT dan DELETE (SY-7);
-    400 → `failed` (SY-8); 401 tidak menghapus antrean
+    400 → `failed` (SY-8); 401 tidak menghapus antrean.
+    **Tambahan (disetujui 10 Des 2026):** penanda `remoteVersion = -1` (POST terkirim, jawaban
+    belum diterima) dan `requestNotSent` di `ApiUnreachable`/`RemoteUnreachable`; baris debug
+    "Sinkronkan (debug)" di Pengaturan sampai pemicu B.3.5 ada
   - [ ] B.3.4 (S) Pull + penggabungan + `rescheduleAll`. Test: tambah/ubah/hapus dari server
     (SY-4); baris belum terkirim tidak ditimpa (SY-9); ID lokal tetap; pengingat dijadwalkan
     ulang; server kosong → baris `synced` terhapus (SY-16)

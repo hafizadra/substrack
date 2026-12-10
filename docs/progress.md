@@ -5,9 +5,9 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
-- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.3
-  (`SubscriptionSyncService`, B.3.2 selesai). Uji iPhone berikutnya B.2.H, lalu B.3.H. Build
-  B.3.1 (skema v2) belum boleh dipasang ke iPhone asli sebelum B.3.H
+- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.4 (pull, B.3.3 selesai).
+  Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1 ke atas (skema v2) belum boleh
+  dipasang ke iPhone asli sebelum B.3.H
 - Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
   (10 Des 2026)
 
@@ -19,6 +19,89 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas B.3.3: SubscriptionSyncService (push)
+- Yang dibuat/diubah:
+  - `lib/data/services/subscription_sync_service.dart`: satu putaran push (POST, PUT, DELETE,
+    POST+DELETE untuk tombstone ber-penanda -1), konflik 409 (7.4.4), 404 → hapus menang,
+    400 → `failed`; satu putaran pada satu waktu dengan "ulangi sekali"; `SyncReport` dan
+    `Stream<SyncNotice>`. Tanpa pull (B.3.4), tanpa pemicu otomatis (B.3.5), Keluar tidak
+    berubah (B.3.6).
+  - `lib/data/repositories/subscription_sync_store.dart` (interface) dan
+    `local_subscription_repository.dart` (implementasi, semua tulisan dalam transaksi R7;
+    `delete` membuat tombstone juga untuk `remoteVersion = -1`).
+  - `lib/data/services/sync_content.dart`: `hasSameContent` (15 kolom data; nama lewat
+    `javaTrim`, sama dengan `String.trim()` server) dan `javaTrim`.
+  - `lib/data/database/sync_state.dart`: `unconfirmedCreateVersion = -1`.
+  - `lib/data/api/api_error.dart`, `subscription_api_failure.dart`: `requestNotSent` (di luar
+    daftar file rencana awal; perlu untuk penyempurnaan penanda -1 yang diminta pemilik).
+  - `lib/data/providers.dart`: `subscriptionApiProvider`, `subscriptionSyncStoreProvider`,
+    `subscriptionSyncServiceProvider` (keepAlive).
+  - Pengaturan (debug): `sync_debug_view_model.dart` + `sync_debug_tile.dart`, baris
+    "Sinkronkan (debug)" dengan teks "Terkirim N · gagal M · konflik K" dan pemberitahuan.
+  - Test: `fake_subscription_server.dart` (server palsu dengan `hold` untuk R7),
+    `fake_subscription_server_test.dart`, `api_error_request_not_sent_test.dart`,
+    `local_subscription_repository_sync_store_test.dart`, `sync_content_test.dart`,
+    `subscription_sync_service_test.dart`, `subscription_sync_concurrency_test.dart`,
+    `sync_providers_test.dart`, `sync_debug_test.dart`. Total 1347: 1254 lama lulus tanpa
+    diubah, 93 baru.
+  - `architecture.md` bagian 2, 7.4.2, 7.4.3, 7.4.4; `roadmap.md`. `pubspec.yaml`, skema
+    Drift, `android/`, `ios/` tidak berubah.
+- Keputusan penting dan alasannya:
+  - **Penanda `remoteVersion = -1`** (disetujui): POST terkirim tetapi jawabannya belum
+    diterima. Baris itu, bila dihapus, menjadi tombstone (POST ulang dengan `clientRef` sama
+    lalu DELETE), supaya baris yang mungkin sudah tersimpan di server tidak tertinggal di
+    sana. Skema v2 tidak punya CHECK pada `remote_version` (diperiksa). -1 tidak pernah
+    dikirim ke server (diuji).
+  - **`requestNotSent`:** Dio 5.11.1 bisa membedakannya dengan andal (`connectionTimeout` dan
+    `connectionError` + `SocketException` terjadi di `openUrl`, sebelum request ditulis), jadi
+    penanda dikembalikan ke null pada kasus itu; baris yang dibuat lalu dihapus saat offline
+    tetap dihapus langsung. Rincian di architecture.md 7.4.2.
+  - **Perubahan pengguna menang** bila terjadi bersamaan dengan penyelesaian 409 isi beda
+    (disetujui); dicatat di log dan architecture.md 7.4.4 no. 6.
+  - Perbandingan R7 memakai isi baris persis + `syncState`, bukan `updatedAt` (resolusi
+    detik). Uji mutasi: mematikan perbandingan membuat 5 dari 8 test konkurensi gagal.
+  - "konflik" di baris debug = 409 isi beda (server menang); 409 isi sama dihitung
+    "terkirim".
+- Uji manual (10 Des 2026, emulator Android, `substrack-api` lokal, akun khusus
+  `b33@substrack.test`; perintah terminal dijalankan agent, layar oleh pemilik). Skrip
+  "perangkat lain" (curl) dan pembaca sqlite emulator ada di luar repo:
+  1. Unggah pertama: 8 baris lama `pendingCreate` → "Terkirim 8 · gagal 0"; MySQL 8 baris
+     version 0, clientRef 22 karakter; emulator `synced`, `remoteId` cocok.
+  2. Ubah Netflix 60.000 → server version 1, emulator `remoteVersion` 1.
+  3. Server mengubah Spotify 99.000, HP mengubah 150.000 → "Terkirim 0 · gagal 0" + "Spotify
+     diperbarui dari perangkat lain."; HP 99.000 version 1; pengingat ikut 99.000 (SY-6).
+  4. Server mengubah lalu mengembalikan harga Netflix (version 3, isi sama), HP simpan tanpa
+     perubahan → "Terkirim 1 · gagal 0 · konflik 0", tanpa pemberitahuan; HP version 3 (SY-5).
+  5. Server menghapus Canva Pro, HP mengubahnya → "Canva Pro sudah dihapus di perangkat
+     lain."; baris dan pengingat 41/42 hilang, pengingat lain tetap (SY-7).
+  6. Hapus Tes B32 di HP → DELETE; baris 19 hilang dari MySQL, tombstone terhapus.
+  7. Mode pesawat (`Network is unreachable`): tambah "Uji Offline" lalu sinkron → pesan
+     "Server tidak dapat dihubungi…", baris `pendingCreate` dengan `remoteVersion` NULL
+     (bukan -1); dihapus saat offline → hilang total tanpa tombstone; setelah online,
+     sinkron "Terkirim 0" dan AUTO_INCREMENT server tetap 20 (tidak ada POST).
+  8. 401 (server dijalankan ulang dengan JWT secret sementara lewat variabel lingkungan,
+     `.env` tidak diubah): ubah Uji b31 25.000 saat server normal, lalu sinkron saat secret
+     sementara → keluar ke layar Masuk; Uji b31 tetap 25.000 `pendingUpdate`, server tetap
+     23.232. Server normal lagi, masuk, sinkron → "Terkirim 1 · gagal 0 · konflik 0"; server
+     25.000 version 1.
+  - Akun uji dan 6 langganannya dihapus lewat MySQL; sisa akun 0, langganan yatim 0. Server
+    `substrack-api` sekarang berjalan dari terminal agent dengan `.env` normal.
+- Catatan untuk sesi berikutnya:
+  - **Uji 401 saat sinkron:** server dengan secret sementara harus dinyalakan *setelah*
+    aplikasi terbuka dan sudah masuk. Kalau aplikasi dibuka saat secret sudah beda,
+    `/auth/me` saat start (B.2.8) langsung mengeluarkan pengguna sebelum sinkron.
+  - **Server tidak menaikkan `version` untuk PUT yang isinya sama** (JPA tidak menulis apa
+    pun). Untuk membuat "409 isi sama" secara live, ubah lalu kembalikan nilainya di server.
+    `touchOnServer` di server palsu tetap menaikkan version, untuk mensimulasikan hasil akhir
+    SY-5.
+  - Satu run awal `flutter test` sempat "+1157 -1": penyebabnya file sumber diubah agent saat
+    test masih dikompilasi, bukan test yang kadang gagal. 20 run file sinkronisasi dan 15 run
+    penuh setelahnya lulus semua. Jangan mengubah file saat test berjalan.
+  - **B.3.4:** pull memakai `SubscriptionSyncStore` (tambah method) dengan pemeriksaan
+    `syncState` yang sama di transaksi; `rescheduleAll` sekali di akhir putaran sudah ada.
+  - **B.3.5:** SnackBar global berlangganan `SubscriptionSyncService.notices`; baris debug
+    diganti "Sinkronkan sekarang".
 
 ### 2026-12-10 — Tugas B.3.2: SubscriptionDto dan SubscriptionApi
 - Yang dibuat/diubah:

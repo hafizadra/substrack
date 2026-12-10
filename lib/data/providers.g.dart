@@ -823,3 +823,165 @@ final class AuthRepositoryProvider
 }
 
 String _$authRepositoryHash() => r'b36c134188a688a35e58962ff2adaf0f5ca9fa01';
+
+/// Endpoint langganan di server (tugas B.3.2), memakai [apiClientProvider]
+/// yang sama dengan login, jadi token dan aturan 401 ikut berlaku.
+
+@ProviderFor(subscriptionApi)
+final subscriptionApiProvider = SubscriptionApiProvider._();
+
+/// Endpoint langganan di server (tugas B.3.2), memakai [apiClientProvider]
+/// yang sama dengan login, jadi token dan aturan 401 ikut berlaku.
+
+final class SubscriptionApiProvider
+    extends
+        $FunctionalProvider<SubscriptionApi, SubscriptionApi, SubscriptionApi>
+    with $Provider<SubscriptionApi> {
+  /// Endpoint langganan di server (tugas B.3.2), memakai [apiClientProvider]
+  /// yang sama dengan login, jadi token dan aturan 401 ikut berlaku.
+  SubscriptionApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'subscriptionApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$subscriptionApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<SubscriptionApi> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SubscriptionApi create(Ref ref) {
+    return subscriptionApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SubscriptionApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SubscriptionApi>(value),
+    );
+  }
+}
+
+String _$subscriptionApiHash() => r'5f8b0690c51890e7d76326084dfb73238be30c4c';
+
+/// Pintu data petugas sinkronisasi (tugas B.3.3): repository lokal di atas
+/// database yang sama dengan [subscriptionRepositoryProvider].
+
+@ProviderFor(subscriptionSyncStore)
+final subscriptionSyncStoreProvider = SubscriptionSyncStoreProvider._();
+
+/// Pintu data petugas sinkronisasi (tugas B.3.3): repository lokal di atas
+/// database yang sama dengan [subscriptionRepositoryProvider].
+
+final class SubscriptionSyncStoreProvider
+    extends
+        $FunctionalProvider<
+          SubscriptionSyncStore,
+          SubscriptionSyncStore,
+          SubscriptionSyncStore
+        >
+    with $Provider<SubscriptionSyncStore> {
+  /// Pintu data petugas sinkronisasi (tugas B.3.3): repository lokal di atas
+  /// database yang sama dengan [subscriptionRepositoryProvider].
+  SubscriptionSyncStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'subscriptionSyncStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$subscriptionSyncStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<SubscriptionSyncStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SubscriptionSyncStore create(Ref ref) {
+    return subscriptionSyncStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SubscriptionSyncStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SubscriptionSyncStore>(value),
+    );
+  }
+}
+
+String _$subscriptionSyncStoreHash() =>
+    r'5e5a6a2d12a41553dc2b7eb0aae5466b3b92adc0';
+
+/// Petugas sinkronisasi (tugas B.3.3). `keepAlive`, karena menyimpan status
+/// putaran yang sedang berjalan dan stream pemberitahuannya.
+
+@ProviderFor(subscriptionSyncService)
+final subscriptionSyncServiceProvider = SubscriptionSyncServiceProvider._();
+
+/// Petugas sinkronisasi (tugas B.3.3). `keepAlive`, karena menyimpan status
+/// putaran yang sedang berjalan dan stream pemberitahuannya.
+
+final class SubscriptionSyncServiceProvider
+    extends
+        $FunctionalProvider<
+          SubscriptionSyncService,
+          SubscriptionSyncService,
+          SubscriptionSyncService
+        >
+    with $Provider<SubscriptionSyncService> {
+  /// Petugas sinkronisasi (tugas B.3.3). `keepAlive`, karena menyimpan status
+  /// putaran yang sedang berjalan dan stream pemberitahuannya.
+  SubscriptionSyncServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'subscriptionSyncServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$subscriptionSyncServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<SubscriptionSyncService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SubscriptionSyncService create(Ref ref) {
+    return subscriptionSyncService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SubscriptionSyncService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SubscriptionSyncService>(value),
+    );
+  }
+}
+
+String _$subscriptionSyncServiceHash() =>
+    r'133776745474a727f21fab47fbdf74d94e6f5444';

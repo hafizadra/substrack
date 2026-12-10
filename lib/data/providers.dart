@@ -8,6 +8,7 @@ import '../utils/serial_task_queue.dart';
 import 'api/api_client.dart';
 import 'api/auth_interceptor.dart';
 import 'api/session_rejection_signal.dart';
+import 'api/subscription_api.dart';
 import 'database/app_database.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/category_repository.dart';
@@ -16,6 +17,7 @@ import 'repositories/local_subscription_repository.dart';
 import 'repositories/remote_auth_repository.dart';
 import 'repositories/scheduling_subscription_repository.dart';
 import 'repositories/subscription_repository.dart';
+import 'repositories/subscription_sync_store.dart';
 import 'services/cached_token_storage.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_permission_service.dart';
@@ -24,6 +26,7 @@ import 'services/secure_token_storage.dart';
 import 'services/server_health_service.dart';
 import 'services/settings_service.dart';
 import 'services/subscription_maintenance_service.dart';
+import 'services/subscription_sync_service.dart';
 import 'services/token_storage.dart';
 
 part 'providers.g.dart';
@@ -151,3 +154,29 @@ AuthRepository authRepository(Ref ref) => RemoteAuthRepository(
   ref.watch(apiClientProvider),
   ref.watch(tokenStorageProvider),
 );
+
+/// Endpoint langganan di server (tugas B.3.2), memakai [apiClientProvider]
+/// yang sama dengan login, jadi token dan aturan 401 ikut berlaku.
+@Riverpod(keepAlive: true)
+SubscriptionApi subscriptionApi(Ref ref) =>
+    SubscriptionApi(ref.watch(apiClientProvider));
+
+/// Pintu data petugas sinkronisasi (tugas B.3.3): repository lokal di atas
+/// database yang sama dengan [subscriptionRepositoryProvider].
+@Riverpod(keepAlive: true)
+SubscriptionSyncStore subscriptionSyncStore(Ref ref) =>
+    LocalSubscriptionRepository(ref.watch(appDatabaseProvider));
+
+/// Petugas sinkronisasi (tugas B.3.3). `keepAlive`, karena menyimpan status
+/// putaran yang sedang berjalan dan stream pemberitahuannya.
+@Riverpod(keepAlive: true)
+SubscriptionSyncService subscriptionSyncService(Ref ref) {
+  final service = SubscriptionSyncService(
+    store: ref.watch(subscriptionSyncStoreProvider),
+    api: ref.watch(subscriptionApiProvider),
+    maintenance: ref.watch(subscriptionMaintenanceServiceProvider),
+    tokenStorage: ref.watch(tokenStorageProvider),
+  );
+  ref.onDispose(service.dispose);
+  return service;
+}
