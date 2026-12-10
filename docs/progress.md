@@ -4,13 +4,10 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: Tahap 2 — B.3 selesai kecuali B.3.H (B.3.7 10 Des 2026; 7.4 ditutup 10 Des 2026; B.2
-  selesai 9 Des 2026)
-- Tugas berikutnya: commit B.3.7 (MTS-01 … MTS-13 lulus 10 Des 2026, kolom Hasil diisi
-  pemilik); lalu B.2.H + B.3.H dalam satu sesi di iPhone asli (persiapan data
-  demo di `manual_test_sync.md` 4.1 lebih dulu); lalu P.1 (US-17)
-- Blocker: tidak ada. Build B.3 belum dipasang ke iPhone asli; dipasang pertama kali di sesi
-  B.2.H + B.3.H
+- Fase: Tahap 2 — B.2 dan B.3 selesai, termasuk uji iPhone asli B.2.H + B.3.H (11 Des 2026)
+- Tugas berikutnya: P.1 (US-17)
+- Blocker: tidak ada. iPhone asli berisi build B.3 (HEAD `d588880`, release) dan masuk ke
+  akun presentasi `demo@substrack.com` dengan 5 langganan demo
 
 ## Log
 
@@ -20,6 +17,31 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas B.2.H + B.3.H: uji di iPhone asli lewat hotspot
+- Yang dibuat/diubah: hanya dokumen. `manual_test_auth.md` bagian 3 (hasil iPhone dan
+  catatan), `manual_test_sync.md` bagian 3 (hasil dan catatan putaran bagian 4),
+  `acceptance_test_mvp.md` bagian 5 (SY-15 lulus di iPhone asli), `roadmap.md` (B.2.H, B.3.H,
+  B.3). Kode, `pubspec.yaml`, `android/`, `ios/` tidak berubah (`git diff ios/ android/`
+  kosong setelah build iPhone).
+- Hasil: iPhone 16 Pro (iOS 27.2.1), Mac dan iPhone di hotspot yang sama, server lokal
+  lewat IP Mac, `./scripts/run_device.sh --release` tanpa menghapus aplikasi.
+  - B.3.H ✅: build tahap 1 → build B.3, layar Masuk (SY-15), Daftar akun presentasi, 5
+    langganan demo terunggah sekali (SY-2, MySQL id 39–43), tanpa unggah ulang setelah
+    tutup–buka; emulator di akun yang sama menarik data tanpa POST (SY-4); perubahan dari
+    emulator sampai ke iPhone lewat resume.
+  - B.2.H ✅: MTA-01 … MTA-13 dengan `uji.b29.iphone@substrack.test` setelah instal bersih
+    (MTA-12 (c) dilewati, build release). Akun uji dihapus dari server sesudahnya.
+  - Penutup: masuk lagi ke akun presentasi, data ditarik dari server tanpa dialog ganti akun.
+- Keputusan penting dan alasannya:
+  - **Akun presentasi = `demo@substrack.com`** (pilihan pemilik saat mendaftar; rencana awal
+    `demo@hafizadra.me` tidak dipakai). Akun ini menerima data tahap 1 iPhone; jangan dihapus.
+  - Urutan sesi: B.3.H dulu, lalu MTA, karena unggah pertama harus jatuh ke akun presentasi
+    dan instal bersih MTA-01 baru aman setelah data demo ada di server.
+- Catatan untuk sesi berikutnya: catatan bukan cacat (email kosong setelah 401, dialog kedua
+  tidak muncul di MTA-12 (d), izin notifikasi sekali per instalasi, `flutter run` nirkabel
+  gagal membuka aplikasi setelah instal bersih) ada di `manual_test_auth.md` bagian 3.
+  Pengingat pertama demo: 14 Des 2026.
 
 ### 2026-12-10 — Tugas B.3.7: uji menyeluruh sinkronisasi dan penutupan B.3 (kecuali B.3.H)
 - Yang dibuat/diubah:

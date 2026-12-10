@@ -100,7 +100,7 @@ B.3.2 (POST ulang dengan `clientRef` sama dijawab 200 dengan `id` sama).
 | Putaran | Perangkat | Tanggal | Hasil |
 |---|---|---|---|
 | MTS-01 – MTS-13 | A = emulator Android, B = iOS Simulator iPhone 16, akun `b37@substrack.test` | 10 Des 2026 | ✅ 13/13 (MTS-06 setelah perbaikan temuan 1) |
-| Bagian 4 (B.3.H) | iPhone asli (hotspot) | | Menunggu sesi B.2.H + B.3.H |
+| Bagian 4 (B.3.H) | iPhone 16 Pro (iOS 27.2.1, hotspot, build release) + emulator Android, akun presentasi `demo@substrack.com` | 11 Des 2026 | ✅ Langkah 1–10 (langkah 9 lewat instal bersih MTA dan penutup) |
 
 **Temuan:**
 
@@ -116,6 +116,23 @@ B.3.2 (POST ulang dengan `clientRef` sama dijawab 200 dengan `id` sama).
    Test baru `app_sync_notices_test` › "tombol "Sinkronkan sekarang": pemberitahuan dari
    putaran itu tetap tampil, …" (Android dan iOS) gagal dengan kode lama dan lulus setelah
    perbaikan. MTS-06 diulang dengan Netflix 61.000 (A) vs 71.000 (B).
+
+**Putaran bagian 4 (B.3.H, 11 Des 2026):** tanpa temuan.
+
+- Urutan: B.3.H lebih dulu, lalu MTA bagian 4 dengan akun uji, lalu masuk lagi ke akun
+  presentasi (4.1 langkah 4). Unggah pertama harus jatuh ke akun presentasi, dan MTA-01 butuh
+  instal bersih yang baru aman setelah data demo ada di server.
+- Data tahap 1 (build `ac04bfc`): Netflix 54.990 dan Spotify 54.990 bulanan, YouTube Premium
+  59.000 bulanan, iCloud 150.000 tahunan, Canva Pro trial (95.000 setelah trial). Build HEAD
+  dipasang tanpa menghapus aplikasi → layar Masuk (SY-15) → **Daftar** akun presentasi →
+  "5 langganan di HP ini disimpan ke akunmu." sekali; MySQL id 39–43, isi sama.
+- Tutup–buka dan kembali dari latar belakang: tanpa pemberitahuan lagi, tanpa POST.
+- Emulator masuk ke akun yang sama: 5 langganan, tanpa POST (SY-4). Netflix 65.000 di
+  emulator sampai ke iPhone lewat resume, lalu dikembalikan ke 54.990 (server version 2).
+- Penutup: setelah MTA, masuk ke akun presentasi di iPhone yang baru dipasang ulang → 5
+  langganan ditarik dari server, tanpa dialog ganti akun (antrean kosong) dan tanpa unggah.
+  Pengingat tidak bisa dilihat di build release; pengingat pertama 14 Des 2026 (3 hari
+  sebelum tagihan 17 Des). Akun presentasi dibiarkan.
 
 ## 4. iPhone asli lewat hotspot (B.3.H, oleh pemilik)
 

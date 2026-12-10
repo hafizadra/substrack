@@ -105,9 +105,25 @@ Uji sesi berakhir tetap memakai secret JWT sementara (MTA-11), bukan menghapus a
 |---|---|---|---|
 | MTA-01 – MTA-13 | Android (emulator), `uji.b29.android@substrack.test` | 9 Des 2026 | ✅ 13/13 |
 | MTA-01 – MTA-14 | iOS Simulator (iPhone 16, iOS 18.6), `uji.b29.ios@substrack.test` | 9 Des 2026 | ✅ 14/14 |
-| Bagian 4 | iPhone asli (hotspot) | | Menunggu 7.4 ditutup |
+| Bagian 4 (MTA-01 – MTA-13) | iPhone 16 Pro (iOS 27.2.1, hotspot, build release), `uji.b29.iphone@substrack.test` | 11 Des 2026 | ✅ 13/13 (MTA-12 (c) dilewati: alat debug tidak ada di build release) |
 
 **Temuan:** tidak ada. Semua MTA lulus sesuai dokumen, tanpa perubahan kode.
+
+**Catatan putaran iPhone (11 Des 2026), bukan cacat:**
+
+- Dijalankan setelah unggah pertama ke akun presentasi (B.3.H, `manual_test_sync.md` bagian
+  4). Instal bersih = hapus aplikasi dari layar utama, lalu `./scripts/run_device.sh
+  --release`. Pemasangan berhasil tetapi pembukaan otomatis lewat sambungan nirkabel gagal
+  ("Could not run …"); aplikasi dibuka dari ikon. MTA-01 tetap layar Masuk walaupun Keychain
+  masih berisi token akun presentasi.
+- MTA-11 (a): setelah sesi berakhir, kolom Email di layar Masuk kosong. Email hanya terisi
+  otomatis saat berpindah antara layar Masuk dan Daftar (`AuthPrefill`).
+- MTA-12 (d): dialog kedua "N perubahan belum terkirim…" tidak muncul, karena Netflix
+  ditambah, diubah, dan dihapus selama server mati sehingga antrean kosong. Netflix tidak
+  pernah sampai ke server.
+- Izin notifikasi diminta sekali per instalasi (setelah MTA-04); masuk lagi ke akun
+  presentasi di penutup tidak memintanya lagi.
+- Akun uji dihapus dari server setelah putaran (`DELETE`, sisa 0, langganan yatim 0).
 
 ## 4. iPhone asli lewat hotspot (oleh pemilik, setelah 7.4 ditutup)
 
