@@ -224,10 +224,15 @@ Penilaian lewat presentasi. Konsekuensinya:
     **Keputusan (disetujui 10 Des 2026):** `syncAndPull()` untuk kode aplikasi, `sync()` = push
     saja (`@visibleForTesting`); baris tarikan yang dimajukan rutinitas harian dikirim lewat
     satu ulangan; "ditarik/dihapus" di baris debug hanya bila > 0
-  - [ ] B.3.5 (S) Pemicu (masuk, buka setelah rutinitas, resume, debounce setelah perubahan);
+  - [x] B.3.5 (S) Pemicu (masuk, buka setelah rutinitas, resume, debounce setelah perubahan);
     unggah pertama dan pemberitahuannya (SY-2); bagian Akun: "Sinkronkan sekarang",
     "Terakhir disinkronkan", jumlah belum terkirim/gagal (SY-10). Test: ViewModel status
-    sinkron; pemicu tidak menumpuk; widget bagian Akun (Android dan iOS)
+    sinkron; pemicu tidak menumpuk; widget bagian Akun (Android dan iOS).
+    **Keputusan (disetujui 10 Des 2026):** satu pintu `SyncTrigger`; debounce lewat `onChanged`
+    di `SchedulingSubscriptionRepository`; batas resume dihitung dari putaran terakhir oleh
+    pemicu mana pun dan tidak berlaku bila putaran terakhir berhenti; N di SY-2 ditambahkan
+    sampai putaran tuntas pertama; pemicu otomatis mati di helper test (`autoSync`); baris
+    debug dipertahankan sampai B.3.7
   - [ ] B.3.6 (S) Keluar: kirim dulu, dialog bila antrean tidak kosong, hapus lokal +
     `cancelAll` (SY-11, SY-12); 401 tidak menghapus (SY-13); `lastUserId` (SY-14). **Mengubah
     test K3 lama** (`app_router_test` keluar lalu masuk lagi, `settings_screen_test` teks

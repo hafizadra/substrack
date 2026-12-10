@@ -10,6 +10,7 @@ import '../database/sync_state.dart';
 import '../services/sync_content.dart';
 import 'subscription_repository.dart';
 import 'subscription_sync_store.dart';
+import 'sync_status_store.dart';
 
 /// [SubscriptionRepository] tahap 1: data disimpan di Drift (offline).
 ///
@@ -35,8 +36,11 @@ import 'subscription_sync_store.dart';
 /// Juga menerapkan [SubscriptionSyncStore] untuk petugas sinkronisasi
 /// (B.3.3 push, B.3.4 pull); lihat dokumentasi antarmuka itu untuk aturan
 /// R7.
+///
+/// [SyncStatusStore] (B.3.5) memberi jumlah perubahan belum terkirim dan
+/// yang gagal untuk bagian Akun.
 class LocalSubscriptionRepository
-    implements SubscriptionRepository, SubscriptionSyncStore {
+    implements SubscriptionRepository, SubscriptionSyncStore, SyncStatusStore {
   /// [clock] memberi waktu sekarang; test mengisinya dengan waktu tetap.
   LocalSubscriptionRepository(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -138,6 +142,29 @@ class LocalSubscriptionRepository
         );
       }
     });
+  }
+
+  // ---------------------------------------------------------------------
+  // SyncStatusStore (B.3.5)
+  // ---------------------------------------------------------------------
+
+  @override
+  Stream<SyncCounts> watchSyncCounts() {
+    final query = _db.select(_db.subscriptions)
+      ..where((s) => s.syncState.equalsValue(SyncState.synced).not());
+    return query
+        .watch()
+        .map(
+          (rows) => SyncCounts(
+            pending: rows
+                .where((row) => _pendingStates.contains(row.syncState))
+                .length,
+            failed: rows
+                .where((row) => row.syncState == SyncState.failed)
+                .length,
+          ),
+        )
+        .distinct();
   }
 
   // ---------------------------------------------------------------------

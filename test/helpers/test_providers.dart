@@ -56,6 +56,10 @@ const testSession = AuthSession(
 /// - [authRepository]: bawaan tidak di-override, yaitu `RemoteAuthRepository`
 ///   asli di atas [tokenStorage] dan [httpAdapter] (sudah masuk, server mati).
 ///   Test layar Masuk memberi `FakeAuthRepository`.
+/// - [autoSync]: pemicu sinkronisasi otomatis (tugas B.3.5); bawaan `false`,
+///   supaya test yang membuka aplikasi tidak mengirim request sinkronisasi
+///   atau meninggalkan timer debounce. Tombol "Sinkronkan sekarang" tetap
+///   berfungsi. Test pemicu memberi `true`.
 /// - [overrides]: override lain, misalnya repository atau `todayProvider`.
 /// - [retry]: diteruskan ke Riverpod, misalnya `(_, _) => null` untuk
 ///   mematikan retry otomatis.
@@ -67,6 +71,7 @@ ProviderContainer createTestContainer({
   TokenStorage? tokenStorage,
   HttpClientAdapter? httpAdapter,
   AuthRepository? authRepository,
+  bool autoSync = false,
   List<Override> overrides = const [],
   Duration? Function(int retryCount, Object error)? retry,
 }) => ProviderContainer(
@@ -79,6 +84,7 @@ ProviderContainer createTestContainer({
     tokenStorage: tokenStorage,
     httpAdapter: httpAdapter,
     authRepository: authRepository,
+    autoSync: autoSync,
     overrides: overrides,
   ),
 );
@@ -94,6 +100,7 @@ ProviderScope testProviderScope({
   TokenStorage? tokenStorage,
   HttpClientAdapter? httpAdapter,
   AuthRepository? authRepository,
+  bool autoSync = false,
   List<Override> overrides = const [],
   Duration? Function(int retryCount, Object error)? retry,
 }) => ProviderScope(
@@ -106,6 +113,7 @@ ProviderScope testProviderScope({
     tokenStorage: tokenStorage,
     httpAdapter: httpAdapter,
     authRepository: authRepository,
+    autoSync: autoSync,
     overrides: overrides,
   ),
   child: child,
@@ -134,6 +142,7 @@ List<Override> _testOverrides({
   required TokenStorage? tokenStorage,
   required HttpClientAdapter? httpAdapter,
   required AuthRepository? authRepository,
+  required bool autoSync,
   required List<Override> overrides,
 }) {
   setTestSharedPreferences(sharedPreferences);
@@ -150,6 +159,7 @@ List<Override> _testOverrides({
     apiHttpAdapterProvider.overrideWithValue(
       httpAdapter ?? OfflineHttpAdapter(),
     ),
+    syncTriggersEnabledProvider.overrideWithValue(autoSync),
     // Hanya bila diberi: tanpa parameter ini perilaku test lama tidak berubah.
     if (authRepository != null)
       authRepositoryProvider.overrideWithValue(authRepository),

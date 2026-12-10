@@ -250,6 +250,33 @@ test/fakes/
 └── sync_dtos.dart                    # serverDto, withRemote, dataJson
 ```
 
+### Tambahan Tahap 2 (B.3.5, pemicu dan status sinkron)
+
+```text
+lib/data/
+├── providers.dart                    # + localChangeSignalProvider, syncStatusStoreProvider,
+│                                     #   syncPrefsProvider, syncTriggersEnabledProvider,
+│                                     #   syncTriggerProvider; repository diberi onChanged
+├── repositories/
+│   ├── scheduling_subscription_repository.dart # + onChanged (opsional) setelah tulisan berhasil
+│   ├── sync_status_store.dart        # interface SyncStatusStore.watchSyncCounts + SyncCounts
+│   └── local_subscription_repository.dart # juga mengimplementasikan SyncStatusStore
+└── services/
+    ├── local_change_signal.dart      # kabar perubahan, repository → SyncTrigger (tanpa dependensi)
+    ├── sync_prefs.dart               # last_synced_at, initial_upload_done, initial_upload_count
+    ├── sync_trigger.dart             # SyncTrigger: syncNow, requestSoon (debounce 2 dtk),
+    │                                 #   resumed (sekali per menit), SyncMessage
+    └── subscription_sync_service.dart # + SyncReport.uploaded (POST langganan baru)
+lib/ui/core/auto_sync_provider.dart   # AutoSync: dibuka/setelah masuk (setelah rutinitas harian),
+                                      #   keluar → batalkan debounce, resumed(); syncMessagesProvider
+lib/ui/settings/
+├── view_models/sync_status_view_model.dart # SyncStatusViewModel (StreamNotifier),
+│                                     #   SyncNowViewModel (Notifier), lastSyncedLabel, syncNowMessage
+└── widgets/sync_status_tile.dart     # "Sinkronkan sekarang" di bagian Akun
+lib/app.dart                          # + scaffoldMessengerKey (SnackBar sinkron global), AutoSync
+test/helpers/test_providers.dart      # + autoSync (bawaan false)
+```
+
 `SubscriptionSyncStore` adalah pintu data khusus petugas sinkronisasi (baca antrean, tulis
 hasil server). Ia terpisah dari `SubscriptionRepository` supaya ViewModel tidak bisa
 memanggilnya, tetapi diimplementasikan oleh kelas Drift yang sama dan memakai database yang
@@ -663,9 +690,9 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   diabaikan, tetap masuk (K4). Container yang dibuang selama request berjalan tidak
   menyentuh state (`ref.mounted`).
 - **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian), urutan dari atas:
-  email yang sedang dipakai → "Profil" (setelah US-17) → "SubsTrack Premium" (prototipe, tanpa
-  backend) → "Keluar". Di B.2.7 hanya email dan "Keluar", tanpa tempat kosong untuk Profil
-  dan Premium. Letaknya di bawah bagian Pengingat dan di atas alat debug **bersifat
+  email yang sedang dipakai → "Sinkronkan sekarang" (B.3.5, 7.4.3) → "Profil" (setelah
+  US-17) → "SubsTrack Premium" (prototipe, tanpa backend) → "Keluar". Di B.2.7 hanya email
+  dan "Keluar", tanpa tempat kosong untuk Profil dan Premium. Letaknya di bawah bagian Pengingat dan di atas alat debug **bersifat
   sementara**; tata letak final Pengaturan ditentukan di US-17 saat Profil dan Premium
   ditambahkan. Bagian ini tidak tampil bila belum masuk (hanya terjadi di test widget).
 - **Keluar:** dialog `AlertDialog.adaptive` ("Keluar dari akun?" / "Data langganan di HP ini
@@ -760,7 +787,13 @@ ViewModel ──► SchedulingSubscriptionRepository ──► LocalSubscription
   dihapus, supaya DELETE ke server tidak terlupa saat offline. Baris tanpa `remoteId` langsung
   dihapus, **kecuali** `remoteVersion = -1`: POST-nya mungkin sudah tersimpan di server, jadi
   baris itu juga menjadi tombstone (push: POST ulang dengan `clientRef` yang sama untuk
-  mendapat `remoteId`, lalu DELETE). `watchAll` dan `getById` tidak menampilkan baris `pendingDelete`. Pengingat
+  mendapat `remoteId`, lalu DELETE). Ini juga berlaku untuk baris `failed` yang pernah
+  dicoba POST: 400 tidak melepas penanda -1, karena server memeriksa aturan sebelum
+  `clientRef`, jadi 400 tidak menjamin baris itu belum pernah tersimpan. Menghapusnya
+  membuat tombstone singkat ("1 perubahan belum terkirim" di bagian Akun) sampai putaran
+  berikutnya mengirim POST ulang, dijawab 400, lalu tombstone dibuang (ditemukan di uji
+  manual B.3.5, test `subscription_sync_failed_tombstone_test.dart`). `watchAll` dan
+  `getById` tidak menampilkan baris `pendingDelete`. Pengingat
   dibatalkan saat itu juga (BR-10), bukan menunggu server.
 - Penanda -1 (B.3.3) dipasang tepat sebelum POST dan diganti `version` server saat jawaban
   datang. Bila POST gagal dan request **pasti belum terkirim** (`requestNotSent`), penanda
@@ -814,6 +847,58 @@ Pemicu (S3):
 | Tombol "Sinkronkan sekarang" di bagian Akun | dengan "Terakhir disinkronkan …" dan jumlah belum terkirim/gagal |
 
 Tidak ada sinkronisasi saat aplikasi tertutup (butuh package baru).
+
+Pelaksanaan pemicu (B.3.5):
+
+```text
+ViewModel ─► SchedulingSubscriptionRepository(onChanged) ─► LocalSubscriptionRepository
+                         │ add/update/delete berhasil
+                         ▼
+                 LocalChangeSignal ──► SyncTrigger.requestSoon() ─(2 dtk)─┐
+AutoSync (sesi kosong → ada, setelah rutinitas harian) ─► syncNow() ──────┤
+app.dart onResume ─► AutoSync.resumed() ─► SyncTrigger.resumed() ─────────┤
+"Sinkronkan sekarang" ─► SyncNowViewModel ─► syncNow() ───────────────────┴─► syncAndPull()
+```
+
+- **Satu pintu:** `SyncTrigger` (`syncTriggerProvider`, keepAlive). Semua pemicu berakhir di
+  `syncAndPull()`; belum masuk (token kosong) → tidak ada putaran. Pemicu saat putaran
+  berjalan tetap memanggil `syncAndPull()`, yang bergabung dan mengulang sekali (B.3.3);
+  hasil putaran yang sama dicatat sekali.
+- **Setelah perubahan:** `SchedulingSubscriptionRepository` memanggil `onChanged` setelah
+  tulisan ke Drift berhasil. Provider meneruskannya ke `LocalChangeSignal`, provider tanpa
+  dependensi, karena repository → pemicu langsung akan melingkar (pemicu → petugas
+  sinkronisasi → rutinitas harian → repository). ViewModel tidak tahu soal sinkronisasi.
+  Tulisan petugas sinkronisasi lewat `LocalSubscriptionRepository` langsung, jadi tidak
+  memicu debounce. Timer dimulai ulang di setiap perubahan; `syncNow()` membatalkannya.
+- **Saat dibuka dan setelah masuk:** `AutoSync` mendengarkan `authSessionProvider`; sesi
+  yang berganti dari kosong menjadi ada (dipulihkan saat start, masuk, atau daftar) →
+  tunggu `dailyMaintenanceProvider` (berhasil atau gagal) → `syncNow()`. Sesi menjadi kosong
+  (Keluar atau 401) → debounce dibatalkan. Pemicu tidak dipasang di `AuthSessionNotifier`.
+- **Resume:** `app.dart` meng-invalidate `todayProvider` dulu, lalu `AutoSync.resumed()`
+  menunggu rutinitas harian (berjalan lagi bila tanggal berganti). `SyncTrigger.resumed()`
+  dilewati hanya bila **putaran terakhir** (pemicu mana pun) selesai tanpa berhenti kurang
+  dari 1 menit lalu. Putaran yang berhenti (offline, 5xx) menghapus catatan itu, sehingga
+  batas ini tidak pernah menahan perubahan yang belum terkirim; setelah putaran tuntas,
+  perubahan baru sudah ditangani debounce.
+- **Waktu sinkron terakhir:** `last_synced_at` (shared_preferences, `SyncPrefs`), diisi setiap
+  putaran yang selesai tanpa berhenti; `SyncTrigger.completions` memberi tahu bagian Akun.
+  Putaran dari baris debug tidak mengisinya.
+- **Bagian Akun:** "Sinkronkan sekarang" dengan "Terakhir disinkronkan hari ini, 14.05"
+  (kemarin, "8 Des", atau "Belum pernah disinkronkan"), "N perubahan belum terkirim"
+  (`pending*` termasuk tombstone) dan "N langganan gagal disinkronkan" (`failed`, warna
+  error), keduanya hanya bila > 0, dari `SyncStatusStore.watchSyncCounts()`. Hasil tombol:
+  "Sinkronisasi selesai.", "Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi."
+  (offline/5xx), "Sinkronisasi gagal. Coba lagi nanti." (di luar kontrak), tanpa pesan untuk
+  401. Putaran otomatis tidak pernah menampilkan pesan error (SY-10).
+- **Pemberitahuan global:** `SyncTrigger.messages` (pemberitahuan petugas sinkronisasi +
+  unggah pertama) → `syncMessagesProvider` → `app.dart` menampilkan SnackBar lewat
+  `scaffoldMessengerKey` `MaterialApp.router`, di layar mana pun, bergantian (tanpa
+  `hideCurrentSnackBar`). `SyncMessage` tanpa `==`, supaya dua pesan sama tetap tampil.
+- **Test:** `syncTriggersEnabledProvider` bawaan `true`; helper test meng-override-nya
+  `false` (parameter `autoSync`), jadi test lama yang membuka aplikasi tidak mengirim request
+  atau meninggalkan timer. Tombol manual tetap berjalan. Waktu debounce dan resume diuji di
+  `testWidgets` (berjalan di FakeAsync) dengan jam `tester.binding.clock`.
+- **Baris debug** "Sinkronkan (debug)" dipertahankan sampai B.3.7 (test lama mewajibkannya).
 
 Push, per baris pending:
 
@@ -951,6 +1036,16 @@ Semua baris tanpa `remoteId` (data tahap 1, data selama B.2, data uji 7.4 di iPh
 dan menggabungkannya dengan data server. Tidak ada kolom pemilik: siapa pun yang pertama kali
 masuk dan sinkron menjadi pemiliknya. Pemberitahuan satu kali setelah unggah pertama: "N
 langganan di HP ini disimpan ke akunmu."
+
+Pelaksanaan (B.3.5): `SyncReport.uploaded` = POST langganan baru yang diterima server (201
+atau 200; tombstone tidak dihitung). Selama `initial_upload_done` (shared_preferences,
+`SyncPrefs`) belum diisi, setiap putaran menambahkan `uploaded` ke `initial_upload_count`,
+termasuk putaran yang terputus di tengah. Putaran pertama yang selesai tanpa berhenti
+mengisi penanda; bila total > 0, pemberitahuan tampil. Total 0 (HP tanpa data lama) tetap
+mengisi penanda tanpa pesan. Langganan yang ditambah setelah masuk tetapi sebelum putaran
+tuntas pertama ikut terhitung (disetujui). B.3.6 mengosongkan `last_synced_at`,
+`initial_upload_done`, dan `initial_upload_count` saat Keluar dan saat penjaga ganti akun
+membersihkan data.
 
 #### 7.4.6 Keluar, sesi berakhir, dan ganti akun (S7, S8)
 

@@ -27,6 +27,12 @@ import 'subscription_repository.dart';
 /// Pemanggil berhenti menunggu jadwal setelah [scheduleTimeout], supaya
 /// tombol Simpan tidak berputar selamanya bila plugin menggantung. Tugasnya
 /// tetap berjalan di antrean sesuai urutan; datanya sudah tersimpan.
+///
+/// [onChanged] (tugas B.3.5) dipanggil setelah `add`/`update`/`delete`
+/// berhasil ditulis ke database, sebelum pengingat dijadwalkan. Aplikasi
+/// memakainya untuk sinkronisasi ±2 detik setelah perubahan, sehingga
+/// ViewModel tidak perlu tahu soal sinkronisasi. Tidak dipanggil bila
+/// penulisan gagal.
 class SchedulingSubscriptionRepository implements SubscriptionRepository {
   /// [queue] harus antrean yang sama dengan `SubscriptionMaintenanceService`.
   /// [clock] memberi waktu lokal sekarang; test mengisinya dengan waktu tetap.
@@ -37,6 +43,7 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
     required this._queue,
     DateTime Function()? clock,
     this.scheduleTimeout = const Duration(seconds: 5),
+    this._onChanged,
   }) : _clock = clock ?? DateTime.now;
 
   /// Batas waktu pemanggil menunggu penjadwalan satu langganan.
@@ -46,6 +53,7 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
   final NotificationService _notifications;
   final SerialTaskQueue _queue;
   final DateTime Function() _clock;
+  final void Function()? _onChanged;
 
   @override
   Stream<List<Subscription>> watchAll() => _inner.watchAll();
@@ -56,6 +64,7 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<Subscription> add(Subscription subscription) async {
     final saved = await _inner.add(subscription);
+    _onChanged?.call();
     await _reschedule(saved);
     return saved;
   }
@@ -63,6 +72,7 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<Subscription> update(Subscription subscription) async {
     final saved = await _inner.update(subscription);
+    _onChanged?.call();
     await _reschedule(saved);
     return saved;
   }
@@ -70,6 +80,7 @@ class SchedulingSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<void> delete(int id) async {
     await _inner.delete(id);
+    _onChanged?.call();
     await _runScheduling(id, () => _cancelAllSlots(id));
   }
 

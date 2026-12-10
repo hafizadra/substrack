@@ -18,7 +18,7 @@ import 'token_storage.dart';
 
 /// Petugas sinkronisasi langganan (architecture.md 7.4.3–7.4.4): kirim
 /// antrean (*push*, tugas B.3.3), lalu tarik daftar server (*pull*, tugas
-/// B.3.4). Pemicu otomatis menyusul di B.3.5.
+/// B.3.4). Pemicu otomatis ada di `SyncTrigger` (B.3.5).
 ///
 /// Satu putaran [syncAndPull]: push → pull → `rescheduleAll` bila ada yang
 /// berubah. Pull hanya berjalan bila push selesai tanpa berhenti.
@@ -56,7 +56,7 @@ class SubscriptionSyncService {
   bool _rerunPull = false;
 
   /// Pemberitahuan untuk pengguna ("… diperbarui/dihapus dari perangkat
-  /// lain"). SnackBar di semua layar dipasang di B.3.5.
+  /// lain"). Diteruskan `SyncTrigger` ke SnackBar di semua layar (B.3.5).
   Stream<SyncNotice> get notices => _notices.stream;
 
   /// `true` selama putaran berjalan.
@@ -147,6 +147,7 @@ class SubscriptionSyncService {
     if (round.remindersDirty) await _maintenance.rescheduleAll();
     return SyncReport(
       pushed: round.pushed,
+      uploaded: round.uploaded,
       failed: round.failed,
       updatedElsewhere: round.updatedElsewhere,
       deletedElsewhere: round.deletedElsewhere,
@@ -224,11 +225,13 @@ class SubscriptionSyncService {
     if (!result.created && !hasSameContent(change.content, saved)) {
       final write = await _store.markCreatedWithNewerLocal(change, saved);
       round.pushed++;
+      round.uploaded++;
       await _continueWith(write.current, round, sendUpdate: true);
       return;
     }
     final write = await _store.markPushed(change, saved);
     round.pushed++;
+    round.uploaded++;
     if (write.applied) {
       round.remindersDirty |= !hasSameContent(
         change.content,
@@ -444,6 +447,7 @@ class SubscriptionSyncService {
 /// Penghitung satu putaran.
 class _Round {
   int pushed = 0;
+  int uploaded = 0;
   int failed = 0;
   int updatedElsewhere = 0;
   int deletedElsewhere = 0;
@@ -475,6 +479,7 @@ enum SyncStop {
 class SyncReport {
   const SyncReport({
     this.pushed = 0,
+    this.uploaded = 0,
     this.failed = 0,
     this.updatedElsewhere = 0,
     this.deletedElsewhere = 0,
@@ -486,6 +491,11 @@ class SyncReport {
 
   /// Perubahan yang sampai ke server (POST, PUT, DELETE, atau 409 isi sama).
   final int pushed;
+
+  /// Bagian dari [pushed]: langganan baru yang diterima server lewat POST
+  /// (201 atau 200), tanpa tombstone. Untuk pemberitahuan unggah pertama
+  /// (SY-2, tugas B.3.5).
+  final int uploaded;
 
   /// Langganan yang ditolak server (400) di putaran ini.
   final int failed;
@@ -511,6 +521,7 @@ class SyncReport {
 
   SyncReport merge(SyncReport next) => SyncReport(
     pushed: pushed + next.pushed,
+    uploaded: uploaded + next.uploaded,
     failed: failed + next.failed,
     updatedElsewhere: updatedElsewhere + next.updatedElsewhere,
     deletedElsewhere: deletedElsewhere + next.deletedElsewhere,
@@ -522,7 +533,8 @@ class SyncReport {
 
   @override
   String toString() =>
-      'SyncReport(pushed: $pushed, failed: $failed, updatedElsewhere: '
+      'SyncReport(pushed: $pushed, uploaded: $uploaded, failed: $failed, '
+      'updatedElsewhere: '
       '$updatedElsewhere, deletedElsewhere: $deletedElsewhere, '
       'pulled: $pulled, removedByPull: $removedByPull, refreshedAfterPull: '
       '$refreshedAfterPull, stoppedBy: ${stoppedBy?.name})';

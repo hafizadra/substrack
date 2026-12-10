@@ -58,13 +58,15 @@ final class AppDatabaseProvider
 String _$appDatabaseHash() => r'59cce38d45eeaba199eddd097d8e149d66f9f3e1';
 
 /// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
-/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
+/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2),
+/// lalu mengabari [localChangeSignalProvider] untuk sinkronisasi (B.3.5).
 
 @ProviderFor(subscriptionRepository)
 final subscriptionRepositoryProvider = SubscriptionRepositoryProvider._();
 
 /// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
-/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
+/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2),
+/// lalu mengabari [localChangeSignalProvider] untuk sinkronisasi (B.3.5).
 
 final class SubscriptionRepositoryProvider
     extends
@@ -75,7 +77,8 @@ final class SubscriptionRepositoryProvider
         >
     with $Provider<SubscriptionRepository> {
   /// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
-  /// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
+  /// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2),
+  /// lalu mengabari [localChangeSignalProvider] untuk sinkronisasi (B.3.5).
   SubscriptionRepositoryProvider._()
     : super(
         from: null,
@@ -111,7 +114,62 @@ final class SubscriptionRepositoryProvider
 }
 
 String _$subscriptionRepositoryHash() =>
-    r'd445a2fd52fab0827ce64385f8fa5ca4b39dc7c8';
+    r'9faac2b8c7d3fb9412f05e0413de4c4045de7038';
+
+/// Kabar perubahan langganan di HP ini (tugas B.3.5). Tanpa dependensi,
+/// supaya repository dan [syncTriggerProvider] tidak saling melingkar.
+
+@ProviderFor(localChangeSignal)
+final localChangeSignalProvider = LocalChangeSignalProvider._();
+
+/// Kabar perubahan langganan di HP ini (tugas B.3.5). Tanpa dependensi,
+/// supaya repository dan [syncTriggerProvider] tidak saling melingkar.
+
+final class LocalChangeSignalProvider
+    extends
+        $FunctionalProvider<
+          LocalChangeSignal,
+          LocalChangeSignal,
+          LocalChangeSignal
+        >
+    with $Provider<LocalChangeSignal> {
+  /// Kabar perubahan langganan di HP ini (tugas B.3.5). Tanpa dependensi,
+  /// supaya repository dan [syncTriggerProvider] tidak saling melingkar.
+  LocalChangeSignalProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'localChangeSignalProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$localChangeSignalHash();
+
+  @$internal
+  @override
+  $ProviderElement<LocalChangeSignal> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  LocalChangeSignal create(Ref ref) {
+    return localChangeSignal(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocalChangeSignal value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocalChangeSignal>(value),
+    );
+  }
+}
+
+String _$localChangeSignalHash() => r'65c875f348300af4c2036b4957df884df90b8948';
 
 @ProviderFor(categoryRepository)
 final categoryRepositoryProvider = CategoryRepositoryProvider._();
@@ -985,3 +1043,210 @@ final class SubscriptionSyncServiceProvider
 
 String _$subscriptionSyncServiceHash() =>
     r'133776745474a727f21fab47fbdf74d94e6f5444';
+
+/// Jumlah perubahan belum terkirim dan gagal untuk bagian Akun (tugas B.3.5),
+/// dari database yang sama dengan [subscriptionRepositoryProvider].
+
+@ProviderFor(syncStatusStore)
+final syncStatusStoreProvider = SyncStatusStoreProvider._();
+
+/// Jumlah perubahan belum terkirim dan gagal untuk bagian Akun (tugas B.3.5),
+/// dari database yang sama dengan [subscriptionRepositoryProvider].
+
+final class SyncStatusStoreProvider
+    extends
+        $FunctionalProvider<SyncStatusStore, SyncStatusStore, SyncStatusStore>
+    with $Provider<SyncStatusStore> {
+  /// Jumlah perubahan belum terkirim dan gagal untuk bagian Akun (tugas B.3.5),
+  /// dari database yang sama dengan [subscriptionRepositoryProvider].
+  SyncStatusStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncStatusStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncStatusStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncStatusStore> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SyncStatusStore create(Ref ref) {
+    return syncStatusStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncStatusStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncStatusStore>(value),
+    );
+  }
+}
+
+String _$syncStatusStoreHash() => r'315f5dada8ca0080013e30cd330fd1a93d15955c';
+
+/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+
+@ProviderFor(syncPrefs)
+final syncPrefsProvider = SyncPrefsProvider._();
+
+/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+
+final class SyncPrefsProvider
+    extends $FunctionalProvider<SyncPrefs, SyncPrefs, SyncPrefs>
+    with $Provider<SyncPrefs> {
+  /// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+  SyncPrefsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncPrefsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncPrefsHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncPrefs> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SyncPrefs create(Ref ref) {
+    return syncPrefs(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncPrefs value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncPrefs>(value),
+    );
+  }
+}
+
+String _$syncPrefsHash() => r'9f16c12adb79b8614f01e580b2a56b6c70428319';
+
+/// Menyalakan pemicu sinkronisasi otomatis (tugas B.3.5): saat dibuka,
+/// setelah masuk, saat kembali dari latar belakang, dan setelah perubahan.
+///
+/// Helper test meng-override provider ini menjadi `false` secara bawaan,
+/// supaya test lama yang membuka aplikasi tidak mengirim request atau
+/// meninggalkan timer. Tombol "Sinkronkan sekarang" tetap berfungsi.
+
+@ProviderFor(syncTriggersEnabled)
+final syncTriggersEnabledProvider = SyncTriggersEnabledProvider._();
+
+/// Menyalakan pemicu sinkronisasi otomatis (tugas B.3.5): saat dibuka,
+/// setelah masuk, saat kembali dari latar belakang, dan setelah perubahan.
+///
+/// Helper test meng-override provider ini menjadi `false` secara bawaan,
+/// supaya test lama yang membuka aplikasi tidak mengirim request atau
+/// meninggalkan timer. Tombol "Sinkronkan sekarang" tetap berfungsi.
+
+final class SyncTriggersEnabledProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Menyalakan pemicu sinkronisasi otomatis (tugas B.3.5): saat dibuka,
+  /// setelah masuk, saat kembali dari latar belakang, dan setelah perubahan.
+  ///
+  /// Helper test meng-override provider ini menjadi `false` secara bawaan,
+  /// supaya test lama yang membuka aplikasi tidak mengirim request atau
+  /// meninggalkan timer. Tombol "Sinkronkan sekarang" tetap berfungsi.
+  SyncTriggersEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncTriggersEnabledProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncTriggersEnabledHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return syncTriggersEnabled(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$syncTriggersEnabledHash() =>
+    r'10d690e7f5ebe32c03f57b810656fd13c46795b2';
+
+/// Pintu aplikasi ke sinkronisasi (tugas B.3.5). `keepAlive`, karena
+/// menyimpan timer debounce dan waktu putaran tuntas terakhir.
+
+@ProviderFor(syncTrigger)
+final syncTriggerProvider = SyncTriggerProvider._();
+
+/// Pintu aplikasi ke sinkronisasi (tugas B.3.5). `keepAlive`, karena
+/// menyimpan timer debounce dan waktu putaran tuntas terakhir.
+
+final class SyncTriggerProvider
+    extends $FunctionalProvider<SyncTrigger, SyncTrigger, SyncTrigger>
+    with $Provider<SyncTrigger> {
+  /// Pintu aplikasi ke sinkronisasi (tugas B.3.5). `keepAlive`, karena
+  /// menyimpan timer debounce dan waktu putaran tuntas terakhir.
+  SyncTriggerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncTriggerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncTriggerHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncTrigger> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SyncTrigger create(Ref ref) {
+    return syncTrigger(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncTrigger value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncTrigger>(value),
+    );
+  }
+}
+
+String _$syncTriggerHash() => r'f110b09243358becbf5aaca64ca228b476898c5b';

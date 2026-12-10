@@ -5,8 +5,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
-- Tugas berikutnya: B.2.H (uji US-01 di iPhone lewat hotspot); B.3.5 (pemicu, B.3.4 selesai).
-  Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1 ke atas (skema v2) belum boleh
+- Tugas berikutnya: B.3.6 (Keluar dan penjaga ganti akun), langsung setelah B.3.5; B.2.H
+  (uji US-01 di iPhone lewat hotspot). Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1 ke atas (skema v2) belum boleh
   dipasang ke iPhone asli sebelum B.3.H
 - Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
   (10 Des 2026)
@@ -19,6 +19,104 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas B.3.5: pemicu sinkronisasi, unggah pertama, status sinkron di Akun
+- Yang dibuat/diubah:
+  - Baru: `lib/data/services/sync_trigger.dart` (`SyncTrigger`: `syncNow`, `requestSoon`
+    debounce 2 detik, `resumed` sekali per menit, `SyncMessage`), `local_change_signal.dart`,
+    `sync_prefs.dart`; `lib/data/repositories/sync_status_store.dart` (`SyncStatusStore`,
+    `SyncCounts`); `lib/ui/core/auto_sync_provider.dart` (`AutoSync`, `syncMessagesProvider`);
+    `lib/ui/settings/view_models/sync_status_view_model.dart` (`SyncStatusViewModel`,
+    `SyncNowViewModel`, `lastSyncedLabel`, `syncNowMessage`);
+    `lib/ui/settings/widgets/sync_status_tile.dart`.
+  - Diubah: `scheduling_subscription_repository.dart` (`onChanged` opsional),
+    `local_subscription_repository.dart` (juga `SyncStatusStore`),
+    `subscription_sync_service.dart` (`SyncReport.uploaded`), `providers.dart` (+ `.g`),
+    `app.dart` (`scaffoldMessengerKey`, `AutoSync`, resume), `account_section.dart`
+    ("Sinkronkan sekarang" di antara email dan Keluar), `test/helpers/test_providers.dart`
+    (`autoSync`, bawaan `false`).
+  - Test baru (11 file, 67 test): `sync_trigger_test` (18, waktu palsu lewat `testWidgets`),
+    `sync_prefs_test` (5), `subscription_sync_uploaded_test` (5),
+    `subscription_sync_failed_tombstone_test` (1), `scheduling_subscription_repository_signal_test`
+    (4), `local_subscription_repository_sync_status_test` (3), `auto_sync_provider_test` (5),
+    `test_providers_auto_sync_test` (2), `sync_status_view_model_test` (12),
+    `sync_status_tile_test` (9, Android dan iOS), `app_sync_notices_test` (3). Total 1473: 1406
+    lama lulus tanpa diubah, 67 baru.
+  - `architecture.md` bagian 2, 7.3 (bagian Akun), 7.4.2 (tombstone baris `failed`), 7.4.3
+    (pelaksanaan pemicu), 7.4.5 (penanda unggah pertama); `roadmap.md`. `pubspec.yaml`, skema
+    Drift, `android/`, `ios/` tidak berubah.
+- Keputusan penting dan alasannya:
+  - **Pemicu "setelah perubahan" di dalam `SchedulingSubscriptionRepository`** (`onChanged`),
+    bukan pembungkus baru: `providers_test` memeriksa `isA<SchedulingSubscriptionRepository>`.
+    Kabarnya lewat `LocalChangeSignal` (provider tanpa dependensi), karena repository →
+    pemicu langsung melingkar (pemicu → petugas sinkronisasi → rutinitas harian → repository).
+  - **Pemicu sesi di `AutoSync`, bukan di `AuthSessionNotifier`:** test container lama
+    `session_expiry_test` memeriksa daftar request persis.
+  - **Jumlah belum terkirim/gagal lewat interface baru `SyncStatusStore`**, karena
+    `_AlwaysRefreshedStore` di test lama mengimplementasikan `SubscriptionSyncStore`.
+    **Status sinkron di `SyncPrefs`**, bukan `SettingsService`, karena `FakeSettingsService`
+    mengimplementasikan `SettingsService`.
+  - **Batas resume (tambahan pemilik):** dihitung dari putaran terakhir oleh pemicu mana pun,
+    dan **putaran yang berhenti menghapus catatannya**, jadi resume berikutnya selalu berjalan.
+    Pilihan awal "hanya dari putaran tuntas" masih bisa menahan perubahan yang gagal terkirim
+    10 detik setelah putaran tuntas sampai satu menit; ditemukan saat menulis test.
+  - **`SyncTrigger.dispose` sinkron:** `await` penutupan stream menggantung di dalam waktu
+    palsu `testWidgets`, dan tidak ada yang bergantung padanya.
+  - **Waktu palsu lewat `testWidgets`**, bukan `fakeAsync` langsung: `flutter_test` tidak
+    mengekspor `fake_async`, dan mengimpornya memicu lint `depend_on_referenced_packages`
+    (paket tidak ada di pubspec). `testWidgets` berjalan di FakeAsync; jam `SyncTrigger` diisi
+    `tester.binding.clock`.
+  - Putaran dari baris debug tidak memperbarui "Terakhir disinkronkan" (melewati
+    `SyncTrigger`); baris debug dipertahankan sampai B.3.7.
+- Uji manual (10 Des 2026, emulator Android = A dan iOS Simulator iPhone 16 = B, `substrack-api`
+  lokal, akun khusus `b35@substrack.test`; perintah terminal oleh agent, layar oleh pemilik;
+  skrip pembaca/penulis sqlite emulator, pengamat MySQL, dan "perangkat lain" (curl) di luar
+  repo). Data kedua HP dibersihkan dulu (`pm clear`, uninstall simulator). Tombol debug tidak
+  dipakai:
+  1. SY-2: 3 baris `pendingCreate` dimasukkan ke sqlite A, lalu daftar b35 di A → "3 langganan
+     di HP ini disimpan ke akunmu."; ketiga POST di server 0,33–0,39 detik setelah akun
+     dibuat (pemicu setelah daftar, bukan tombol). 1b: tutup lalu buka A → tanpa
+     pemberitahuan, tanpa POST, `last_synced_at` maju.
+  2. Masuk b35 di B → 3 langganan ditarik sendiri, tanpa pemberitahuan (N = 0), tanpa POST.
+  3. Debounce: percobaan pertama (tambah Netflix) terkirim lewat **pemicu resume**, karena
+     dialog izin notifikasi Android (setelah `pm clear`) dihitung sebagai resume; POST 0,49
+     detik setelah dialog ditutup. Diulang dengan mengubah harga tanpa dialog: jeda dari
+     perubahan terlihat di database A sampai PUT di server **1,94 detik**.
+  4. Resume di B < 1 menit sejak putaran terakhir → dilewati (harga tetap, jam tetap); > 1
+     menit → 61000 ditarik.
+  5. Ubah Lama Spotify di server, tutup lalu buka B → ditarik saat dibuka.
+  6. Server mati: ubah Lama iCloud di A → tanpa pesan (simpan, debounce, resume); Akun "1
+     perubahan belum terkirim"; tombol → "Server tidak dapat dihubungi…". Server menyala,
+     tombol → "Sinkronisasi selesai.", angka hilang, server 16000.
+  7. SY-6: Netflix diubah di server lalu di A tanpa keluar → SnackBar "Netflix diperbarui dari
+     perangkat lain." di layar detail (bukan Pengaturan); A dan server 65000.
+  8. SY-7: Lama Spotify dihapus di server lalu diubah di A → "Lama Spotify sudah dihapus di
+     perangkat lain.", detail menjadi tidak ditemukan, pengingatnya hilang, pengingat lain tetap.
+  9. SY-8: baris tahunan tanpa bulan tagihan dimasukkan ke sqlite A → saat dibuka "1
+     langganan gagal disinkronkan" merah tanpa pesan error; dihapus → baris gagal hilang.
+  - Akun b35 dan langganannya dihapus lewat MySQL; sisa akun `b3%` 0, langganan yatim 0;
+    server dihentikan, port 8080 kosong.
+- Koreksi rencana: menghapus baris `failed` yang pernah dicoba POST **tidak** langsung
+  dihapus, melainkan menjadi tombstone singkat, karena 400 tidak melepas penanda -1. Server
+  memeriksa aturan sebelum `clientRef`, jadi 400 tidak menjamin baris itu belum pernah
+  tersimpan. Putaran berikutnya mengirim POST ulang, dijawab 400, lalu tombstone dibuang.
+  Selama itu Akun menampilkan "1 perubahan belum terkirim" (sekitar 2 detik bila online).
+  Sesuai rancangan B.3.3; dikunci dengan `subscription_sync_failed_tombstone_test.dart` dan
+  dicatat di architecture.md 7.4.2.
+- Catatan untuk sesi berikutnya:
+  - **B.3.6 wajib mengosongkan `last_synced_at`, `initial_upload_done`, dan
+    `initial_upload_count`** (`SyncPrefs`) saat Keluar dan saat penjaga ganti akun membersihkan
+    data, supaya akun berikutnya tidak melihat status akun sebelumnya (waktu sinkron, atau
+    pemberitahuan unggah pertama yang tidak muncul).
+  - **Celah ganti akun sekarang aktif otomatis** sampai B.3.6: perangkat yang masih menyimpan
+    data akun lain mengunggahnya saat akun baru masuk, tanpa tombol. Uji manual selalu mulai
+    dari data bersih.
+  - Jam emulator Android sempat tertinggal sekitar 2 jam 32 menit dari Mac; "Terakhir
+    disinkronkan" memakai jam perangkat. Ukur selisihnya sebelum membandingkan waktu.
+  - Dialog izin notifikasi Android dan panel notifikasi memicu resume. Untuk menguji
+    debounce secara manual, pastikan izin sudah diberikan.
+  - `information_schema.TABLES.AUTO_INCREMENT` MySQL bisa basi (cache statistik); pakai
+    `MAX(id)` atau `SHOW CREATE TABLE`.
 
 ### 2026-12-10 — Tugas B.3.4: pull, penggabungan, dan rescheduleAll
 - Yang dibuat/diubah:

@@ -18,7 +18,9 @@ import 'repositories/remote_auth_repository.dart';
 import 'repositories/scheduling_subscription_repository.dart';
 import 'repositories/subscription_repository.dart';
 import 'repositories/subscription_sync_store.dart';
+import 'repositories/sync_status_store.dart';
 import 'services/cached_token_storage.dart';
+import 'services/local_change_signal.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_permission_service.dart';
 import 'services/notification_service.dart';
@@ -27,6 +29,8 @@ import 'services/server_health_service.dart';
 import 'services/settings_service.dart';
 import 'services/subscription_maintenance_service.dart';
 import 'services/subscription_sync_service.dart';
+import 'services/sync_prefs.dart';
+import 'services/sync_trigger.dart';
 import 'services/token_storage.dart';
 
 part 'providers.g.dart';
@@ -45,14 +49,25 @@ AppDatabase appDatabase(Ref ref) {
 }
 
 /// Repository langganan. Dibungkus [SchedulingSubscriptionRepository] supaya
-/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2).
+/// setiap simpan, ubah, dan hapus ikut memperbarui pengingat (tugas 6.2),
+/// lalu mengabari [localChangeSignalProvider] untuk sinkronisasi (B.3.5).
 @Riverpod(keepAlive: true)
 SubscriptionRepository subscriptionRepository(Ref ref) =>
     SchedulingSubscriptionRepository(
       LocalSubscriptionRepository(ref.watch(appDatabaseProvider)),
       ref.watch(notificationServiceProvider),
       queue: ref.watch(reminderScheduleQueueProvider),
+      onChanged: ref.watch(localChangeSignalProvider).notify,
     );
+
+/// Kabar perubahan langganan di HP ini (tugas B.3.5). Tanpa dependensi,
+/// supaya repository dan [syncTriggerProvider] tidak saling melingkar.
+@Riverpod(keepAlive: true)
+LocalChangeSignal localChangeSignal(Ref ref) {
+  final signal = LocalChangeSignal();
+  ref.onDispose(signal.close);
+  return signal;
+}
 
 @Riverpod(keepAlive: true)
 CategoryRepository categoryRepository(Ref ref) =>
@@ -179,4 +194,41 @@ SubscriptionSyncService subscriptionSyncService(Ref ref) {
   );
   ref.onDispose(service.dispose);
   return service;
+}
+
+/// Jumlah perubahan belum terkirim dan gagal untuk bagian Akun (tugas B.3.5),
+/// dari database yang sama dengan [subscriptionRepositoryProvider].
+@Riverpod(keepAlive: true)
+SyncStatusStore syncStatusStore(Ref ref) =>
+    LocalSubscriptionRepository(ref.watch(appDatabaseProvider));
+
+/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+@Riverpod(keepAlive: true)
+SyncPrefs syncPrefs(Ref ref) => SyncPrefs();
+
+/// Menyalakan pemicu sinkronisasi otomatis (tugas B.3.5): saat dibuka,
+/// setelah masuk, saat kembali dari latar belakang, dan setelah perubahan.
+///
+/// Helper test meng-override provider ini menjadi `false` secara bawaan,
+/// supaya test lama yang membuka aplikasi tidak mengirim request atau
+/// meninggalkan timer. Tombol "Sinkronkan sekarang" tetap berfungsi.
+@Riverpod(keepAlive: true)
+bool syncTriggersEnabled(Ref ref) => true;
+
+/// Pintu aplikasi ke sinkronisasi (tugas B.3.5). `keepAlive`, karena
+/// menyimpan timer debounce dan waktu putaran tuntas terakhir.
+@Riverpod(keepAlive: true)
+SyncTrigger syncTrigger(Ref ref) {
+  final service = ref.watch(subscriptionSyncServiceProvider);
+  final tokens = ref.watch(tokenStorageProvider);
+  final trigger = SyncTrigger(
+    syncAndPull: service.syncAndPull,
+    isSignedIn: () async => await tokens.read() != null,
+    prefs: ref.watch(syncPrefsProvider),
+    notices: service.notices,
+    localChanges: ref.watch(localChangeSignalProvider).changes,
+    automatic: ref.watch(syncTriggersEnabledProvider),
+  );
+  ref.onDispose(trigger.dispose);
+  return trigger;
 }

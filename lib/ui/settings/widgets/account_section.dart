@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/view_models/auth_session_view_model.dart';
 import '../../core/widgets/adaptive_dialog_action.dart';
+import 'sync_status_tile.dart';
 
 /// Bagian "Akun" di layar Pengaturan (US-01, tugas B.2.7): email yang sedang
-/// dipakai dan tombol "Keluar".
+/// dipakai, "Sinkronkan sekarang" dengan status sinkron (B.3.5), dan tombol
+/// "Keluar".
 ///
 /// Urutan yang direncanakan (architecture.md 7.3): email → "Profil" (US-17)
 /// → "SubsTrack Premium" (prototipe) → "Keluar". Baris Profil dan Premium
@@ -33,6 +35,7 @@ class AccountSection extends ConsumerWidget {
           title: Text(session.email),
           subtitle: const Text('Akun yang sedang dipakai'),
         ),
+        const SyncStatusTile(),
         ListTile(
           leading: Icon(Icons.logout, color: theme.colorScheme.error),
           title: Text(
