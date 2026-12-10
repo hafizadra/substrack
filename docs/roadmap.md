@@ -233,13 +233,18 @@ Penilaian lewat presentasi. Konsekuensinya:
     pemicu mana pun dan tidak berlaku bila putaran terakhir berhenti; N di SY-2 ditambahkan
     sampai putaran tuntas pertama; pemicu otomatis mati di helper test (`autoSync`); baris
     debug dipertahankan sampai B.3.7
-  - [ ] B.3.6 (S) Keluar: kirim dulu, dialog bila antrean tidak kosong, hapus lokal +
+  - [x] B.3.6 (S) Keluar: kirim dulu, dialog bila antrean tidak kosong, hapus lokal +
     `cancelAll` (SY-11, SY-12); 401 tidak menghapus (SY-13); `lastUserId` (SY-14). **Mengubah
     test K3 lama** (`app_router_test` keluar lalu masuk lagi, `settings_screen_test` teks
     dialog, `auth_session_view_model_test` group `signOut` bila memeriksa data lokal), masing-
     masing disebut di laporan; `session_expiry_test` K3 lulus tanpa diubah. Menyesuaikan
     `manual_test_auth.md` MTA-07, MTA-10, MTA-12(e) dan merujuk catatan "server sumber
     kebenaran"
+    **Keputusan (disetujui 10 Des 2026):** N di dialog = belum terkirim + gagal disinkronkan;
+    batas putaran Keluar 15 detik (+ request yang sedang berjalan); penahan sinkronisasi di
+    `SubscriptionSyncService.pause`; penjaga ganti akun sebelum `signedIn` (Batal →
+    "Masuk dibatalkan. Data akun sebelumnya tetap di HP ini."); sesi yang dipulihkan untuk
+    akun selain `last_user_id` ditolak, `last_user_id` kosong → diadopsi
   - [ ] B.3.7 (S) Uji menyeluruh: `docs/manual_test_sync.md` (dua perangkat = iOS Simulator +
     emulator Android di akun yang sama, offline, konflik, migrasi dari data tahap 1, catatan
     "server sumber kebenaran"); matriks SY di `acceptance_test_mvp.md`. Test alur sinkron

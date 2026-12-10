@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/auth_failure.dart';
 import 'auth_session_view_model.dart';
+import 'guarded_sign_in.dart';
 
 part 'login_view_model.g.dart';
 
@@ -79,17 +80,36 @@ class LoginViewModel extends _$LoginViewModel {
   /// Password diteruskan apa adanya (tidak di-trim); email di-trim oleh
   /// repository. Panggilan saat masih mengirim diabaikan (`false`), supaya
   /// tombol atau Enter yang ditekan dua kali tidak mengirim dua request.
-  Future<bool> submit({required String email, required String password}) async {
+  ///
+  /// Tugas B.3.6: login berjalan di balik penjaga ganti akun
+  /// ([GuardedSignIn], SY-14). Bila HP masih menyimpan perubahan akun lain
+  /// yang belum terkirim, [confirmDiscard] (dialog di layar) ditanya dulu.
+  /// Batal → `false`, tetap belum masuk, dan pemberitahuan
+  /// [switchCancelledMessage] tampil di layar ini.
+  Future<bool> submit({
+    required String email,
+    required String password,
+    ConfirmDiscard? confirmDiscard,
+  }) async {
     if (state.isSubmitting) return false;
     state = const LoginState(isSubmitting: true);
     // Diambil sebelum `await`: bila layar ditutup selama request berjalan,
     // `ref` tidak bisa dipakai lagi, padahal sesi sudah tersimpan di HP dan
     // tetap harus tercatat (AuthSessionNotifier keepAlive).
     final sessionNotifier = ref.read(authSessionProvider.notifier);
+    final notice = ref.read(sessionNoticeProvider.notifier);
+    final repository = ref.read(authRepositoryProvider);
+    final guard = GuardedSignIn.read(ref);
     try {
-      final session = await ref
-          .read(authRepositoryProvider)
-          .login(email: email, password: password);
+      final session = await guard.signIn(
+        () => repository.login(email: email, password: password),
+        confirmDiscard: confirmDiscard,
+      );
+      if (session == null) {
+        notice.show(switchCancelledMessage);
+        if (ref.mounted) state = const LoginState();
+        return false;
+      }
       sessionNotifier.signedIn(session);
       if (!ref.mounted) return true;
       state = const LoginState();

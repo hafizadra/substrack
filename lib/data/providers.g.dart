@@ -1094,17 +1094,20 @@ final class SyncStatusStoreProvider
 
 String _$syncStatusStoreHash() => r'315f5dada8ca0080013e30cd330fd1a93d15955c';
 
-/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5), serta
+/// pemilik data di HP (`last_user_id`, B.3.6).
 
 @ProviderFor(syncPrefs)
 final syncPrefsProvider = SyncPrefsProvider._();
 
-/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5), serta
+/// pemilik data di HP (`last_user_id`, B.3.6).
 
 final class SyncPrefsProvider
     extends $FunctionalProvider<SyncPrefs, SyncPrefs, SyncPrefs>
     with $Provider<SyncPrefs> {
-  /// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+  /// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5), serta
+  /// pemilik data di HP (`last_user_id`, B.3.6).
   SyncPrefsProvider._()
     : super(
         from: null,
@@ -1139,6 +1142,119 @@ final class SyncPrefsProvider
 }
 
 String _$syncPrefsHash() => r'9f16c12adb79b8614f01e580b2a56b6c70428319';
+
+/// Hitung dan hapus data langganan di HP untuk Keluar dan penjaga ganti akun
+/// (tugas B.3.6), dari database yang sama dengan
+/// [subscriptionRepositoryProvider].
+
+@ProviderFor(localAccountDataStore)
+final localAccountDataStoreProvider = LocalAccountDataStoreProvider._();
+
+/// Hitung dan hapus data langganan di HP untuk Keluar dan penjaga ganti akun
+/// (tugas B.3.6), dari database yang sama dengan
+/// [subscriptionRepositoryProvider].
+
+final class LocalAccountDataStoreProvider
+    extends
+        $FunctionalProvider<
+          LocalAccountDataStore,
+          LocalAccountDataStore,
+          LocalAccountDataStore
+        >
+    with $Provider<LocalAccountDataStore> {
+  /// Hitung dan hapus data langganan di HP untuk Keluar dan penjaga ganti akun
+  /// (tugas B.3.6), dari database yang sama dengan
+  /// [subscriptionRepositoryProvider].
+  LocalAccountDataStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'localAccountDataStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$localAccountDataStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<LocalAccountDataStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  LocalAccountDataStore create(Ref ref) {
+    return localAccountDataStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocalAccountDataStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocalAccountDataStore>(value),
+    );
+  }
+}
+
+String _$localAccountDataStoreHash() =>
+    r'52cc8cbe510e4ba12ecaa8540e17cccbde78dfdf';
+
+/// Data langganan milik akun di HP ini (tugas B.3.6): hapus saat Keluar dan
+/// penjaga ganti akun (SY-11 – SY-14).
+
+@ProviderFor(localAccountData)
+final localAccountDataProvider = LocalAccountDataProvider._();
+
+/// Data langganan milik akun di HP ini (tugas B.3.6): hapus saat Keluar dan
+/// penjaga ganti akun (SY-11 – SY-14).
+
+final class LocalAccountDataProvider
+    extends
+        $FunctionalProvider<
+          LocalAccountData,
+          LocalAccountData,
+          LocalAccountData
+        >
+    with $Provider<LocalAccountData> {
+  /// Data langganan milik akun di HP ini (tugas B.3.6): hapus saat Keluar dan
+  /// penjaga ganti akun (SY-11 – SY-14).
+  LocalAccountDataProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'localAccountDataProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$localAccountDataHash();
+
+  @$internal
+  @override
+  $ProviderElement<LocalAccountData> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LocalAccountData create(Ref ref) {
+    return localAccountData(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocalAccountData value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocalAccountData>(value),
+    );
+  }
+}
+
+String _$localAccountDataHash() => r'571df1ae23a6bb2056ccc3e1768c81543b2b8437';
 
 /// Menyalakan pemicu sinkronisasi otomatis (tugas B.3.5): saat dibuka,
 /// setelah masuk, saat kembali dari latar belakang, dan setelah perubahan.

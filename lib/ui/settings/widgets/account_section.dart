@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/view_models/auth_session_view_model.dart';
-import '../../core/widgets/adaptive_dialog_action.dart';
+import '../view_models/sign_out_view_model.dart';
+import 'sign_out_dialogs.dart';
 import 'sync_status_tile.dart';
 
 /// Bagian "Akun" di layar Pengaturan (US-01, tugas B.2.7): email yang sedang
@@ -48,41 +51,47 @@ class AccountSection extends ConsumerWidget {
     );
   }
 
+  /// Keluar (tugas B.3.6, S7): konfirmasi, putaran sinkronisasi dengan
+  /// dialog proses, peringatan bila masih ada perubahan belum terkirim, lalu
+  /// data di HP dihapus. Langkahnya ada di `SignOutViewModel`.
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     final confirmed = await showAdaptiveDialog<bool>(
       context: context,
-      builder: (context) => const _SignOutDialog(),
+      builder: (context) => const SignOutConfirmDialog(),
     );
-    if (confirmed != true) return;
-    // Berhasil → redirect router membawa ke layar Masuk.
-    final success = await ref.read(authSessionProvider.notifier).signOut();
-    if (success || !context.mounted) return;
+    if (confirmed != true || !context.mounted) return;
+
+    final progressDone = Completer<void>();
+    void closeProgress() {
+      if (!progressDone.isCompleted) progressDone.complete();
+    }
+
+    unawaited(
+      showAdaptiveDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => SignOutProgressDialog(done: progressDone.future),
+      ),
+    );
+    final result = await ref
+        .read(signOutViewModelProvider.notifier)
+        .signOut(
+          confirmDiscard: (unsent) async {
+            closeProgress();
+            if (!context.mounted) return false;
+            final discard = await showAdaptiveDialog<bool>(
+              context: context,
+              builder: (_) => UnsentChangesDialog(unsent: unsent),
+            );
+            return discard ?? false;
+          },
+        );
+    closeProgress();
+    // Berhasil → redirect router membawa ke layar Masuk. 401 → layar Masuk
+    // dengan pemberitahuan sesi berakhir.
+    if (result != SignOutResult.failed || !context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('Gagal keluar. Coba lagi.')));
-  }
-}
-
-/// Konfirmasi keluar. Hasil `true` bila pengguna memilih "Keluar".
-class _SignOutDialog extends StatelessWidget {
-  const _SignOutDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog.adaptive(
-      title: const Text('Keluar dari akun?'),
-      content: const Text('Data langganan di HP ini tetap tersimpan.'),
-      actions: [
-        AdaptiveDialogAction(
-          label: 'Batal',
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        AdaptiveDialogAction(
-          label: 'Keluar',
-          isDestructive: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-      ],
-    );
   }
 }

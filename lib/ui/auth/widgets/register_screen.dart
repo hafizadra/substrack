@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../routing/app_router.dart';
 import '../../../utils/auth_validators.dart';
 import '../view_models/register_view_model.dart';
+import 'account_switch_dialog.dart';
 import 'auth_form_fields.dart';
 import 'auth_prefill.dart';
 
@@ -127,6 +128,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final result = await viewModel.submit(
       email: _emailController.text,
       password: _passwordController.text,
+      confirmDiscard: (unsent) => confirmAccountSwitch(context, unsent),
     );
     if (!mounted) return;
     switch (result) {
@@ -139,6 +141,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       case RegisterResult.accountCreated:
         TextInput.finishAutofillContext();
         _openLogin(notice: 'Akun berhasil dibuat. Silakan masuk.');
+      case RegisterResult.switchCancelled:
+        // Akun sudah dibuat; pemberitahuan Batal tampil di layar Masuk
+        // (sessionNoticeProvider).
+        TextInput.finishAutofillContext();
+        _openLogin();
     }
   }
 }

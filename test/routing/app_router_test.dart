@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show HttpClientAdapter;
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -24,11 +25,14 @@ import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_list_screen.dart';
 
 import '../fakes/fake_auth_repository.dart';
+import '../fakes/fake_notification_service.dart';
+import '../fakes/fake_subscription_server.dart';
 import '../fakes/fake_token_storage.dart';
 import '../helpers/test_providers.dart';
 
-// US-01, K2 (login wajib), K3 (data lokal tidak dihapus saat keluar),
-// tugas B.2.7: redirect router dengan aplikasi asli.
+// US-01, K2 (login wajib), tugas B.2.7: redirect router dengan aplikasi
+// asli. K3 (data lokal tidak dihapus saat keluar) digantikan S7 di B.3.6:
+// keluar menghapus data dari HP, masuk lagi menariknya dari server (SY-11).
 
 final _today = DateTime.utc(2026, 11, 17);
 
@@ -45,12 +49,18 @@ Future<ProviderContainer> _pumpApp(
   WidgetTester tester, {
   FakeAuthRepository? authRepository,
   AppDatabase? database,
+  HttpClientAdapter? httpAdapter,
+  FakeNotificationService? notifications,
+  bool autoSync = false,
   bool settle = true,
 }) async {
   await tester.pumpWidget(
     testProviderScope(
       authRepository: authRepository,
       database: database,
+      httpAdapter: httpAdapter,
+      notifications: notifications,
+      autoSync: autoSync,
       overrides: [todayProvider.overrideWithValue(_today)],
       child: const SubscriptionTrackerApp(),
     ),
@@ -88,6 +98,19 @@ Future<void> _signOut(WidgetTester tester) async {
   await tester.tap(tile);
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(AdaptiveDialogAction, 'Keluar'));
+  await tester.pumpAndSettle();
+}
+
+/// Pemicu otomatis berjalan di waktu palsu `testWidgets`; `pumpAndSettle`
+/// berhenti begitu tidak ada frame, jadi waktu dimajukan dulu supaya putaran
+/// sinkronisasi selesai.
+Future<void> _letSyncRun(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
   await tester.pumpAndSettle();
 }
 
@@ -218,11 +241,11 @@ void main() {
     expect(container.read(appRouterProvider), same(router));
   });
 
-  // K2 + K3: pengguna tahap 1 yang belum pernah masuk.
+  // K2 + S7 (B.3.6, SY-11, menggantikan K3): pengguna tahap 1 yang belum
+  // pernah masuk.
   testWidgets('pengguna lama dengan data di HP: layar Masuk dulu; setelah '
-      'masuk data tampil; keluar lalu masuk lagi data tetap ada', (
-    tester,
-  ) async {
+      'masuk data tampil dan terunggah; keluar menghapus data dan pengingat '
+      'dari HP; masuk lagi data ditarik dari server', (tester) async {
     final db = AppDatabase(
       DatabaseConnection(
         NativeDatabase.memory(),
@@ -245,17 +268,24 @@ void main() {
         ),
       ),
     );
+    final server = FakeSubscriptionServer();
+    final notifications = FakeNotificationService();
     final repository = FakeAuthRepository(loginResult: _session);
     final container = await _pumpApp(
       tester,
       authRepository: repository,
       database: db,
+      httpAdapter: server,
+      notifications: notifications,
+      autoSync: true,
     );
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('Spotify'), findsNothing);
 
+    // Masuk → putaran pertama mengunggah data tahap 1 (7.4.5).
     await _signIn(tester);
+    await _letSyncRun(tester);
     expect(find.byType(DashboardScreen), findsOneWidget);
 
     Future<void> expectSpotifyListed() async {
@@ -265,14 +295,40 @@ void main() {
     }
 
     await expectSpotifyListed();
+    expect(server.rows.values.map((row) => row['name']), ['Spotify']);
+    // Pengingat yang masih terjadwal di HP. Tanggal data uji sudah lewat
+    // menurut jam asli, jadi diisi langsung untuk membuktikan cancelAll.
+    notifications.scheduled[1] = (
+      id: 1,
+      date: DateTime(2027, 1, 17, 9),
+      title: 'Tagihan Spotify 3 hari lagi',
+      body: 'Rp54.990',
+    );
 
+    // Keluar: antrean kosong → data dan pengingat hilang dari HP, server
+    // tetap menyimpan.
     await _signOut(tester);
     expect(find.byType(LoginScreen), findsOneWidget);
     final rows = await tester.runAsync(() => db.select(db.subscriptions).get());
-    expect(rows, hasLength(1));
+    expect(rows, isEmpty);
+    expect(notifications.scheduled, isEmpty);
+    expect(server.rows.values.map((row) => row['name']), ['Spotify']);
 
+    // Masuk lagi → Spotify ditarik dari server, tanpa POST baru.
+    final postsBefore = server.requests
+        .where((r) => r.startsWith('POST'))
+        .length;
     await _signIn(tester);
+    await _letSyncRun(tester);
     await expectSpotifyListed();
+    expect(
+      server.requests.where((r) => r.startsWith('POST')),
+      hasLength(postsBefore),
+    );
+    final pulled = await tester.runAsync(
+      () => db.select(db.subscriptions).get(),
+    );
+    expect(pulled!.single.remoteId, server.rows.keys.single);
   });
 
   // US-01 AC1–AC3: alur akun utuh dalam satu aplikasi (tugas B.2.9).

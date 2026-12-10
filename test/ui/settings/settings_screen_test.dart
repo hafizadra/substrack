@@ -373,8 +373,12 @@ void main() {
 
         await tapSignOut(tester);
         expect(find.text('Keluar dari akun?'), findsOneWidget);
+        // B.3.6 (S7 menggantikan K3): teks dialog diganti.
         expect(
-          find.text('Data langganan di HP ini tetap tersimpan.'),
+          find.text(
+            'Data langganan akan dihapus dari HP ini. '
+            'Data tetap tersimpan di akunmu.',
+          ),
           findsOneWidget,
         );
         await tester.tap(find.text('Batal'));

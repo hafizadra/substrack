@@ -76,7 +76,39 @@ class SubscriptionSyncService {
   @visibleForTesting
   Future<SyncReport> sync() => _start(pull: false);
 
+  /// Jumlah [pause] yang belum dilepas [resume].
+  int _pauseCount = 0;
+
+  /// `true` selama sinkronisasi ditahan (tugas B.3.6).
+  bool get isPaused => _pauseCount > 0;
+
+  /// Menahan sinkronisasi selama Keluar dan penjaga ganti akun (tugas
+  /// B.3.6, architecture.md 7.4.6).
+  ///
+  /// Putaran yang sedang berjalan berhenti setelah request yang sedang
+  /// dikirim (pull tidak dijalankan), dan Future ini baru selesai setelah
+  /// putaran itu benar-benar berhenti. Sampai [resume], setiap pemicu
+  /// (debounce, resume, saat dibuka, tombol) langsung mendapat
+  /// [SyncStop.paused] tanpa request. Boleh bertumpuk: sinkronisasi baru
+  /// berjalan lagi setelah setiap [pause] dilepas.
+  Future<void> pause() async {
+    _pauseCount++;
+    final running = _running;
+    if (running == null) return;
+    // Hanya menunggu putaran berhenti. Hasil atau error-nya tetap sampai ke
+    // pemanggil yang memulai putaran itu.
+    await running.then<void>((_) {}, onError: (Object _) {});
+  }
+
+  /// Melepas satu [pause].
+  void resume() {
+    if (_pauseCount > 0) _pauseCount--;
+  }
+
   Future<SyncReport> _start({required bool pull}) {
+    if (isPaused) {
+      return Future.value(const SyncReport(stoppedBy: SyncStop.paused));
+    }
     final running = _running;
     if (running != null) {
       _rerun = true;
@@ -117,12 +149,17 @@ class SubscriptionSyncService {
   }
 
   Future<SyncReport> _round({required bool pull}) async {
+    if (isPaused) return const SyncReport(stoppedBy: SyncStop.paused);
     if (await _tokenStorage.read() == null) {
       return const SyncReport(stoppedBy: SyncStop.notSignedIn);
     }
     final round = _Round();
     SyncStop? stop;
     for (final change in await _store.pendingChanges()) {
+      if (isPaused) {
+        stop = SyncStop.paused;
+        break;
+      }
       try {
         await _push(change, round);
       } on SubscriptionApiFailure catch (failure) {
@@ -136,6 +173,7 @@ class SubscriptionSyncService {
     }
     // Pull tidak berjalan bila push berhenti (401, offline, 5xx, di luar
     // kontrak): daftar server tidak bisa dipercaya atau tidak bisa diambil.
+    if (pull && stop == null && isPaused) stop = SyncStop.paused;
     if (pull && stop == null) {
       try {
         await _pull(round);
@@ -473,6 +511,10 @@ enum SyncStop {
 
   /// Jawaban di luar kontrak.
   unexpected,
+
+  /// Ditahan oleh `pause` (tugas B.3.6: Keluar atau penjaga ganti akun).
+  /// Antrean tetap utuh.
+  paused,
 }
 
 /// Ringkasan putaran sinkronisasi (gabungan bila putaran diulang).

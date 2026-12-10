@@ -5,7 +5,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: Tahap 2 — B.3 (fase 7 selesai: 7.4 ditutup 10 Des 2026; B.2 selesai 9 Des 2026)
-- Tugas berikutnya: B.3.6 (Keluar dan penjaga ganti akun), langsung setelah B.3.5; B.2.H
+- Tugas berikutnya: B.3.7 (uji menyeluruh sinkronisasi, `manual_test_sync.md`); B.2.H
   (uji US-01 di iPhone lewat hotspot). Uji iPhone berikutnya B.2.H, lalu B.3.H. Build B.3.1 ke atas (skema v2) belum boleh
   dipasang ke iPhone asli sebelum B.3.H
 - Blocker: tidak ada. Larangan memasang atau menjalankan build di iPhone asli sudah dicabut
@@ -19,6 +19,110 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-10 — Tugas B.3.6: Keluar menghapus data (S7), 401 tetap menyimpan, penjaga ganti akun
+- Yang dibuat/diubah:
+  - Baru: `lib/data/repositories/local_account_data_store.dart` (`unsentCount` = pending +
+    failed, `deleteAllSubscriptions` dalam satu transaksi), `lib/data/services/local_account_data.dart`
+    (`erase`, `checkSignIn`, `rememberOwner`, `acceptRestored`),
+    `lib/ui/auth/view_models/guarded_sign_in.dart`, `lib/ui/auth/widgets/account_switch_dialog.dart`,
+    `lib/ui/settings/view_models/sign_out_view_model.dart` (+ `.g`),
+    `lib/ui/settings/widgets/sign_out_dialogs.dart`.
+  - Diubah: `subscription_sync_service.dart` (`pause`/`resume`, `SyncStop.paused`),
+    `sync_prefs.dart` (`last_user_id`, `clearSyncStatus`), `local_subscription_repository.dart`,
+    `providers.dart` (+ `.g`), `auth_session_view_model.dart` (sesi dipulihkan hanya untuk
+    `last_user_id`; komentar K3 → S7), `login_view_model.dart`, `register_view_model.dart`
+    (`switchCancelled`), `login_screen.dart`, `register_screen.dart`, `account_section.dart`,
+    `adaptive_dialog_action.dart` (`isDefault`), `sync_status_view_model.dart` dan
+    `sync_debug_view_model.dart` (cabang `paused`).
+  - Test baru (11 file, 74 test): `local_subscription_repository_account_data_test` (6),
+    `sync_prefs_owner_test` (5), `local_account_data_test` (12), `subscription_sync_pause_test`
+    (5), `sign_out_view_model_test` (13), `guarded_sign_in_test` (11), `auth_session_owner_test`
+    (5), `sign_out_dialogs_test` (6, Android dan iOS), `account_switch_dialog_test` (6, Android
+    dan iOS), `adaptive_dialog_action_default_test` (3), `session_expiry_account_switch_test`
+    (2, aplikasi utuh). Total 1547: 1473 lama lulus, 2 di antaranya sengaja diubah (di bawah).
+  - **Test lama yang diubah (disetujui):**
+    1. `app_router_test` › "pengguna lama dengan data di HP…". Sebelumnya: Masuk wajib dulu,
+       data tahap 1 tampil setelah masuk, **setelah Keluar baris tetap 1 di database**, masuk lagi
+       Spotify tetap tampil (K3). Sekarang, dengan server palsu dan pemicu otomatis menyala:
+       Masuk wajib dulu, data tahap 1 tampil **dan terunggah** ke server, setelah Keluar
+       **database kosong dan pengingat dibatalkan** sementara server tetap menyimpan, masuk lagi
+       Spotify tampil kembali **dari pull** (`remoteId` sama, tanpa POST baru). Semua
+       pemeriksaan lama tetap ada kecuali "baris tetap 1", yang dibalik sesuai S7; ada 5
+       pemeriksaan baru. `_pumpApp` diberi parameter opsional `httpAdapter`, `notifications`,
+       `autoSync` (test lain tidak berubah).
+    2. `settings_screen_test` › "Keluar → dialog konfirmasi; Batal …": hanya teks dialog.
+    - Tidak diubah: `auth_session_view_model_test` group `signOut` (`AuthSessionNotifier.signOut`
+      tetap hanya menghapus sesi), dan `session_expiry_test` › "data langganan di HP tidak
+      dihapus (K3)" lulus apa adanya.
+  - `architecture.md` bagian 2 (B.3.6), 7.3 (Keluar, 401, pengingat saat belum masuk), 7.4.6
+    (pelaksanaan); `manual_test_auth.md` MTA-07, MTA-10, MTA-12(d–e) dan catatan 7.4.7;
+    `roadmap.md`. `pubspec.yaml`, skema Drift, `android/`, `ios/` tidak berubah.
+- Keputusan penting dan alasannya:
+  - **Penahan di `SubscriptionSyncService`, bukan `SyncTrigger`:** semua pemicu (termasuk
+    baris debug) berakhir di `syncAndPull`, jadi satu tempat menahan semuanya. `pause` pada
+    putaran berjalan berhenti setelah request saat itu, tanpa pull, sehingga pull tidak bisa
+    mengisi lagi database yang baru dihapus.
+  - **Penjaga menahan sinkronisasi sebelum login:** `RemoteAuthRepository.login` langsung
+    menyimpan token, jadi tanpa penahan, pemicu resume saat dialog terbuka sempat bisa
+    mengunggah data akun lama ke akun baru.
+  - **Akun lain → `erase` juga saat tabel kosong:** status sinkron (`last_synced_at`, penanda
+    unggah pertama) masih milik akun sebelumnya setelah 401.
+  - **`last_user_id` tidak dihapus saat Keluar** dan sesi yang dipulihkan untuk akun lain
+    ditolak (tambahan pemilik, disetujui), dengan adopsi bila `last_user_id` belum ada (HP dari
+    B.3.5 yang sudah masuk).
+  - **Penyimpangan kecil dari rencana:** kegagalan hapus di `SignOutViewModel` dan
+    `GuardedSignIn` ditangkap sebagai `on Exception` (bukan per tipe), karena sumbernya tiga
+    pustaka berbeda (Drift, plugin notifikasi, shared_preferences) dan tipe sqlite tidak bisa
+    diimpor tanpa package baru. Tidak dibungkam: dicatat ke log, pengguna mendapat pesan, dan
+    urutan `erase` menjamin keadaan aman.
+  - Uji mutasi (sementara, dikembalikan): tanpa `pause` di penjaga, tanpa `pause` di Keluar,
+    tanpa penolakan sesi asing, urutan `cancelAll`/hapus dibalik, dan tanpa pemeriksaan 401
+    masing-masing membuat test yang tepat gagal.
+- Uji manual (10 Des 2026, emulator Android = A dan iOS Simulator iPhone 16 = B, `substrack-api`
+  lokal, akun `b36a`/`b36b@substrack.test`; perintah terminal oleh agent, layar oleh pemilik;
+  pembaca sqlite/prefs/pengingat A dan B serta pengamat MySQL di luar repo). Kedua HP
+  dibersihkan dulu (`pm clear`, uninstall simulator). iPhone asli yang terhubung lewat Wi-Fi
+  tidak dipakai (`flutter run` dengan ID perangkat eksplisit):
+  1. SY-11: A daftar b36a, tambah Netflix dan Spotify (terkirim). Keluar → teks baru,
+     "Mengirim perubahan…" sekejap, tanpa dialog kedua, layar Masuk. A: 0 baris, pengingat 0,
+     tiga kunci status hilang, `last_user_id` 20 tetap, token hilang; server utuh. B masuk b36a
+     dan A masuk lagi → keduanya menarik 2 baris `synced` (remoteId 28, 29), tanpa POST baru
+     (`MAX(id)` tetap), tanpa pemberitahuan unggah pertama, pengingat A kembali 2.
+  2. SY-12 Batal: server mati, Netflix 60000 di A → Keluar → dialog kedua "1 perubahan…",
+     Batal tebal, "Keluar dan hapus" merah → Batal: tetap masuk, `pendingUpdate` utuh. Server
+     menyala → Sinkronkan sekarang → server 60000 (version 2).
+  3. SY-12 Keluar dan hapus: server mati, Spotify 65000 → Keluar dan hapus → A kosong
+     (pengingat, status, sesi); server tetap 54990.
+  4. iOS (B): kedua dialog dan spinner bergaya iOS, Batal tebal. Setelah server menyala,
+     sinkron di B memicu SY-6 ("Netflix diperbarui dari perangkat lain.", B kembali 60000), lalu
+     Keluar dengan antrean kosong langsung ke layar Masuk; B kosong, `last_user_id` tetap.
+  5. SY-13: A masuk b36a, server mati, Spotify 66000; server dengan secret JWT sementara, tutup
+     lalu buka A → layar Masuk "Sesi tidak valid…"; data, `pendingUpdate`, 2 pengingat, dan
+     status sinkron tetap. Masuk lagi b36a → tanpa dialog, server 66000 tanpa tombol.
+  6. SY-14 Batal (setelah 401 yang sama): Daftar b36b → dialog "Masuk dengan akun lain?" "1
+     perubahan…" → Batal → layar Masuk dengan "Masuk dibatalkan…". Masuk b36b → dialog; Home 5
+     detik lalu buka lagi (pemicu resume) → dialog tetap → Batal. A utuh, b36b 0 langganan,
+     `last_user_id` 20, tanpa token tertinggal.
+  6b. SY-14 Hapus dan masuk: iCloud ditambah offline, 401 (secret sementara baru), masuk b36b →
+     "1 perubahan" → Hapus dan masuk → Dashboard kosong. A 0 baris, pengingat 0, `last_user_id`
+     21; iCloud tidak ada di server sama sekali; data b36a utuh.
+  7. SY-14 tanpa antrean: b36b menambah Disney+ (terkirim, id 30), 401 (secret normal), masuk
+     b36a → tanpa dialog, hanya Netflix dan Spotify; Disney+ hilang dari A, tetap di b36b, tidak
+     terunggah ke b36a; `last_user_id` 20.
+  - Akun b36a dan b36b dihapus lewat MySQL (langganan ikut); sisa akun `b36%` 0, langganan
+    yatim 0. Server dan sesi `flutter run` dihentikan; port 8080 kosong.
+- Catatan untuk sesi berikutnya:
+  - **Test widget yang menunggu sinkronisasi atau penghapusan** harus menyelipkan waktu nyata
+    (`tester.runAsync`) di antara `pump`: `pumpAndSettle` berhenti begitu tidak ada frame,
+    sehingga putaran (Drift, rutinitas harian) tidak selesai. Contoh helper `_letSyncRun` di
+    `app_router_test`.
+  - Di Simulator, plist preferensi di disk bisa tertinggal beberapa detik dari nilai sebenarnya
+    (cfprefsd); baca ulang sebelum menyimpulkan.
+  - B.3.7: perangkat yang naik dari B.3.5 **tanpa sesi** (keluar di B.3.5 dengan data tetap,
+    K3) tidak punya `last_user_id`, jadi datanya diperlakukan sebagai data tahap 1 dan diunggah
+    ke akun yang masuk pertama. Hanya mungkin di perangkat uji; uji manual mulai dari data
+    bersih.
 
 ### 2026-12-10 — Tugas B.3.5: pemicu sinkronisasi, unggah pertama, status sinkron di Akun
 - Yang dibuat/diubah:

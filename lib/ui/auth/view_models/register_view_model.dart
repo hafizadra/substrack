@@ -4,6 +4,7 @@ import '../../../data/providers.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../domain/models/auth_failure.dart';
 import 'auth_session_view_model.dart';
+import 'guarded_sign_in.dart';
 
 part 'register_view_model.g.dart';
 
@@ -29,6 +30,11 @@ enum RegisterResult {
   /// Akun sudah dibuat, tetapi login otomatis gagal. Pengguna diarahkan ke
   /// layar Masuk dengan email terisi; daftar tidak diulang.
   accountCreated,
+
+  /// Akun sudah dibuat, tetapi pengguna memilih Batal di dialog penjaga
+  /// ganti akun (tugas B.3.6, SY-14). Pengguna diarahkan ke layar Masuk;
+  /// pemberitahuannya ada di `sessionNoticeProvider`.
+  switchCancelled,
 }
 
 /// Keadaan layar Daftar (tugas B.2.6). Bentuknya sama dengan `LoginState`.
@@ -82,17 +88,25 @@ class RegisterViewModel extends _$RegisterViewModel {
   /// yang sama (server tidak memberi token saat daftar).
   ///
   /// Password diteruskan apa adanya; email di-trim oleh repository.
+  ///
+  /// Tugas B.3.6: login otomatis berjalan di balik penjaga ganti akun
+  /// ([GuardedSignIn], SY-14); akun baru selalu "akun lain" bila HP masih
+  /// menyimpan data akun sebelumnya. [confirmDiscard] sama dengan di layar
+  /// Masuk.
   Future<RegisterResult> submit({
     required String email,
     required String password,
+    ConfirmDiscard? confirmDiscard,
   }) async {
     if (state.isSubmitting) return RegisterResult.ignored;
     state = const RegisterState(isSubmitting: true);
-    // Keduanya diambil sebelum `await` pertama: bila layar ditutup selama
+    // Semuanya diambil sebelum `await` pertama: bila layar ditutup selama
     // request, `ref` tidak bisa dipakai lagi, padahal login otomatis tetap
     // harus berjalan dan sesinya tercatat (AuthSessionNotifier keepAlive).
     final repository = ref.read(authRepositoryProvider);
     final sessionNotifier = ref.read(authSessionProvider.notifier);
+    final notice = ref.read(sessionNoticeProvider.notifier);
+    final guard = GuardedSignIn.read(ref);
 
     try {
       await repository.register(email: email, password: password);
@@ -113,21 +127,32 @@ class RegisterViewModel extends _$RegisterViewModel {
     final result = await _autoLogin(
       repository,
       sessionNotifier,
+      guard,
       email: email,
       password: password,
+      confirmDiscard: confirmDiscard,
     );
+    if (result == RegisterResult.switchCancelled) {
+      notice.show(switchCancelledMessage);
+    }
     if (ref.mounted) state = const RegisterState();
     return result;
   }
 
   static Future<RegisterResult> _autoLogin(
     AuthRepository repository,
-    AuthSessionNotifier sessionNotifier, {
+    AuthSessionNotifier sessionNotifier,
+    GuardedSignIn guard, {
     required String email,
     required String password,
+    required ConfirmDiscard? confirmDiscard,
   }) async {
     try {
-      final session = await repository.login(email: email, password: password);
+      final session = await guard.signIn(
+        () => repository.login(email: email, password: password),
+        confirmDiscard: confirmDiscard,
+      );
+      if (session == null) return RegisterResult.switchCancelled;
       sessionNotifier.signedIn(session);
       return RegisterResult.signedIn;
     } on AuthFailure {

@@ -8,6 +8,7 @@ import '../../../routing/app_router.dart';
 import '../../../utils/auth_validators.dart';
 import '../view_models/auth_session_view_model.dart';
 import '../view_models/login_view_model.dart';
+import 'account_switch_dialog.dart';
 import 'auth_form_fields.dart';
 import 'auth_prefill.dart';
 
@@ -16,7 +17,8 @@ import 'auth_prefill.dart';
 /// Dibuka oleh redirect bagi yang belum masuk (B.2.7). [prefill] mengisi
 /// email dan pemberitahuan saat datang dari layar Daftar (tugas B.2.6).
 /// Setelah sesi berakhir, pemberitahuan dari `sessionNoticeProvider` tampil
-/// di tempat yang sama (tugas B.2.8).
+/// di tempat yang sama (tugas B.2.8), juga setelah Batal di dialog penjaga
+/// ganti akun (B.3.6).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.prefill});
 
@@ -148,6 +150,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final success = await viewModel.submit(
       email: _emailController.text,
       password: _passwordController.text,
+      confirmDiscard: (unsent) => confirmAccountSwitch(context, unsent),
     );
     if (!success || !mounted) return;
     // Menawarkan penyimpanan email dan password ke pengelola password HP.

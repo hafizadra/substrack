@@ -5,8 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// pertama (SY-2, architecture.md 7.4.5).
 ///
 /// Terpisah dari `SettingsService`, karena itu pengaturan pengguna, sedangkan
-/// ini catatan petugas sinkronisasi. B.3.6 mengosongkan ketiga kunci saat
-/// Keluar dan saat penjaga ganti akun membersihkan data.
+/// ini catatan petugas sinkronisasi. [clearSyncStatus] (B.3.6) mengosongkan
+/// ketiga kunci status saat Keluar dan saat penjaga ganti akun membersihkan
+/// data.
+///
+/// [lastUserIdKey] (B.3.6, SY-14) mencatat pemilik data di HP dan sengaja
+/// **tidak** ikut dikosongkan.
 class SyncPrefs {
   /// Waktu putaran terakhir yang selesai tanpa berhenti, dalam milidetik
   /// sejak epoch (`int`).
@@ -19,6 +23,32 @@ class SyncPrefs {
   /// Jumlah langganan yang sudah terunggah sebelum putaran pertama yang
   /// tuntas (unggahan yang terputus di tengah ikut dihitung).
   static const initialUploadCountKey = 'initial_upload_count';
+
+  /// `id` server akun terakhir yang masuk di HP ini (`int`), untuk penjaga
+  /// ganti akun (SY-14, architecture.md 7.4.6).
+  static const lastUserIdKey = 'last_user_id';
+
+  /// Akun terakhir yang masuk; `null` bila belum pernah ada yang masuk
+  /// sejak B.3.6 (data tahap 1 atau HP yang naik dari B.3.5).
+  Future<int?> lastUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(lastUserIdKey);
+  }
+
+  Future<void> setLastUserId(int userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(lastUserIdKey, userId);
+  }
+
+  /// Mengosongkan waktu sinkron terakhir dan penanda unggah pertama, supaya
+  /// akun berikutnya tidak melihat status akun sebelumnya. [lastUserIdKey]
+  /// tidak disentuh.
+  Future<void> clearSyncStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(lastSyncedAtKey);
+    await prefs.remove(initialUploadDoneKey);
+    await prefs.remove(initialUploadCountKey);
+  }
 
   /// Waktu sinkron terakhir yang berhasil; `null` bila belum pernah.
   Future<DateTime?> lastSyncedAt() async {

@@ -79,17 +79,25 @@ MTA-14). Reset Keychain atau `xcrun simctl erase` tidak diperlukan.
 | MTA-04 | — | Ganti password menjadi `rahasia1`, ketuk **Daftar**. | Tombol berubah menjadi indikator dan nonaktif sesaat, lalu **Dashboard** kosong: "Rp0" dan petunjuk "Mulai dari sini: catat langganan pertamamu." | ✅ | ✅ |
 | MTA-05 | — | Tab Pengaturan, gulir ke bagian **Akun**. Lalu tambah langganan **Spotify**, Rp54.990, Bulanan, tanggal tagihan bebas. | Bagian Akun: email akun uji dengan keterangan "Akun yang sedang dipakai", dan baris "Keluar". Spotify muncul di daftar. | ✅ | ✅ |
 | MTA-06 | — | Tutup aplikasi lalu buka lagi (1.4). | Langsung **Dashboard** tanpa layar Masuk yang berkedip; Spotify masih ada; Pengaturan → Akun masih menampilkan email yang sama. | ✅ | ✅ |
-| MTA-07 | — | Pengaturan → **Keluar** → **Batal**. Lalu Keluar lagi → **Keluar**. | Dialog "Keluar dari akun?" berisi "Data langganan di HP ini tetap tersimpan.", bergaya iOS di Simulator dan Material di Android. Batal: tetap masuk di Pengaturan. Keluar: layar **Masuk**. Tombol kembali (Android) tidak membawa ke Dashboard. | ✅ | ✅ |
+| MTA-07 | — | Pengaturan → **Keluar** → **Batal**. Lalu Keluar lagi → **Keluar**. | Dialog "Keluar dari akun?" berisi "Data langganan akan dihapus dari HP ini. Data tetap tersimpan di akunmu." (sejak B.3.6, S7), bergaya iOS di Simulator dan Material di Android. Batal: tetap masuk di Pengaturan. Keluar: dialog "Mengirim perubahan…" sekejap, lalu layar **Masuk**. Tombol kembali (Android) tidak membawa ke Dashboard. | ✅ | ✅ |
 | MTA-08 | AC2 | Ketuk "Belum punya akun? Daftar". Isi email akun uji yang sama dan `rahasia1`, ketuk **Daftar**. | "Email sudah digunakan" di bawah kolom Email. Tetap di layar Daftar; email dan password tidak dihapus. | ✅ | ✅ |
 | MTA-09 | AC3 | Ketuk "Sudah punya akun? Masuk". Isi password `salah1234`, ketuk **Masuk**. | "Email atau password salah". Tetap di layar Masuk; password dikosongkan, email tetap terisi. | ✅ | ✅ |
-| MTA-10 | — | Isi password `rahasia1`, ketuk **Masuk**. | **Dashboard**; Spotify masih ada (data lokal tidak dihapus saat keluar, K3). | ✅ | ✅ |
+| MTA-10 | — | Isi password `rahasia1`, ketuk **Masuk**. | **Dashboard**; Spotify tampil kembali. Sejak B.3.6 (S7, menggantikan K3) Spotify dihapus dari HP saat Keluar dan yang tampil adalah hasil tarikan dari server (SY-11). | ✅ | ✅ |
 | MTA-11 | — | (a) Matikan server, nyalakan dengan secret sementara (1.5). Tutup lalu buka aplikasi. (b) Matikan server, nyalakan normal. Masuk dengan `rahasia1`. | (a) Dashboard sesaat boleh tampil, lalu pindah ke layar **Masuk** dengan pemberitahuan "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali." (b) **Dashboard**; Spotify masih ada; pemberitahuan tidak muncul lagi. | ✅ | ✅ |
-| MTA-12 | — | (a) Matikan server. Tutup lalu buka aplikasi. (b) Tambah langganan **Netflix**, ubah biayanya, lalu hapus. (c) Pengaturan → alat debug → **Cek server**. (d) **Keluar**, lalu coba Masuk dengan `rahasia1`. (e) Nyalakan server normal, ketuk **Masuk** lagi. | (a) Langsung Dashboard, tanpa pemberitahuan sesi dan tanpa pesan error. (b) Tambah, ubah, hapus berjalan seperti biasa. (c) "Server tidak dapat dihubungi". (d) Layar Masuk; pesan "Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.", isian tidak hilang, tidak crash (belum masuk + server mati = tidak bisa masuk, K2). (e) **Dashboard**; Spotify masih ada. | ✅ | ✅ |
+| MTA-12 | — | (a) Matikan server. Tutup lalu buka aplikasi. (b) Tambah langganan **Netflix**, ubah biayanya, lalu hapus. (c) Pengaturan → alat debug → **Cek server**. (d) **Keluar** → Keluar; bila muncul "N perubahan belum terkirim…", pilih **Keluar dan hapus**. Lalu coba Masuk dengan `rahasia1`. (e) Nyalakan server normal, ketuk **Masuk** lagi. | (a) Langsung Dashboard, tanpa pemberitahuan sesi dan tanpa pesan error. (b) Tambah, ubah, hapus berjalan seperti biasa. (c) "Server tidak dapat dihubungi". (d) Sejak B.3.6: dialog kedua hanya muncul bila penghapusan Netflix belum sampai ke server (SY-12); setelah itu layar Masuk; pesan "Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.", isian tidak hilang, tidak crash (belum masuk + server mati = tidak bisa masuk, K2). (e) **Dashboard**; Spotify tampil kembali sebagai hasil tarikan dari server (sejak B.3.6; sebelumnya karena data lokal tidak dihapus, K3), tanpa Netflix. | ✅ | ✅ |
 | MTA-13 | — | Pengaturan → **Keluar** → Keluar. Tutup lalu buka aplikasi. | Layar **Masuk** (token sudah dihapus), bukan Dashboard. | ✅ | ✅ |
 | MTA-14 | — | **iOS saja.** Masuk dengan `rahasia1`. Hapus aplikasi (`xcrun simctl uninstall booted com.hafizadra.subscriptionTracker`), lalu `flutter run`. | Layar **Masuk**, bukan Dashboard: token lama di Keychain diabaikan karena penanda instal ulang hilang. Dashboard setelah masuk lagi kosong (database ikut terhapus). | — | ✅ |
 
 Isi kolom Android dan iOS dengan ✅ (lulus), ❌ (gagal, tulis temuannya di bagian 3), atau —
 (tidak berlaku).
+
+Catatan B.3.6: kolom ✅ di atas adalah hasil putaran 9 Des 2026 dengan perilaku B.2 (K3). Sejak
+B.3.6 MTA-07, MTA-10, dan MTA-12(d–e) mengikuti teks baru; uji Keluar, sesi berakhir, dan ganti
+akun dengan dua perangkat dicatat di `progress.md` (B.3.6) dan nanti di
+`docs/manual_test_sync.md` (B.3.7). Setelah B.3, server adalah sumber kebenaran: jangan
+mengosongkan atau membuat ulang database server `substrack` setelah ada data, karena langganan
+yang sudah tersinkron ikut hilang dari HP pada pull berikutnya (`architecture.md` 7.4.7).
+Uji sesi berakhir tetap memakai secret JWT sementara (MTA-11), bukan menghapus akun.
 
 ## 3. Hasil
 

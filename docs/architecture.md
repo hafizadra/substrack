@@ -277,6 +277,31 @@ lib/app.dart                          # + scaffoldMessengerKey (SnackBar sinkron
 test/helpers/test_providers.dart      # + autoSync (bawaan false)
 ```
 
+### Tambahan Tahap 2 (B.3.6, Keluar dan penjaga ganti akun)
+
+```text
+lib/data/
+├── providers.dart                    # + localAccountDataStoreProvider, localAccountDataProvider
+├── repositories/
+│   ├── local_account_data_store.dart # interface: unsentCount (pending + failed),
+│   │                                 #   deleteAllSubscriptions (satu transaksi)
+│   └── local_subscription_repository.dart # juga mengimplementasikan LocalAccountDataStore
+└── services/
+    ├── local_account_data.dart       # erase (cancelAll + hapus di antrean pengingat, lalu status
+    │                                 #   sinkron), checkSignIn, rememberOwner, acceptRestored
+    ├── sync_prefs.dart               # + last_user_id, clearSyncStatus (last_user_id tetap)
+    └── subscription_sync_service.dart # + pause/resume/isPaused, SyncStop.paused
+lib/ui/auth/
+├── view_models/guarded_sign_in.dart  # GuardedSignIn (pause → login → penjaga → resume),
+│                                     #   ConfirmDiscard, switchCancelledMessage
+├── view_models/auth_session_view_model.dart # sesi dipulihkan hanya untuk last_user_id
+└── widgets/account_switch_dialog.dart # "Masuk dengan akun lain?" di layar Masuk/Daftar
+lib/ui/settings/
+├── view_models/sign_out_view_model.dart # SignOutViewModel, SignOutResult, signOutSyncTimeout
+└── widgets/sign_out_dialogs.dart     # konfirmasi, "Mengirim perubahan…", perubahan belum terkirim
+lib/ui/core/widgets/adaptive_dialog_action.dart # + isDefault (pilihan bawaan yang disorot)
+```
+
 `SubscriptionSyncStore` adalah pintu data khusus petugas sinkronisasi (baca antrean, tulis
 hasil server). Ia terpisah dari `SubscriptionRepository` supaya ViewModel tidak bisa
 memanggilnya, tetapi diimplementasikan oleh kelas Drift yang sama dan memakai database yang
@@ -682,7 +707,7 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
     repository tanpa token. Token mati yang tertinggal ditimpa login berikutnya, atau dipulihkan
     saat aplikasi dibuka lalu ditolak lagi oleh `GET /auth/me` sehingga penghapusan dicoba
     ulang.
-  - Data Drift dan pengingat tidak disentuh (K3).
+  - Data Drift, antrean, dan pengingat tidak disentuh (K3 tetap berlaku untuk 401, SY-13).
 - **Saat start (B.2.8):** sesi yang dipulihkan dari HP (bukan sesi dari login yang baru
   terjadi) diperiksa dengan `GET /auth/me` di latar belakang setelah `build` selesai, tanpa
   menahan layar. 200 → email di state diperbarui (bila token masih sama); 401
@@ -695,15 +720,21 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   dan "Keluar", tanpa tempat kosong untuk Profil dan Premium. Letaknya di bawah bagian Pengingat dan di atas alat debug **bersifat
   sementara**; tata letak final Pengaturan ditentukan di US-17 saat Profil dan Premium
   ditambahkan. Bagian ini tidak tampil bila belum masuk (hanya terjadi di test widget).
-- **Keluar:** dialog `AlertDialog.adaptive` ("Keluar dari akun?" / "Data langganan di HP ini
-  tetap tersimpan."), lalu `AuthSessionNotifier.signOut()` → `AuthRepository.logout()`,
-  tanpa request ke server. Data Drift dan pengingat tidak diubah (K3). Selama proses, state
-  sesi tidak dijadikan loading (router akan memantulkan ke `/loading`). Bila sesi gagal
-  dihapus (`AuthFailure`), pengguna tetap masuk dan muncul SnackBar "Gagal keluar. Coba
-  lagi.", supaya tidak terlihat keluar padahal token masih tersimpan.
+- **Keluar** *(sejak B.3.6: S7, menggantikan K3; rincian 7.4.6)*: dialog
+  `AlertDialog.adaptive` ("Keluar dari akun?" / "Data langganan akan dihapus dari HP ini.
+  Data tetap tersimpan di akunmu."), lalu `SignOutViewModel`: putaran sinkronisasi dengan
+  dialog proses, peringatan bila masih ada perubahan belum terkirim, hapus data dan
+  pengingat dari HP, dan terakhir `AuthSessionNotifier.signOut()` → `AuthRepository.logout()`
+  (hanya sesi, tanpa request ke server). Selama proses, state sesi tidak dijadikan loading
+  (router akan memantulkan ke `/loading`). Bila data atau sesi gagal dihapus, pengguna tetap
+  masuk dan muncul SnackBar "Gagal keluar. Coba lagi.", supaya tidak terlihat keluar padahal
+  token masih tersimpan. *(Sampai B.3.5: teks "Data langganan di HP ini tetap tersimpan." dan
+  data tidak disentuh, K3.)*
 - **Belum masuk tetap menjalankan pengingat:** rutinitas harian di `app.dart` tidak
-  bergantung pada rute, jadi pengingat tetap dijadwalkan dan berbunyi walau pengguna keluar
-  atau belum pernah masuk (K3). Isi notifikasi memuat nama langganan; ditinjau lagi di B.3.
+  bergantung pada rute. Sejak B.3.6 Keluar membatalkan semua pengingat dan menghapus
+  datanya, jadi yang masih berbunyi saat belum masuk hanya pengingat milik sesi yang
+  berakhir (401, SY-13) atau data tahap 1 yang belum pernah masuk. Isi notifikasi tidak
+  diubah (S8).
 - **Test (B.2.7):** helper bawaan **sudah masuk** (`FakeTokenStorage(testSession)`), sehingga
   test lama yang membuka aplikasi tidak tertahan di layar Masuk. Keadaan belum masuk:
   `tokenStorage: FakeTokenStorage()` atau `authRepository: FakeAuthRepository()`.
@@ -1070,6 +1101,46 @@ sebelumnya (hanya mungkin setelah 401), data lokal dihapus dulu, dengan dialog s
 4 bila antrean tidak kosong, sebelum putaran pertama berjalan. Tanpanya data dan perubahan
 offline akun lama terunggah ke akun lain, dan itu tidak bisa dibatalkan dari HP. Data tanpa
 pemilik dari tahap 1 tidak terkena aturan ini (ia mengikuti 7.4.5).
+
+**Pelaksanaan (B.3.6):**
+
+- **Penahan sinkronisasi** ada di `SubscriptionSyncService` (`pause`/`resume`, bertumpuk),
+  karena semua pemicu (debounce, resume, saat dibuka, tombol, baris debug) berakhir di
+  `syncAndPull`. Selama ditahan, setiap putaran langsung `SyncStop.paused` tanpa request.
+  `pause` pada putaran yang sedang berjalan menunggu request saat itu selesai, lalu putaran
+  berhenti tanpa request berikutnya dan tanpa pull.
+- **Keluar (`SignOutViewModel`):** batalkan debounce → `syncAndPull` dengan batas 15 detik
+  (`Timer` yang dibatalkan begitu putaran selesai) → `pause` (request yang sedang berjalan
+  ditunggu, paling lama `receiveTimeout` 10 detik) → 401 selama putaran: berhenti tanpa
+  menghapus (SY-13) → hitung **N = pending + failed** → N > 0: dialog kedua → `erase` →
+  hapus sesi → `resume` (token sudah kosong, jadi tidak ada putaran setelah data dihapus).
+  Dialog proses "Mengirim perubahan…" tidak bisa ditutup (barrier, `PopScope`), supaya tidak
+  ada perubahan baru yang ikut terhapus tanpa terhitung; ia menutup route-nya sendiri, bukan
+  route teratas.
+- **Urutan hapus (`LocalAccountData.erase`):** di dalam antrean pengingat `cancelAll` lalu
+  hapus semua baris dalam satu transaksi, lalu `clearSyncStatus`; sesi paling akhir.
+  `cancelAll` gagal → tidak ada yang berubah; hapus gagal → data utuh, pengingat terjadwal
+  lagi saat dibuka atau setelah sinkron; sesi gagal dihapus → tetap masuk dengan data
+  kosong, putaran berikutnya menariknya lagi. Semua kegagalan → "Gagal keluar. Coba lagi."
+- **Penjaga ganti akun (`GuardedSignIn`, layar Masuk dan Daftar):** `pause` **sebelum**
+  login (repository langsung menyimpan token, jadi pemicu resume saat dialog terbuka bisa
+  mengunggah data lama) → login → `checkSignIn`: `last_user_id` kosong (data tahap 1) atau
+  sama → lolos; akun lain → `erase` (juga bila tabel kosong, karena status sinkron masih
+  milik akun lama), dengan dialog "Masuk dengan akun lain?" bila N > 0 → `rememberOwner` →
+  `resume` → `signedIn`. Jadi redirect ke Dashboard dan putaran pertama (`AutoSync`) baru
+  berjalan setelah data bersih. Batal → `logout` (sesi baru dihapus, tanpa request), tetap di
+  layar Masuk dengan "Masuk dibatalkan. Data akun sebelumnya tetap di HP ini."; dari layar
+  Daftar, akun sudah dibuat dan pengguna dibawa ke layar Masuk dengan pemberitahuan yang
+  sama. Data lama gagal dihapus → sesi baru dihapus, pesan `UnexpectedFailure`.
+- **Sesi yang dipulihkan** dipakai hanya bila miliknya `last_user_id`. `last_user_id` belum
+  ada (HP yang naik dari B.3.5 dalam keadaan masuk) → akun itu diadopsi sebagai pemilik.
+  Akun lain → sesi dihapus dan belum masuk; ini menutup kasus aplikasi ditutup saat dialog
+  penjaga terbuka, atau token gagal dihapus setelah Batal.
+- `last_user_id` tidak dihapus saat Keluar: datanya sudah kosong, dan nilai itu tetap
+  melindungi bila penghapusan gagal di tengah.
+- Test di `helpers/test_providers` tidak berubah; tes widget yang menunggu sinkronisasi atau
+  penghapusan menyelipkan waktu nyata (`tester.runAsync`) di antara `pump`, karena
+  `pumpAndSettle` berhenti begitu tidak ada frame.
 
 **Isi notifikasi (S8)** tidak diubah: isi spesifik adalah inti US-04 AC1. Privasi layar kunci
 diatur pengaturan HP. Pengingat setelah keluar hilang karena langkah 3.

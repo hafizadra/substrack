@@ -22,6 +22,10 @@ part of 'auth_session_view_model.dart';
 ///   atau 5xx → diabaikan, tetap masuk (K4).
 /// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
 ///   pengguna dan mengisi [sessionNoticeProvider].
+///
+/// Tugas B.3.6: sesi yang dipulihkan hanya dipakai bila miliknya sama dengan
+/// `last_user_id`, atau `last_user_id` belum ada (HP yang naik dari B.3.5
+/// dalam keadaan masuk; akun itu dicatat sebagai pemilik).
 
 @ProviderFor(AuthSessionNotifier)
 final authSessionProvider = AuthSessionNotifierProvider._();
@@ -40,6 +44,10 @@ final authSessionProvider = AuthSessionNotifierProvider._();
 ///   atau 5xx → diabaikan, tetap masuk (K4).
 /// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
 ///   pengguna dan mengisi [sessionNoticeProvider].
+///
+/// Tugas B.3.6: sesi yang dipulihkan hanya dipakai bila miliknya sama dengan
+/// `last_user_id`, atau `last_user_id` belum ada (HP yang naik dari B.3.5
+/// dalam keadaan masuk; akun itu dicatat sebagai pemilik).
 final class AuthSessionNotifierProvider
     extends $AsyncNotifierProvider<AuthSessionNotifier, AuthSession?> {
   /// Sesi yang sedang aktif di aplikasi (US-01, tugas B.2.5).
@@ -56,6 +64,10 @@ final class AuthSessionNotifierProvider
   ///   atau 5xx → diabaikan, tetap masuk (K4).
   /// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
   ///   pengguna dan mengisi [sessionNoticeProvider].
+  ///
+  /// Tugas B.3.6: sesi yang dipulihkan hanya dipakai bila miliknya sama dengan
+  /// `last_user_id`, atau `last_user_id` belum ada (HP yang naik dari B.3.5
+  /// dalam keadaan masuk; akun itu dicatat sebagai pemilik).
   AuthSessionNotifierProvider._()
     : super(
         from: null,
@@ -76,7 +88,7 @@ final class AuthSessionNotifierProvider
 }
 
 String _$authSessionNotifierHash() =>
-    r'4fb12b5789d2d9c6a2bae0c98a3cdd3953de0c30';
+    r'32f646b83a3f36a322a7ea76ba807b1c51bb6ac2';
 
 /// Sesi yang sedang aktif di aplikasi (US-01, tugas B.2.5).
 ///
@@ -92,6 +104,10 @@ String _$authSessionNotifierHash() =>
 ///   atau 5xx → diabaikan, tetap masuk (K4).
 /// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
 ///   pengguna dan mengisi [sessionNoticeProvider].
+///
+/// Tugas B.3.6: sesi yang dipulihkan hanya dipakai bila miliknya sama dengan
+/// `last_user_id`, atau `last_user_id` belum ada (HP yang naik dari B.3.5
+/// dalam keadaan masuk; akun itu dicatat sebagai pemilik).
 
 abstract class _$AuthSessionNotifier extends $AsyncNotifier<AuthSession?> {
   FutureOr<AuthSession?> build();

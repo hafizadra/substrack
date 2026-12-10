@@ -8,6 +8,7 @@ import '../database/app_database.dart';
 import '../database/client_ref.dart';
 import '../database/sync_state.dart';
 import '../services/sync_content.dart';
+import 'local_account_data_store.dart';
 import 'subscription_repository.dart';
 import 'subscription_sync_store.dart';
 import 'sync_status_store.dart';
@@ -39,8 +40,15 @@ import 'sync_status_store.dart';
 ///
 /// [SyncStatusStore] (B.3.5) memberi jumlah perubahan belum terkirim dan
 /// yang gagal untuk bagian Akun.
+///
+/// [LocalAccountDataStore] (B.3.6) menghitung perubahan yang akan hilang dan
+/// menghapus semua langganan saat Keluar atau ganti akun.
 class LocalSubscriptionRepository
-    implements SubscriptionRepository, SubscriptionSyncStore, SyncStatusStore {
+    implements
+        SubscriptionRepository,
+        SubscriptionSyncStore,
+        SyncStatusStore,
+        LocalAccountDataStore {
   /// [clock] memberi waktu sekarang; test mengisinya dengan waktu tetap.
   LocalSubscriptionRepository(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -166,6 +174,24 @@ class LocalSubscriptionRepository
         )
         .distinct();
   }
+
+  // ---------------------------------------------------------------------
+  // LocalAccountDataStore (B.3.6)
+  // ---------------------------------------------------------------------
+
+  @override
+  Future<int> unsentCount() async {
+    final count = _db.subscriptions.id.count();
+    final query = _db.selectOnly(_db.subscriptions)
+      ..addColumns([count])
+      ..where(_db.subscriptions.syncState.equalsValue(SyncState.synced).not());
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  @override
+  Future<void> deleteAllSubscriptions() => _db.transaction(() async {
+    await _db.delete(_db.subscriptions).go();
+  });
 
   // ---------------------------------------------------------------------
   // SubscriptionSyncStore (B.3.3)

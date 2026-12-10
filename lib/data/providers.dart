@@ -12,6 +12,7 @@ import 'api/subscription_api.dart';
 import 'database/app_database.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/category_repository.dart';
+import 'repositories/local_account_data_store.dart';
 import 'repositories/local_category_repository.dart';
 import 'repositories/local_subscription_repository.dart';
 import 'repositories/remote_auth_repository.dart';
@@ -20,6 +21,7 @@ import 'repositories/subscription_repository.dart';
 import 'repositories/subscription_sync_store.dart';
 import 'repositories/sync_status_store.dart';
 import 'services/cached_token_storage.dart';
+import 'services/local_account_data.dart';
 import 'services/local_change_signal.dart';
 import 'services/local_notification_service.dart';
 import 'services/notification_permission_service.dart';
@@ -202,9 +204,27 @@ SubscriptionSyncService subscriptionSyncService(Ref ref) {
 SyncStatusStore syncStatusStore(Ref ref) =>
     LocalSubscriptionRepository(ref.watch(appDatabaseProvider));
 
-/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5).
+/// Waktu sinkron terakhir dan penanda unggah pertama (tugas B.3.5), serta
+/// pemilik data di HP (`last_user_id`, B.3.6).
 @Riverpod(keepAlive: true)
 SyncPrefs syncPrefs(Ref ref) => SyncPrefs();
+
+/// Hitung dan hapus data langganan di HP untuk Keluar dan penjaga ganti akun
+/// (tugas B.3.6), dari database yang sama dengan
+/// [subscriptionRepositoryProvider].
+@Riverpod(keepAlive: true)
+LocalAccountDataStore localAccountDataStore(Ref ref) =>
+    LocalSubscriptionRepository(ref.watch(appDatabaseProvider));
+
+/// Data langganan milik akun di HP ini (tugas B.3.6): hapus saat Keluar dan
+/// penjaga ganti akun (SY-11 – SY-14).
+@Riverpod(keepAlive: true)
+LocalAccountData localAccountData(Ref ref) => LocalAccountData(
+  store: ref.watch(localAccountDataStoreProvider),
+  notifications: ref.watch(notificationServiceProvider),
+  reminderQueue: ref.watch(reminderScheduleQueueProvider),
+  prefs: ref.watch(syncPrefsProvider),
+);
 
 /// Menyalakan pemicu sinkronisasi otomatis (tugas B.3.5): saat dibuka,
 /// setelah masuk, saat kembali dari latar belakang, dan setelah perubahan.

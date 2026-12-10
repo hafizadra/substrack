@@ -122,7 +122,8 @@ class SyncNowViewModel extends _$SyncNowViewModel {
 
 /// Pesan tombol manual. Sinkron otomatis yang gagal tidak memakai pesan
 /// ini (SY-10). 401 ditangani router dan pemberitahuan sesi (B.2.8), jadi
-/// tanpa pesan di sini.
+/// tanpa pesan di sini. Putaran yang ditahan (B.3.6) hanya terjadi selama
+/// Keluar atau penjaga ganti akun, saat tombol tidak bisa diketuk.
 String? syncNowMessage(SyncReport? report) {
   if (report == null) return null;
   return switch (report.stoppedBy) {
@@ -130,7 +131,7 @@ String? syncNowMessage(SyncReport? report) {
     SyncStop.unreachable ||
     SyncStop.serverError => const ServerUnreachable().message,
     SyncStop.unexpected => 'Sinkronisasi gagal. Coba lagi nanti.',
-    SyncStop.sessionExpired || SyncStop.notSignedIn => null,
+    SyncStop.sessionExpired || SyncStop.notSignedIn || SyncStop.paused => null,
   };
 }
 

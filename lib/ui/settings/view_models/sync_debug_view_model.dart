@@ -61,6 +61,7 @@ String syncDebugMessage(SyncReport report, List<SyncNotice> notices) {
     SyncStop.sessionExpired =>
       'Sesi berakhir. Perubahan yang belum terkirim tetap tersimpan.',
     SyncStop.unexpected => 'Jawaban server tidak terduga (lihat log).',
+    SyncStop.paused => 'Sinkronisasi sedang ditahan (Keluar atau ganti akun).',
   };
   final pulled = report.pulled > 0 || report.removedByPull > 0
       ? ' · ditarik ${report.pulled} · dihapus ${report.removedByPull}'

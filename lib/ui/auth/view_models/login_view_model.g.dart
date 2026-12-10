@@ -53,7 +53,7 @@ final class LoginViewModelProvider
   }
 }
 
-String _$loginViewModelHash() => r'8aa48303e40d15c84d9f33c59fea6d2eff7a0e2f';
+String _$loginViewModelHash() => r'3b9720537399c85ca9c6677172dd926e0cc29e8b';
 
 /// ViewModel layar Masuk (US-01, tugas B.2.5).
 ///

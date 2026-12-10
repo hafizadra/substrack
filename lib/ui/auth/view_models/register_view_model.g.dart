@@ -53,7 +53,7 @@ final class RegisterViewModelProvider
   }
 }
 
-String _$registerViewModelHash() => r'98e595c7e991fcbbc6b36bce208d088ece6a0092';
+String _$registerViewModelHash() => r'7d789176fa940c9a33fc5f6c2690ce079ea1669f';
 
 /// ViewModel layar Daftar (US-01, tugas B.2.6): daftar lalu login otomatis.
 ///

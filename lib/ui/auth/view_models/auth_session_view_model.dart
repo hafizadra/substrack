@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/providers.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../domain/models/auth_failure.dart';
 import '../../../domain/models/auth_session.dart';
 
@@ -22,6 +24,10 @@ part 'auth_session_view_model.g.dart';
 ///   atau 5xx → diabaikan, tetap masuk (K4).
 /// - Token yang ditolak server (kabar dari `AuthInterceptor`) mengeluarkan
 ///   pengguna dan mengisi [sessionNoticeProvider].
+///
+/// Tugas B.3.6: sesi yang dipulihkan hanya dipakai bila miliknya sama dengan
+/// `last_user_id`, atau `last_user_id` belum ada (HP yang naik dari B.3.5
+/// dalam keadaan masuk; akun itu dicatat sebagai pemilik).
 @Riverpod(keepAlive: true)
 class AuthSessionNotifier extends _$AuthSessionNotifier {
   /// Sesi dari [signedIn] yang masuk saat [build] masih membaca HP.
@@ -41,14 +47,47 @@ class AuthSessionNotifier extends _$AuthSessionNotifier {
         .listen((token) => unawaited(_onTokenRejected(token)));
     ref.onDispose(subscription.cancel);
 
-    final restored = await ref.watch(authRepositoryProvider).restoreSession();
+    final repository = ref.watch(authRepositoryProvider);
+    final accountData = ref.read(localAccountDataProvider);
+    final restored = await repository.restoreSession();
     // Riverpod tetap memakai hasil build walaupun state sudah diganti
     // selama menunggu. Tanpa ini, pembacaan HP yang lambat (sesi lama atau
     // null) menimpa login yang baru saja berhasil.
-    final signedInMeanwhile = _signedInDuringRestore;
-    if (signedInMeanwhile != null) return signedInMeanwhile;
-    if (restored != null) unawaited(_verifyRestored(restored));
+    if (_signedInDuringRestore case final signedIn?) return signedIn;
+    if (restored == null) return null;
+
+    final accepted = await accountData.acceptRestored(restored.userId);
+    if (_signedInDuringRestore case final signedIn?) return signedIn;
+    if (!accepted) {
+      await _discardForeignSession(repository, restored);
+      return _signedInDuringRestore;
+    }
+    unawaited(_verifyRestored(restored));
     return restored;
+  }
+
+  /// Sesi yang dipulihkan milik akun selain `last_user_id` (tugas B.3.6,
+  /// SY-14): tersimpan tanpa lewat penjaga ganti akun, misalnya aplikasi
+  /// ditutup saat dialog penjaga terbuka. Sesi dihapus dan pengguna belum
+  /// masuk, supaya data akun sebelumnya tidak terunggah ke akun itu.
+  ///
+  /// Bila penghapusan gagal, tetap belum masuk; pemeriksaan yang sama
+  /// menolaknya lagi saat aplikasi dibuka berikutnya, dan login berikutnya
+  /// menimpanya.
+  Future<void> _discardForeignSession(
+    AuthRepository repository,
+    AuthSession restored,
+  ) async {
+    log(
+      'Sesi tersimpan bukan milik pemilik data di HP; sesi diabaikan '
+      '(userId ${restored.userId})',
+      name: 'AuthSession',
+    );
+    try {
+      await repository.logout();
+    } on AuthFailure catch (failure) {
+      log('Sesi asing gagal dihapus: $failure', name: 'AuthSession');
+    }
   }
 
   /// Dipanggil setelah login berhasil; sesi sudah tersimpan di HP oleh
@@ -59,8 +98,10 @@ class AuthSessionNotifier extends _$AuthSessionNotifier {
     ref.read(sessionNoticeProvider.notifier).clear();
   }
 
-  /// Keluar (tugas B.2.7): sesi di HP dihapus, tanpa request ke server. Data
-  /// langganan dan pengingat tidak disentuh (K3).
+  /// Menghapus sesi di HP, tanpa request ke server (tugas B.2.7). Hanya
+  /// sesi: alur Keluar yang lengkap (kirim, hapus data dan pengingat, S7)
+  /// ada di `SignOutViewModel` (B.3.6), yang memanggil ini di langkah
+  /// terakhir.
   ///
   /// `false` bila sesi gagal dihapus. Pengguna tetap masuk, supaya tidak
   /// terlihat keluar padahal token masih tersimpan. Selama proses, state
@@ -99,8 +140,8 @@ class AuthSessionNotifier extends _$AuthSessionNotifier {
   }
 
   /// Server menolak [token] (401 `UNAUTHORIZED`): sesi di HP dihapus,
-  /// pengguna keluar, dan pemberitahuan diisi. Data langganan dan pengingat
-  /// tidak disentuh (K3).
+  /// pengguna keluar, dan pemberitahuan diisi. Data langganan, antrean, dan
+  /// pengingat tidak disentuh (K3 tetap berlaku untuk 401, SY-13).
   ///
   /// Diabaikan bila [token] bukan token sesi saat ini (sudah keluar, atau
   /// sudah masuk lagi dengan token baru) atau sedang dikeluarkan.
