@@ -359,20 +359,60 @@ yang paling dekat waktunya lebih dulu; sisanya dijadwalkan saat aplikasi dibuka 
 
 Detail acceptance criteria ada di AFL 1 dan disalin ke sini saat rilisnya dikerjakan.
 
-### US-17 — Profil (Should, setelah B.3) *(baru, 2026-12-09)*
+### US-17 — Profil (Should, setelah B.3) *(baru, 2026-12-09; dirinci 2026-12-11, tugas P.1.0)*
 
 Sebagai pengguna, saya ingin halaman Profil untuk mengubah nama tampilan, email, dan password.
 
-- Dibuka dari baris "Profil" di bagian Akun di Pengaturan (urutan bagian Akun: lihat
-  `docs/architecture.md` 7.3).
+- Dibuka dengan mengetuk kartu akun di bagian atas Pengaturan (tata letak final:
+  `docs/architecture.md` 7.3). Rancangan teknis: `docs/architecture.md` 7.5; keputusan P1–P11:
+  `docs/progress.md` entri P.1.0.
 - Nama tampilan opsional. Tidak diminta saat daftar (formulir daftar tetap email + password
-  sesuai US-01), diisi lewat Profil.
-- Kriteria awal (dirinci menjadi pola "Jika … ketika … maka …" saat dikerjakan):
-  1. Ganti email dan ganti password wajib memasukkan password saat ini.
-  2. Email baru yang sudah dipakai akun lain ditolak dengan pesan "Email sudah digunakan".
-  3. Setelah ganti password, token lama di perangkat lain tidak berlaku lagi.
-- Kebutuhan backend (`substrack-api`): migrasi Flyway V3 (kolom nama tampilan dan penanda
-  waktu ganti password), endpoint ubah nama, email, dan password, beserta test.
+  sesuai US-01), diisi lewat Profil. Aturan: spasi di tepi dibuang; kosong setelah itu berarti
+  nama dihapus; 1–50 karakter; tanpa baris baru atau karakter kontrol; boleh sama dengan nama
+  pengguna lain. Nama tampil di kartu akun dan halaman Profil saja (tidak di Dashboard atau
+  notifikasi).
+- Mengubah profil membutuhkan server (tidak ada antrean offline seperti langganan).
+
+Kriteria penerimaan (pola "Jika … ketika … maka …"; subtugas yang membuktikannya di
+`docs/roadmap.md` P.1). Kriteria awal 9 Des: AC1 (password saat ini wajib) = PR-3, AC2
+("Email sudah digunakan") = PR-4, AC3 (token lama di perangkat lain tidak berlaku) = PR-7.
+
+1. **PR-1** Jika saya sudah masuk dan membuka Pengaturan, ketika saya mengetuk kartu akun,
+   maka halaman Profil menampilkan nama tampilan saya (atau "Belum diisi") dan email saya.
+   *(P.1.4, P.1.5)*
+2. **PR-2** Jika saya mengisi nama tampilan 1–50 karakter, ketika saya menyimpan, maka nama
+   tampil di kartu akun, juga di perangkat lain yang masuk ke akun yang sama setelah aplikasi
+   dibuka ulang. Jika saya mengosongkannya, ketika saya menyimpan, maka nama terhapus dan kartu
+   kembali menampilkan email. Nama lebih dari 50 karakter atau berisi baris baru ditolak dengan
+   pesan di bawah kolomnya. *(P.1.1, P.1.2, P.1.3, P.1.4)*
+3. **PR-3** Jika saya mengganti email atau password, ketika password saat ini kosong atau
+   salah, maka muncul "Password saat ini wajib diisi" atau "Password saat ini salah" di bawah
+   kolom password saat ini, dan tidak ada yang berubah. *(P.1.2, P.1.4)*
+4. **PR-4** Jika email baru sudah dipakai akun lain, ketika saya menyimpan dengan password saat
+   ini yang benar, maka muncul "Email sudah digunakan" di bawah kolom email (server menjawab
+   409 `EMAIL_TAKEN`) dan email tidak berubah. Email baru yang sama dengan email saya sekarang
+   tidak ditolak. *(P.1.2, P.1.4)*
+5. **PR-5** Jika saya sudah mengganti email, ketika saya keluar lalu masuk, maka hanya email
+   baru yang diterima, dan data langganan saya tetap ada tanpa dialog ganti akun.
+   *(P.1.2, P.1.6)*
+6. **PR-6** Jika saya mengganti password, ketika password baru tidak memenuhi aturan daftar
+   (8–64 karakter, maks 72 byte) atau sama dengan password lama, maka muncul pesan di bawah
+   kolom password baru dan password tidak berubah. Jika berhasil, maka hanya password baru
+   yang diterima saat masuk berikutnya. *(P.1.2, P.1.4)*
+7. **PR-7** Jika saya mengganti password di perangkat A, ketika perangkat B yang masuk ke akun
+   yang sama mengirim request berikutnya, maka B keluar dengan pemberitahuan "Sesi tidak valid
+   atau sudah berakhir…" dan harus masuk lagi; perubahan yang belum terkirim di B tetap ada dan
+   terkirim setelah B masuk dengan password baru. *(P.1.1, P.1.2, P.1.6)*
+8. **PR-8** Jika saya mengganti password di perangkat A, ketika penggantian berhasil, maka A
+   tetap masuk tanpa pemberitahuan sesi berakhir, juga bila sinkronisasi sedang berjalan saat
+   itu. *(P.1.3, P.1.4)*
+9. **PR-9** Jika server mati, ketika saya menyimpan perubahan profil, maka muncul "Server tidak
+   dapat dihubungi…" dan isian tidak hilang. *(P.1.4)*
+
+- Kebutuhan backend (`substrack-api`): migrasi Flyway V3 (kolom `display_name` dan
+  `password_changed_at`, P.1.1), endpoint `PATCH /auth/me`, `PUT /auth/me/email`,
+  `PUT /auth/me/password` (P.1.2), beserta test.
+- Di luar US-17: verifikasi email, lupa/reset password, hapus akun dari aplikasi, foto profil.
 
 ### Prototipe UI "Upgrade ke Premium" (untuk presentasi, bukan fitur) *(2026-12-09)*
 

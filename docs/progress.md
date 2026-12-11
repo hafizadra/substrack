@@ -4,10 +4,17 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: Tahap 2 — B.2 dan B.3 selesai, termasuk uji iPhone asli B.2.H + B.3.H (11 Des 2026)
-- Tugas berikutnya: P.1 (US-17)
+- Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
+  2026; P.1.0 (dokumen keputusan) selesai 11 Des 2026
+- Tugas berikutnya: **P.1.1** di repo `substrack-api`: migrasi V3 (`display_name`,
+  `password_changed_at`, CHECK), `User` + `UserResponse.displayName`, `CurrentUser`
+  membandingkan `iat`, `GET /auth/me` lewat `CurrentUser`. **Langkah wajib sebelum backend V3
+  pertama kali dijalankan pada database `substrack`:** `mysqldump substrack >
+  ~/Documents/project/_review/substrack_sebelum_v3.sql`, lalu periksa file tidak kosong dan
+  memuat `demo@substrack.com` (`grep -c`)
 - Blocker: tidak ada. iPhone asli berisi build B.3 (HEAD `d588880`, release) dan masuk ke
-  akun presentasi `demo@substrack.com` dengan 5 langganan demo
+  akun presentasi `demo@substrack.com` dengan 5 langganan demo; akun ini tidak disentuh
+  selama P.1
 
 ## Log
 
@@ -17,6 +24,77 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas P.1.0: dokumen keputusan P.1 (Profil, US-17)
+- Yang dibuat/diubah (dokumen saja, tanpa kode): `architecture.md` (7.5 baru: profil;
+  catatan "letak bagian Akun sementara" di 7.3 diganti tata letak final; rute Profil di
+  bagian 3; keputusan baru di bagian 8), `requirements.md` (US-17: kriteria PR-1 … PR-9 dan
+  aturan nama tampilan), `roadmap.md` (rincian P.1.0–P.1.6, P.1.H, urutan pangkas, "Jangan
+  dipangkas"), entri ini. Di `substrack-api`: `README.md` (bagian "Rencana P.1" dan baris
+  status) dan `AGENTS.md` (baris tugas P.1.1, P.1.2). `lib/`, `test/`, `android/`, `ios/`,
+  `pubspec.yaml`, kode dan migrasi `substrack-api`, serta database tidak berubah.
+- Keputusan (disetujui 11 Des 2026; rencana lengkap di luar repo:
+  `~/Documents/project/_review/p1_rencana.md`, revisi 11 Des):
+  - P1: kolom baru `users.display_name VARCHAR(50) NULL` di migrasi V3. Kosong = belum diisi.
+    Pilihan "simpan di HP saja" dan "ambil dari email" ditolak karena nama tidak sama di
+    semua perangkat dan bertentangan dengan US-17.
+  - P2: nama tampilan opsional; di-trim (server dan HP); kosong setelah trim = nama dihapus
+    (`null`); 1–50 karakter (unit UTF-16, sama dengan `String.length` Dart dan `@Size` Java);
+    tanpa baris baru dan karakter kontrol (`\p{Cc}`), pesan "Nama tidak boleh berisi baris
+    baru"; tidak unik. Validasi di HP tidak lebih ketat dari server (prinsip B.2.6).
+  - P3: token dicabut lewat kolom `users.password_changed_at DATETIME(3) NULL` (V3). Token
+    dengan `iat` lebih awal ditolak 401 `UNAUTHORIZED`. Pemeriksaan di satu tempat,
+    `CurrentUser`, untuk semua endpoint bertoken; `GET /auth/me` ikut memakai `CurrentUser`.
+    Kolom **tidak diisi** untuk baris lama, jadi `NULL` = belum pernah diganti = token lama
+    tetap sah (melindungi token akun demo di iPhone). `token_version` dan denylist ditolak.
+  - P4: tiga endpoint terpisah di bawah `/api/v1/auth/me`: `PATCH /auth/me` (nama),
+    `PUT /auth/me/email`, `PUT /auth/me/password`. Satu `PATCH` untuk semua ditolak karena
+    aturan "password wajib" jadi bercabang.
+  - P5: password saat ini salah → 400 `VALIDATION`, `errors.currentPassword` "Password saat
+    ini salah", bukan 401 (401 di aplikasi berarti belum/tidak lagi masuk). Password saat ini
+    diperiksa **sebelum** email unik, supaya endpoint tidak bisa dipakai menebak email
+    terdaftar.
+  - P6: ganti email **tidak** mencabut token (token hanya berisi `id` dan `role`). Perangkat
+    lain melihat email baru saat dibuka berikutnya (`GET /auth/me`, sudah ada sejak B.2.8).
+  - P7: ganti password dijawab token baru (bentuk `LoginResponse`); HP yang mengganti tetap
+    masuk, perangkat lain keluar pada request berikutnya (alur 401 B.2.8, data dan antrean
+    tetap).
+  - P8: nama disimpan sebagai field opsional `displayName` di `AuthSession` (ikut di
+    Keychain). JSON sesi lama tanpa field ini **wajib** tetap terbaca (risiko R4: bila tidak,
+    akun demo di iPhone keluar sendiri karena aturan B.2.3 "isi rusak dihapus").
+  - P9: tata letak final Pengaturan: kartu akun (nama + email, ketuk → Profil) → SubsTrack
+    Premium (P.2) → Sinkronisasi → Pengingat bawaan → Keluar sendirian di bawah → alat
+    debug. Menggantikan catatan "letak bagian Akun sementara" di architecture.md 7.3.
+  - P10: layar Profil = daftar baris (Nama, Email, Ubah password), tiap baris membuka layar
+    ubah sendiri. Satu form panjang dan dialog per ubahan ditolak.
+  - P11: tidak ada package baru, di aplikasi maupun backend.
+  - T1: tombol Simpan di bawah form (`FilledButton`, indikator
+    `CircularProgressIndicator.adaptive` saat `isSubmitting`), sama dengan form langganan dan
+    layar Masuk/Daftar. Letak di versi iOS diputuskan di tahap UI iOS tanpa mengubah
+    ViewModel; syaratnya tombol hanya memanggil `submit()` dan membaca `isSubmitting`.
+  - T2: baris Premium tetap tugas terpisah P.2. P.1 hanya menetapkan posisinya (di antara
+    kartu akun dan Sinkronisasi) dan tidak membuat baris kosong atau "Segera hadir".
+- Catatan revisi pemilik project (11 Des 2026):
+  1. Layar ganti password mengikuti K6 (B.2.6): tanpa kolom "Ulangi password"; kolom password
+     baru memakai tombol mata (`PasswordField` di `auth_form_fields.dart`).
+  2. T1: Simpan di bawah form (lihat di atas).
+  3. T2: Premium tetap P.2 (lihat di atas).
+  4. R5: test lama yang gagal karena bagian Akun pindah ke atas **dilaporkan satu per satu
+     dulu (nama, penyebab, usulan ubahan) sebelum diubah**, di P.1.5; ubahan hanya cara
+     menemukan elemen, bukan isi yang diperiksa.
+  5. Cadangan `mysqldump` ke `_review/substrack_sebelum_v3.sql` **wajib** sebelum backend
+     versi V3 pertama kali dijalankan pada database yang berisi `demo@substrack.com`; tanpa
+     cadangan, backend P.1.1 tidak boleh dijalankan pada database itu.
+- Penyimpangan dari rencana: kriteria PR di rencana bagian 6 (PR-1 … PR-7) dipecah menjadi
+  PR-1 … PR-9 supaya setiap butir yang diminta punya bukti sendiri: aturan password baru
+  (PR-6) dan "HP yang mengganti tetap masuk" (PR-8) berdiri sendiri; dua perangkat menjadi
+  PR-7, server mati menjadi PR-9. Isi keputusan tidak berubah.
+- Catatan untuk sesi berikutnya:
+  - P.1.1: cadangan dulu (revisi 5); V3 hanya menambah kolom nullable, tidak mengisi baris
+    lama; test `password_changed_at = NULL` → token lama sah ditulis pertama.
+  - P.1.3: test pertama = JSON sesi format B.2.3 (tanpa `displayName`) tetap terbaca.
+  - Akun `demo@substrack.com` tidak dipakai untuk uji apa pun di P.1 (ganti nama, email,
+    password, atau sebagai "akun lain").
 
 ### 2026-12-11 — Tugas B.2.H + B.3.H: uji di iPhone asli lewat hotspot
 - Yang dibuat/diubah: hanya dokumen. `manual_test_auth.md` bagian 3 (hasil iPhone dan

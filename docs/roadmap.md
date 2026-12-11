@@ -277,15 +277,80 @@ Penilaian lewat presentasi. Konsekuensinya:
 
 ## Setelah Tahap 2 — Profil dan prototipe Premium
 
-Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium). Tugas kecilnya
-dirinci saat B.3 selesai.
+Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
 
-- [ ] P.1 US-17 Profil: ubah nama tampilan, email, password (setelah B.3)
-  - [ ] Backend `substrack-api`: Flyway V3 (nama tampilan, penanda waktu ganti password),
-    endpoint ubah nama/email/password + test; token yang terbit sebelum ganti password ditolak
-  - [ ] Aplikasi: baris "Profil" di bagian Akun Pengaturan → halaman Profil
+- [ ] P.1 US-17 Profil: ubah nama tampilan, email, password (setelah B.3). Keputusan P1–P11,
+  T1, T2: `docs/progress.md` (entri P.1.0); rancangan: `docs/architecture.md` 7.5 dan tata
+  letak final 7.3; kriteria PR-1 … PR-9: `docs/requirements.md` US-17. Tidak ada package
+  baru dan tidak ada migrasi Drift. Ukuran: K ≤ ½ hari, S ± 1 hari, B 1–2 hari. Setiap tugas
+  diakhiri seperti B.3 (build_runner, format, analyze, test aplikasi, `./mvnw test` untuk
+  backend, ringkasan, roadmap, progress, uji manual di iOS Simulator dan emulator Android).
+  Backend dulu (P.1.1–P.1.2) supaya aplikasi diuji terhadap server sungguhan sejak P.1.3;
+  P.1.5 boleh dikerjakan sebelum P.1.4. Target selesai sekitar 17–18 Des 2026
+  - [x] P.1.0 (K) Dokumen: keputusan P1–P11, T1, T2 dan lima catatan revisi (progress);
+    US-17 PR-1 … PR-9 (requirements); kontrak tiga endpoint, kode error, pencabutan token,
+    `displayName` di `AuthSession`, pause/resume sinkron, rute dan ViewModel Profil
+    (architecture 7.5); tata letak final Pengaturan (architecture 7.3, menggantikan catatan
+    "sementara"); rincian ini; rencana V3 dan endpoint di README/AGENTS.md `substrack-api`
+  - [ ] P.1.1 (S, repo `substrack-api`) V3 (`display_name`, `password_changed_at`, CHECK
+    `chk_users_display_name`); `User` + `UserResponse.displayName`; `CurrentUser` memakai
+    `findById` dan menolak `iat < password_changed_at`; `GET /auth/me` lewat `CurrentUser`.
+    **Langkah wajib sebelum backend V3 pertama kali dijalankan pada database `substrack`:**
+    `mysqldump substrack > ~/Documents/project/_review/substrack_sebelum_v3.sql`, lalu
+    pastikan file tidak kosong dan memuat `demo@substrack.com` (`grep -c`). Risiko R1, R2.
+    Test: CHECK nama; token dengan `password_changed_at = NULL` tetap sah (ditulis pertama);
+    batas detik (`iat == changed_at` lolos, `iat < changed_at` ditolak); semua test lama lulus
+  - [ ] P.1.2 (S, repo `substrack-api`) `PATCH /auth/me`, `PUT /auth/me/email`,
+    `PUT /auth/me/password` + DTO + service + Swagger + README. Risiko R3. Test (±35):
+    nama (isi, trim, kosong → null, 50/51, baris baru, tanpa token); email (berhasil lalu
+    login dengan email baru, normalisasi, email sama → 200, dipakai → 409, password salah →
+    400, password salah **dan** email dipakai → 400, token lama tetap sah); password
+    (token baru lolos, token lama 401 di `/auth/me` dan `/subscriptions`, password lama gagal
+    login, 7/65 karakter/73 byte, sama dengan lama → 400, password salah → 400); password
+    tidak tercetak di log. Bukti PR-2 … PR-7 sisi server
+  - [ ] P.1.3 (S) `AuthSession.displayName` + pembacaan JSON lama; `AuthRepository`
+    `updateDisplayName`/`changeEmail`/`changePassword`; `login`/`fetchProfile` membaca nama;
+    `FakeAuthRepository` diperluas; `AuthSessionNotifier.profileUpdated`. Risiko **R4**.
+    Test: JSON sesi format B.2.3 tanpa `displayName` tetap terbaca (test pertama); setiap
+    kode status lewat `FakeHttpAdapter`; simpan hanya bila `userId` sama. Bukti PR-2, PR-8
+  - [ ] P.1.4 (B) `ProfileScreen` + tiga layar ubah + tiga ViewModel + rute
+    `/settings/profile/…`; ganti password dua kolom dengan tombol mata (K6), Simpan di bawah
+    form (T1); pause/resume sinkron saat ganti password. Risiko R6. Test: ViewModel (sukses,
+    field error, offline, kirim ganda diabaikan); balapan ganti password dengan gate (tidak
+    ada "Sesi berakhir"); widget Android + iOS, termasuk tombol mata dan tidak ada kolom
+    "Ulangi password". Bukti PR-1 … PR-4, PR-6, PR-8, PR-9
+  - [ ] P.1.5 (K) Tata letak final Pengaturan (architecture 7.3): kartu akun, pecah
+    `AccountSection` (`AccountCard`, `SyncSection`, `SignOutTile`), Keluar ke bawah. **Tanpa
+    baris Premium** (tetap P.2). Risiko R5. **Langkah wajib:** pindahkan dulu, jalankan
+    `flutter test`, lalu laporkan setiap test lama yang gagal satu per satu (nama, penyebab,
+    usulan ubahan) dan tunggu persetujuan sebelum mengubahnya. Ubahan yang diusulkan hanya
+    cara menemukan elemen (misalnya `scrollUntilVisible`), bukan isi yang diperiksa. Bukti PR-1
+  - [ ] P.1.6 (K) `docs/manual_test_profile.md` (MTP-01 …), matriks PR di
+    `acceptance_test_mvp.md`; uji emulator + Simulator, termasuk dua perangkat untuk PR-7.
+    Test alur: dua "perangkat" + server palsu yang mencabut token. Bukti PR-5, PR-7
+  - [ ] P.1.H Uji di iPhone asli lewat hotspot (oleh pemilik). **Akun `demo@substrack.com`
+    tidak disentuh** (tidak ganti nama, email, password, dan tidak dipakai sebagai "akun
+    lain"). Urutan: pastikan V3 sudah berjalan dan iPhone masih masuk ke akun demo dengan
+    build B.3 → pasang build P.1 tanpa menghapus aplikasi (`./scripts/run_device.sh
+    --release`) dan periksa **masih masuk ke akun demo** (R4), 5 langganan demo utuh, kartu
+    akun menampilkan email + "Atur profil" → keluar, daftar akun uji
+    `uji.p1.iphone@substrack.test`, jalankan MTP (ubah nama, ubah email ke
+    `uji.p1b.iphone@substrack.test`, email terpakai memakai akun uji emulator, password
+    salah, ganti password, keluar–masuk) → PR-7 dengan emulator di akun uji iPhone → keluar,
+    masuk lagi ke akun demo, hapus akun uji dari server. Periksa juga isian otomatis password
+    iOS dan transisi geser kembali
+  - Bila waktu sempit, dipangkas berurutan: (1) sapaan nama di Dashboard (memang tidak
+    direncanakan), (2) lingkaran inisial di kartu akun (cukup ikon akun), (3) aturan "password
+    baru harus berbeda", (4) P.1.5 tata letak final: sisip baris "Profil" di bagian Akun yang
+    sekarang, dan tata letak final ditulis sebagai keputusan untuk P.2.
+  - **Jangan dipangkas:** wajib password saat ini (AC1), "Email sudah digunakan" (AC2),
+    pencabutan token (AC3), `password_changed_at` nullable (R1), pengecualian diri sendiri saat
+    cek email unik (R3), pembacaan JSON sesi lama (R4), pause sinkron saat ganti password (R6),
+    tombol mata di kolom password baru (pengganti "Ulangi password" menurut K6), dan cadangan
+    `mysqldump` sebelum V3.
+  - P.1 minimal: P.1.1–P.1.4 dengan baris "Profil" disisipkan di bagian Akun yang sekarang.
 - [ ] P.2 Prototipe UI "Upgrade ke Premium" (bersama atau setelah P.1): baris "SubsTrack
-  Premium" di bagian Akun → halaman Upgrade (fitur, harga bulanan/tahunan, tombol "Upgrade" →
+  Premium" di antara kartu akun dan Sinkronisasi (architecture.md 7.3) → halaman Upgrade (fitur, harga bulanan/tahunan, tombol "Upgrade" →
   dialog "Pembayaran tidak tersedia di versi demo"). Tanpa perubahan backend
 - [ ] P.3 Persiapan presentasi: uji menyeluruh, slide, latihan demo, penyesuaian teks
   proposal/laporan (admin tidak dikerjakan, US-17, model freemium)

@@ -345,6 +345,16 @@ menggabungkan beberapa repository atau dipakai banyak ViewModel. Tahap 1 tidak m
 Rute di bawah `/subscriptions` (form tambah, detail, form ubah) ditumpuk di navigator root
 (`parentNavigatorKey`), jadi tampil di atas tab tanpa NavigationBar.
 
+P.1 (US-17, rancangan P.1.0; dikerjakan P.1.4) menambah rute di **dalam** cabang tab
+Pengaturan, jadi NavigationBar tetap terlihat. Rincian di 7.5.7.
+
+| Rute | Layar | Catatan |
+| --- | --- | --- |
+| `/settings/profile` | Profil | Dibuka dari kartu akun; baris Nama, Email, Ubah password |
+| `/settings/profile/name` | Ubah nama | Satu kolom, nama opsional |
+| `/settings/profile/email` | Ganti email | Email baru + password saat ini |
+| `/settings/profile/password` | Ganti password | Password saat ini + password baru (tombol mata, tanpa "Ulangi password") |
+
 Tahap 2 (B.2) menambah rute di luar `StatefulShellRoute`, tanpa NavigationBar:
 
 | Rute | Layar | Catatan |
@@ -554,6 +564,8 @@ Prefix `/api/v1`. Error berbentuk ProblemDetail: `{"status", "title", "detail", 
 - Password di server: 8–64 karakter dan ≤ 72 byte UTF-8. Form daftar memvalidasi 8–64
   karakter; batas byte ditangani pesan `errors.password` dari server.
 - Endpoint langganan, kategori, dan katalog (lihat README `substrack-api`) baru dipakai B.3.
+- Endpoint profil (`PATCH /auth/me`, `PUT /auth/me/email`, `PUT /auth/me/password`) dan
+  field `displayName` di `UserResponse` direncanakan di P.1.1–P.1.2; kontraknya di 7.5.2.
 
 ### 7.3 Aplikasi di B.2
 
@@ -724,12 +736,46 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   `UNAUTHORIZED` → keluar lewat sinyal di atas; gagal jaringan, 5xx, atau jawaban rusak →
   diabaikan, tetap masuk (K4). Container yang dibuang selama request berjalan tidak
   menyentuh state (`ref.mounted`).
-- **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian), urutan dari atas:
-  email yang sedang dipakai → "Sinkronkan sekarang" (B.3.5, 7.4.3) → "Profil" (setelah
-  US-17) → "SubsTrack Premium" (prototipe, tanpa backend) → "Keluar". Di B.2.7 hanya email
-  dan "Keluar", tanpa tempat kosong untuk Profil dan Premium. Letaknya di bawah bagian Pengingat dan di atas alat debug **bersifat
-  sementara**; tata letak final Pengaturan ditentukan di US-17 saat Profil dan Premium
-  ditambahkan. Bagian ini tidak tampil bila belum masuk (hanya terjadi di test widget).
+- **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian). Keadaan sampai
+  P.1.5: Pengingat bawaan → Akun (email, "Sinkronkan sekarang" (B.3.5, 7.4.3), "Keluar") →
+  alat debug. Bagian ini tidak tampil bila belum masuk (hanya terjadi di test widget).
+  **Tata letak final (keputusan P9, P.1.0, 11 Des 2026; dikerjakan di P.1.5)** menggantikan
+  catatan lama "letak bagian Akun bersifat sementara" dan urutan rencana lama (email →
+  Sinkronkan → Profil → Premium → Keluar). Baris email dan "Profil" digabung menjadi satu
+  kartu akun, dan Keluar dipisah ke bawah:
+
+  ```text
+  Pengaturan
+  ┌──────────────────────────────────────────┐
+  │ (H) Hafiz Adra                         › │  ← kartu akun; ketuk → /settings/profile
+  │     hafiz@contoh.com                     │     tanpa nama: judul = email, subjudul "Atur profil"
+  ├──────────────────────────────────────────┤
+  │ ★ SubsTrack Premium                    › │  ← P.2 (belum ada sampai P.2 selesai)
+  └──────────────────────────────────────────┘
+  Sinkronisasi
+    ⟳ Sinkronkan sekarang                       (SyncStatusTile yang sudah ada)
+  Pengingat bawaan
+    [1 hari | 3 hari | 7 hari | Mati]
+  ┌──────────────────────────────────────────┐
+  │ Keluar                                   │  ← merah, kelompok sendiri
+  └──────────────────────────────────────────┘
+  (debug) Kirim notifikasi uji · Notifikasi terjadwal · Cek server
+  ```
+
+  - Alasan: pola umum Pengaturan iOS (kartu Apple Account) dan Android (kartu akun Google);
+    Premium mudah terlihat saat presentasi; Keluar (sejak S7 menghapus data HP) jauh dari
+    baris yang sering diketuk.
+  - Kartu akun: lingkaran inisial dari huruf pertama nama, atau email bila nama kosong;
+    tanpa foto profil.
+  - **Premium (T2):** P.1 tidak membuat baris kosong atau baris "Segera hadir" (prinsip
+    B.2.7). P.2 menyisipkan satu baris di antara kartu akun dan Sinkronisasi; sampai itu
+    selesai, kartu akun langsung diikuti bagian Sinkronisasi.
+  - `AccountSection` dipecah menjadi `AccountCard`, `SyncSection` (`SyncStatusTile` yang
+    sudah ada), dan `SignOutTile` (logika `_signOut` dipindah apa adanya; perilaku Keluar
+    tidak berubah). Komentar "sementara" di `settings_screen.dart` dan `account_section.dart`
+    diganti rujukan ke bagian ini.
+  - Test widget lama yang gagal karena "Keluar" pindah ke bawah dilaporkan satu per satu
+    sebelum diubah, dan hanya cara menemukannya yang diubah (risiko R5, `docs/roadmap.md` P.1.5).
 - **Keluar** *(sejak B.3.6: S7, menggantikan K3; rincian 7.4.6)*: dialog
   `AlertDialog.adaptive` ("Keluar dari akun?" / "Data langganan akan dihapus dari HP ini.
   Data tetap tersimpan di akunmu."), lalu `SignOutViewModel`: putaran sinkronisasi dengan
@@ -1239,6 +1285,220 @@ pembandingan (rincian file dan baris di `docs/progress.md` entri B.3.0):
 - ID kategori dan katalog lokal mengikuti urutan insert seed (tanpa ID eksplisit). Urutannya
   sama dengan `V2__seed.sql`; sejak B.3.1 dikunci oleh `test/data/database/seed_ids_test.dart`.
 
+### 7.5 P.1: Profil (US-17) (rancangan P.1.0, 11 Des 2026)
+
+**Status:** rancangan; belum ada kode. Keputusan P1–P11, T1, T2 ada di `docs/progress.md`
+entri P.1.0; rencana lengkap di luar repo: `~/Documents/project/_review/p1_rencana.md`
+(revisi 11 Des). Kriteria penerimaan: PR-1 … PR-9 di `docs/requirements.md` US-17. Tidak ada
+package baru (P11). Tidak ada migrasi Drift.
+
+#### 7.5.1 Data profil di server (P1, P2; tugas P.1.1)
+
+Migrasi Flyway V3 di `substrack-api` (migrasi pertama setelah B.1):
+
+```sql
+-- V3: profil pengguna (US-17, tugas P.1.1).
+ALTER TABLE users
+    ADD COLUMN display_name        VARCHAR(50) NULL AFTER email,
+    ADD COLUMN password_changed_at DATETIME(3) NULL AFTER password_hash,
+    ADD CONSTRAINT chk_users_display_name CHECK (
+        display_name IS NULL
+        OR (CHAR_LENGTH(display_name) BETWEEN 1 AND 50
+            AND display_name = TRIM(display_name)));
+```
+
+- Kedua kolom nullable dan **tidak diisi untuk baris lama**. `password_changed_at = NULL`
+  berarti "belum pernah diganti", jadi token yang sudah tersimpan (termasuk iPhone akun demo)
+  tetap sah setelah V3 berjalan (risiko R1).
+- `display_name` memakai collation bawaan tabel; nama tidak dibandingkan untuk keunikan.
+- Entity `User` wajib cocok dengan V3 (`ddl-auto: validate`).
+- **Cadangan wajib:** sebelum backend versi V3 pertama kali dijalankan pada database
+  `substrack` (berisi `demo@substrack.com`): `mysqldump substrack >
+  ~/Documents/project/_review/substrack_sebelum_v3.sql`, lalu pastikan file tidak kosong dan
+  memuat `demo@substrack.com` (`grep -c`). Database test `substrack_test` tidak memerlukannya.
+
+Aturan nama tampilan (P2): opsional; di-trim di server (compact constructor record, pola
+`RegisterRequest`) dan di HP sebelum kirim; kosong setelah trim = dihapus (`null`); maks 50
+unit UTF-16; tanpa baris baru dan karakter kontrol (`\p{Cc}`) → "Nama tidak boleh berisi baris
+baru"; tidak unik. Validasi di HP memeriksa maks 50 dan baris baru saja; pesan
+`errors.displayName` dari server tampil apa adanya.
+
+#### 7.5.2 Kontrak tiga endpoint (P4; tugas P.1.2)
+
+Semua wajib token (sudah dicakup `anyRequest().authenticated()`; `SecurityConfig` tidak
+berubah). Profil tidak memakai `version`.
+
+| Endpoint | Body | Berhasil | Gagal |
+| --- | --- | --- | --- |
+| `PATCH /api/v1/auth/me` | `{displayName}` (string atau `null`) | 200 `UserResponse` | 400 `VALIDATION` `errors.displayName`; 401 `UNAUTHORIZED` |
+| `PUT /api/v1/auth/me/email` | `{email, currentPassword}` | 200 `UserResponse` (email baru) | 400 `VALIDATION` (`errors.email`, `errors.currentPassword`); 409 `EMAIL_TAKEN`; 401 `UNAUTHORIZED` |
+| `PUT /api/v1/auth/me/password` | `{currentPassword, newPassword}` | 200 `LoginResponse` (**token baru** + `user`) | 400 `VALIDATION` (`errors.currentPassword`, `errors.newPassword`); 401 `UNAUTHORIZED` |
+
+- `UserResponse` mendapat field `displayName` (bisa `null`), ikut di jawaban register, login
+  (`user`), dan `GET /auth/me` (sejak P.1.1). Build aplikasi yang sudah terpasang tidak
+  terganggu: `_parseUser` di `remote_auth_repository.dart` mengabaikan kunci tambahan.
+- `PATCH` untuk nama (satu kolom diubah), `PUT` untuk email dan password (satu nilai utuh
+  diganti).
+- Email baru dinormalisasi seperti `RegisterRequest` (`trim().toLowerCase(Locale.ROOT)`);
+  password tidak di-trim.
+- Swagger: contoh body dan daftar jawaban di `@Operation`; README `substrack-api` ikut
+  diperbarui.
+
+#### 7.5.3 Kode error (P5)
+
+| Kasus | Jawaban |
+| --- | --- |
+| Password saat ini salah | **400 `VALIDATION`, `errors.currentPassword` "Password saat ini salah"** (bukan 401: di aplikasi 401 berarti belum/tidak lagi masuk) |
+| Password saat ini kosong | 400 `errors.currentPassword` "Password saat ini wajib diisi" |
+| Email baru format salah / > 254 | 400 `errors.email`, aturan dan pesan sama persis dengan `RegisterRequest` |
+| Email baru dipakai akun lain | 409 `EMAIL_TAKEN` "Email sudah digunakan" (sama dengan US-01) |
+| Email baru sama dengan email sekarang (setelah normalisasi) | 200, tidak ada yang berubah (bukan 409) |
+| Password baru tidak sah | 400 `errors.newPassword`, aturan sama persis dengan register (NotBlank → Size 8–64 → MaxUtf8Bytes 72) |
+| Password baru sama dengan password lama | 400 `errors.newPassword` "Password baru harus berbeda dari password saat ini" |
+| Akun dihapus / token dicabut | 401 `UNAUTHORIZED` (lewat `CurrentUser`) |
+
+- Urutan pemeriksaan di service: `@Valid` → password saat ini (BCrypt) → aturan bisnis
+  (email unik, password berbeda). Password dicek **sebelum** email unik, supaya endpoint tidak
+  bisa dipakai menebak email terdaftar tanpa tahu password.
+- Email unik: "sama dengan email sekarang → selesai" dulu, baru `existsByEmailAndIdNot(email,
+  id)`, karena `existsByEmail` menemukan diri sendiri (risiko R3). Balapan dua akun ke email
+  yang sama: `DataIntegrityViolationException` pada `uk_users_email` → `EmailTakenException`
+  (pola `AuthService.register`; pemeriksaan dipindah ke helper bersama di paket `auth`).
+- Pemetaan di aplikasi tidak butuh kode baru: `VALIDATION` → `ValidationFailed` (pesan di
+  bawah kolomnya), `EMAIL_TAKEN` → `EmailTaken`, `UNAUTHORIZED` → `SessionExpired`.
+
+#### 7.5.4 Pencabutan token setelah ganti password (P3, P6, P7)
+
+JWT tidak bisa "dihapus": token sah selama tanda tangannya benar dan belum kedaluwarsa, dan
+server tidak menyimpan daftar token. Untuk mencabutnya, server membandingkan isi token dengan
+database setiap kali token dipakai.
+
+1. `PUT /auth/me/password` dalam satu transaksi: cek password lama → simpan hash baru dan
+   `password_changed_at = sekarang` **dipotong ke detik** → buat token baru dengan `iat` = waktu
+   yang sama. Token baru (`iat == password_changed_at`) lolos; token yang terbit pada detik
+   sebelumnya ditolak.
+2. Aturan tolak: `password_changed_at != null && iat < password_changed_at` → 401
+   `UNAUTHORIZED`. Batasan yang diketahui: token yang terbit di detik yang sama tepat sebelum
+   ganti password masih lolos (celah ≤ 1 detik, karena `iat` berketelitian detik).
+3. **Tempat pemeriksaan: `CurrentUser`**, yang sudah membaca database di setiap request
+   bertoken. `existsById` diganti `findById` lalu dibandingkan dengan `jwt.getIssuedAt()`.
+   `GET /auth/me` (sekarang `Long.parseLong(jwt.getSubject())` langsung) dan tiga endpoint
+   baru memakai `CurrentUser`, supaya satu aturan berlaku untuk semua endpoint bertoken.
+   Validator tambahan di `JwtDecoder` ditolak (akses database di pemeriksaan kriptografi,
+   sulit diuji terpisah).
+4. **Ganti email tidak mencabut token** (P6): token tidak memuat email, dan ganti email sudah
+   memerlukan password saat ini. Perangkat lain melihat email baru saat aplikasi dibuka
+   berikutnya (`_verifyRestored` → `GET /auth/me`).
+5. Perangkat lain setelah ganti password: request berikutnya (sinkron atau `GET /auth/me`)
+   dijawab 401 `UNAUTHORIZED` → alur B.2.8 yang sudah ada: keluar dengan "Sesi tidak valid
+   atau sudah berakhir…", **data dan antrean tetap** (SY-13), lalu masuk dengan password baru.
+   `last_user_id` sama, jadi penjaga ganti akun tidak menghapus apa pun dan antrean terkirim.
+   Tidak ada kode baru untuk perangkat lain.
+
+#### 7.5.5 Sesi dan repository di aplikasi (P8; tugas P.1.3)
+
+- `AuthSession` mendapat field opsional `displayName`, ikut tersimpan di item `auth_session`
+  (Keychain/Keystore). Alasannya sama dengan email (B.2.3): tetap tersedia saat server mati.
+  **Pembaca wajib menerima JSON lama tanpa `displayName` atau dengan `null`** (risiko R4:
+  aturan B.2.3 "isi rusak dibaca sebagai belum masuk dan dihapus" akan mengeluarkan akun demo
+  di iPhone). Ini test pertama P.1.3.
+- *Konsep Dart:* `copyWith({String? displayName})` dengan `displayName ?? this.displayName`
+  tidak bisa menghapus nama, karena `null` berarti "tidak diubah". Karena server selalu
+  mengirim profil lengkap, sesi baru dibuat langsung dari jawaban server.
+- `login` dan `fetchProfile` mengisi `displayName` dari `user`. `fetchProfile` saat start
+  memperbarui email **dan** nama (tetap hanya bila token tersimpan masih sama).
+- Tambahan interface `AuthRepository` (implementasi `RemoteAuthRepository`; `FakeAuthRepository`
+  di helper test ikut diperluas):
+
+  ```dart
+  Future<AuthSession> updateDisplayName(String? displayName);
+  Future<AuthSession> changeEmail({required String email, required String currentPassword});
+  Future<AuthSession> changePassword({required String currentPassword, required String newPassword});
+  ```
+
+  Ketiganya mengembalikan sesi baru yang **sudah disimpan** di `TokenStorage` (pola `login`),
+  dan hanya menyimpan bila sesi tersimpan masih milik `userId` yang sama (pola `fetchProfile`),
+  supaya Keluar selama request berjalan tidak dibatalkan. Gagal simpan → `UnexpectedFailure`
+  (pola B.2.4). Untuk ganti password artinya token lama tersimpan dan sudah dicabut → request
+  berikutnya 401 → masuk lagi dengan password baru; data tetap.
+- `AuthSessionNotifier.profileUpdated(AuthSession)`: mengganti state tanpa melewati alur login
+  (state tidak dijadikan loading, karena router memantulkan ke `/loading`), hanya bila
+  `userId` sama. Tidak menyentuh `sessionNoticeProvider`.
+- `last_user_id` menyimpan `id`, bukan email, jadi tidak terpengaruh ganti email/password.
+  Sinkronisasi memakai token dan `userId`, jadi ganti nama/email tidak berpengaruh.
+
+#### 7.5.6 Pause/resume sinkronisasi saat ganti password (risiko R6; tugas P.1.4)
+
+Server mencabut token lama begitu transaksi ganti password selesai. Bila putaran sinkron
+(debounce, resume) mengirim request dengan token lama **sebelum** HP menyimpan token baru,
+jawabannya 401 `UNAUTHORIZED`, dan `SessionRejectionSignal` membawa token yang saat itu masih
+token sesi, sehingga **HP yang mengganti ikut keluar**. Pencegahan:
+
+```text
+ChangePasswordViewModel.submit()
+  SubscriptionSyncService.pause()      (menunggu putaran yang sedang berjalan; pola GuardedSignIn)
+  AuthRepository.changePassword(...)   (simpan sesi baru di TokenStorage)
+  AuthSessionNotifier.profileUpdated(sesi baru)
+  SubscriptionSyncService.resume()     (selalu, juga saat gagal)
+```
+
+- Pemberitahuan "Sesi berakhir" tidak boleh muncul di HP yang mengganti; diuji dengan gate
+  (pola `loginGate` B.2).
+- Jawaban hilang (timeout) setelah server menyimpan: HP masih memegang token lama yang sudah
+  dicabut → request berikutnya 401 → keluar dengan pemberitahuan sesi berakhir; data tetap.
+  Diterima sebagai batasan; pesan di layar: "Tidak dapat memastikan password sudah diganti.
+  Bila diminta masuk lagi, gunakan password baru."
+
+#### 7.5.7 Rute, layar, dan ViewModel Profil (P10, T1; tugas P.1.4)
+
+Rute di dalam cabang tab Pengaturan (tab bawah tetap terlihat, tombol kembali benar):
+
+```text
+/settings/profile              ProfileScreen          (baris Nama, Email, Ubah password)
+/settings/profile/name         EditDisplayNameScreen  (1 kolom)
+/settings/profile/email        ChangeEmailScreen      (email baru + password saat ini)
+/settings/profile/password     ChangePasswordScreen   (password saat ini + password baru)
+```
+
+| ViewModel | Isi state | Catatan |
+| --- | --- | --- |
+| — (`ProfileScreen`) | Tidak perlu ViewModel sendiri: membaca `authSessionProvider` | Baris "Nama" berisi nama atau teks redup "Belum diisi" |
+| `EditDisplayNameViewModel` | `isSubmitting`, `fieldError`, `formError` | Simpan nonaktif bila tidak berubah |
+| `ChangeEmailViewModel` | sama, plus `fieldErrors` per kolom | `EmailTaken` → di bawah kolom email |
+| `ChangePasswordViewModel` | sama | Dua kolom saja, tanpa "Ulangi password" (K6); pause/resume sinkron (7.5.6) |
+
+- Ketiganya `Notifier` biasa (form tanpa data saat dibuka, AGENTS.md), `autoDispose`;
+  dependensi diambil sebelum `await` pertama (pola `RegisterViewModel`), supaya hasil tetap
+  dicatat walau layar ditutup. Kirim kedua selama `isSubmitting` diabaikan.
+- Berhasil → `context.pop()` lalu SnackBar di Profil: "Nama disimpan.", "Email diganti.",
+  "Password diganti. Perangkat lain perlu masuk lagi."
+- Validasi di HP sama dengan atau lebih longgar dari server: email memakai
+  `auth_validators.dart` (wajib, ≤ 254, ada `@`); password baru memakai validator register
+  yang sama persis (8–64 karakter, 72 byte).
+- **Ganti password (K6, revisi 11 Des):** tanpa kolom "Ulangi password"; salah ketik dicegah
+  tombol mata di kolom password baru, memakai `PasswordField` dari `auth_form_fields.dart`
+  (tooltip "Tampilkan password"/"Sembunyikan password"), sama dengan layar Daftar. Kolom
+  password saat ini memakai `PasswordField` yang sama. `autofillHints`: `newPassword` /
+  `password`.
+- **Tombol Simpan di bawah form (T1):** `FilledButton` dengan
+  `CircularProgressIndicator.adaptive` saat `isSubmitting`. Tombol hanya memanggil `submit()`
+  dan membaca `isSubmitting`; tidak ada validasi atau navigasi di `onPressed` selain `pop`
+  setelah berhasil, supaya tahap UI iOS bisa memindahkan tombol tanpa mengubah ViewModel.
+- Offline: `ServerUnreachable` → pesan di atas tombol, isian tidak dikosongkan. Profil **tidak
+  punya antrean offline**: mengubah profil butuh server.
+- Persiapan tahap UI iOS: ViewModel bebas platform (pesan berupa teks di state); widget baris
+  dan kolom dibungkus sendiri (`ProfileRow`, `ProfileTextField`, `ProfilePasswordField`) dan
+  dipakai ulang di ketiga layar; navigasi `context.push`/`pop` (bukan bottom sheet); tidak ada
+  cabang `Platform.isIOS`. Test widget dijalankan untuk Android dan iOS
+  (`debugDefaultTargetPlatformOverride`) dan mencari elemen lewat teks/`Key`, bukan tipe widget.
+- Yang tidak berubah: formulir Daftar dan Masuk, isi notifikasi (S8), skema Drift, logika
+  sinkronisasi, `SignOutViewModel`, `GuardedSignIn`, `last_user_id`, `pubspec.yaml`,
+  `android/`, `ios/`, `SecurityConfig` backend. Nama tidak ditampilkan di Dashboard atau
+  notifikasi.
+- Di luar P.1: verifikasi email, lupa/reset password, hapus akun dari aplikasi, foto profil,
+  *rate limiting* (percobaan password saat ini hanya dibatasi token sah dan BCrypt yang
+  lambat, risiko R7), notifikasi "password diganti" ke perangkat lain.
+
 ## 8. Keputusan
 
 | Keputusan | Alasan |
@@ -1259,4 +1519,11 @@ pembandingan (rincian file dan baris di `docs/progress.md` entri B.3.0):
 | JSON langganan manual, tanpa `json_serializable` (S9, menutup K1) | Satu DTO; menghindari bentrok versi `analyzer` dengan `drift_dev` dan `riverpod_generator` |
 | Kedaluwarsa token tidak dicek di HP (K4) | Pengguna yang offline lebih dari 7 hari tidak terkunci dari data lokalnya |
 | Admin katalog/kategori (US-14, US-15) tidak dikerjakan | Katalog ±25 layanan dan jarang berubah; dikelola lewat migrasi Flyway baru (nomor berikutnya; V3 dipakai US-17) di `substrack-api`. Kolom `role` dan klaim role di JWT tetap ada sebagai fondasi |
+| Profil: kolom `display_name` dan `password_changed_at` di V3, keduanya nullable dan tidak diisi untuk baris lama (P1, P3) | Nama sama di semua perangkat; `NULL` = belum pernah diganti, jadi token akun demo tetap sah setelah V3. Rincian 7.5.1 |
+| Token dicabut lewat `iat < password_changed_at` di `CurrentUser` (P3) | Satu tempat untuk semua endpoint bertoken; tanpa klaim baru atau tabel denylist. Celah ≤ 1 detik diterima. Rincian 7.5.4 |
+| Password saat ini salah = 400 `errors.currentPassword`, bukan 401 (P5) | 401 di aplikasi berarti sesi tidak sah; pesan tampil di bawah kolomnya tanpa pemetaan baru |
+| Ganti email tidak mencabut token; ganti password memberi token baru (P6, P7) | Token tidak memuat email; HP yang mengganti password tetap masuk, perangkat lain keluar lewat alur 401 B.2.8 |
+| `displayName` opsional di `AuthSession`, JSON lama tetap terbaca (P8) | Kartu akun tetap terisi saat server mati; akun demo di iPhone tidak keluar sendiri saat build P.1 dipasang |
+| Tata letak final Pengaturan: kartu akun di atas, Keluar sendirian di bawah (P9) | Pola Pengaturan iOS dan Android; Keluar (menghapus data HP) jauh dari baris yang sering diketuk. Rincian 7.3 |
+| Profil = daftar baris yang masing-masing membuka layar ubah; Simpan di bawah form (P10, T1) | Satu tujuan per layar; password saat ini hanya diminta di layar yang butuh; konsisten dengan form lain |
 | Premium hanya prototipe UI | Bahan presentasi model freemium; tombol "Upgrade" hanya menampilkan dialog, tanpa pembayaran dan tanpa backend. B.3 berlaku untuk semua akun |
