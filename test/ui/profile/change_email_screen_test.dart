@@ -88,4 +88,35 @@ void main() {
     expect(find.text('Email sudah digunakan'), findsOneWidget);
     expect(find.text('baru@mail.com'), findsOneWidget);
   }, variant: platforms);
+
+  // Tugas P.1.6 (celah C6): padanan widget untuk test PR-9 di ViewModel.
+  testWidgets('PR-9: server mati → pesan di atas tombol, kedua isian tetap, '
+      'bisa dikirim lagi', (tester) async {
+    repository.changeEmailError = const ServerUnreachable();
+    await pumpProfile(tester, repository, route: AppRoutes.profileEmail);
+
+    await fill(tester);
+    await tapSave(tester);
+
+    final message = find.text(
+      'Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
+    );
+    expect(message, findsOneWidget);
+    expect(
+      tester.getBottomLeft(message).dy,
+      lessThan(tester.getTopLeft(find.text('Simpan')).dy),
+    );
+    expect(find.text('baru@mail.com'), findsOneWidget);
+    expect(find.text('rahasia1'), findsOneWidget);
+    expect(find.text('Profil'), findsNothing);
+    expect(repository.changeEmailCalls, hasLength(1));
+
+    // Server menyala lagi: isian yang sama terkirim tanpa diketik ulang.
+    repository.changeEmailError = null;
+    await tapSave(tester);
+    await tester.pumpAndSettle();
+
+    expect(repository.changeEmailCalls, hasLength(2));
+    expect(find.text('Email diganti.'), findsOneWidget);
+  }, variant: platforms);
 }

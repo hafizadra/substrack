@@ -30,8 +30,8 @@ void main() {
   String routeOf(WidgetTester tester, String text) =>
       GoRouterState.of(tester.element(find.text(text).first)).uri.toString();
 
-  testWidgets('Pengaturan → ketuk email → Profil → ubah nama → SnackBar di '
-      'Profil; tab bawah tetap terlihat; kembali ke Pengaturan', (
+  testWidgets('Pengaturan → ketuk kartu akun → Profil → ubah nama → '
+      'SnackBar di Profil; tab bawah tetap terlihat; kembali ke Pengaturan', (
     tester,
   ) async {
     final repository = FakeAuthRepository(storedSession: session);

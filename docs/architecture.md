@@ -340,7 +340,7 @@ menggabungkan beberapa repository atau dipakai banyak ViewModel. Tahap 1 tidak m
 | `/subscriptions/new` | Form tambah | Toggle free trial di form yang sama |
 | `/subscriptions/:id` | Detail | Ubah, hapus, "Saya sudah membatalkan trial" |
 | `/subscriptions/:id/edit` | Form ubah | Form yang sama dengan mode edit |
-| `/settings` | Pengaturan | Tab 3: jarak pengingat bawaan, info izin |
+| `/settings` | Pengaturan | Tab 3 (sejak P.1.5, 7.3): kartu akun, Sinkronisasi, pengingat bawaan, info izin, Keluar |
 
 Rute di bawah `/subscriptions` (form tambah, detail, form ubah) ditumpuk di navigator root
 (`parentNavigatorKey`), jadi tampil di atas tab tanpa NavigationBar.
@@ -884,8 +884,9 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
 **Status:** B.3.0–B.3.7 selesai; tersisa B.3.H (uji iPhone asli, digabung dengan B.2.H).
 Bukti per kriteria: `docs/acceptance_test_mvp.md` bagian 5; uji manual
 `docs/manual_test_sync.md`. Sejak B.3.7 sinkronisasi manual hanya lewat "Sinkronkan
-sekarang" di bagian Akun; baris debug "Sinkronkan (debug)" dihapus, dan
-`SubscriptionSyncService.sync()` (push saja) tetap `@visibleForTesting`. Batasan yang
+sekarang" di bagian Sinkronisasi (bagian Akun sebelum P.1.5); baris debug "Sinkronkan
+(debug)" dihapus, dan `SubscriptionSyncService.sync()` (push saja) tetap
+`@visibleForTesting`. Batasan yang
 diketahui: 7.4.6 (HP dari B.3.5 tanpa `last_user_id`) dan 7.4.7 (database server dibuat
 ulang).
 
@@ -943,7 +944,7 @@ ViewModel ──► SchedulingSubscriptionRepository ──► LocalSubscription
   mendapat `remoteId`, lalu DELETE). Ini juga berlaku untuk baris `failed` yang pernah
   dicoba POST: 400 tidak melepas penanda -1, karena server memeriksa aturan sebelum
   `clientRef`, jadi 400 tidak menjamin baris itu belum pernah tersimpan. Menghapusnya
-  membuat tombstone singkat ("1 perubahan belum terkirim" di bagian Akun) sampai putaran
+  membuat tombstone singkat ("1 perubahan belum terkirim" di bagian Sinkronisasi) sampai putaran
   berikutnya mengirim POST ulang, dijawab 400, lalu tombstone dibuang (ditemukan di uji
   manual B.3.5, test `subscription_sync_failed_tombstone_test.dart`). `watchAll` dan
   `getById` tidak menampilkan baris `pendingDelete`. Pengingat
@@ -997,7 +998,7 @@ Pemicu (S3):
 | Saat aplikasi dibuka | **setelah** rutinitas harian (konversi trial, roll-forward), supaya hasilnya ikut terkirim |
 | Kembali dari latar belakang | paling sering sekali per menit; memakai pemicu resume yang sudah ada |
 | Setelah simpan/ubah/hapus | ditunda ±2 detik (*debounce*), beberapa perubahan dikirim sekaligus |
-| Tombol "Sinkronkan sekarang" di bagian Akun | dengan "Terakhir disinkronkan …" dan jumlah belum terkirim/gagal |
+| Tombol "Sinkronkan sekarang" di bagian Sinkronisasi | dengan "Terakhir disinkronkan …" dan jumlah belum terkirim/gagal |
 
 Tidak ada sinkronisasi saat aplikasi tertutup (butuh package baru).
 
@@ -1034,7 +1035,7 @@ app.dart onResume ─► AutoSync.resumed() ─► SyncTrigger.resumed() ──�
   batas ini tidak pernah menahan perubahan yang belum terkirim; setelah putaran tuntas,
   perubahan baru sudah ditangani debounce.
 - **Waktu sinkron terakhir:** `last_synced_at` (shared_preferences, `SyncPrefs`), diisi setiap
-  putaran yang selesai tanpa berhenti; `SyncTrigger.completions` memberi tahu bagian Akun.
+  putaran yang selesai tanpa berhenti; `SyncTrigger.completions` memberi tahu bagian Sinkronisasi.
   Putaran dari baris debug tidak mengisinya.
 - **Bagian Akun:** "Sinkronkan sekarang" dengan "Terakhir disinkronkan hari ini, 14.05"
   (kemarin, "8 Des", atau "Belum pernah disinkronkan"), "N perubahan belum terkirim"

@@ -353,17 +353,22 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
   - [ ] P.1.6 (K) `docs/manual_test_profile.md` (MTP-01 …), matriks PR di
     `acceptance_test_mvp.md`; uji emulator + Simulator, termasuk dua perangkat untuk PR-7.
     Test alur: dua "perangkat" + server palsu yang mencabut token. Bukti PR-5, PR-7
-  - [ ] P.1.H Uji di iPhone asli lewat hotspot (oleh pemilik). **Akun `demo@substrack.com`
-    tidak disentuh** (tidak ganti nama, email, password, dan tidak dipakai sebagai "akun
-    lain"). Urutan: pastikan V3 sudah berjalan dan iPhone masih masuk ke akun demo dengan
-    build B.3 → pasang build P.1 tanpa menghapus aplikasi (`./scripts/run_device.sh
-    --release`) dan periksa **masih masuk ke akun demo** (R4), 5 langganan demo utuh, kartu
-    akun menampilkan email + "Atur profil" → keluar, daftar akun uji
-    `uji.p1.iphone@substrack.test`, jalankan MTP (ubah nama, ubah email ke
-    `uji.p1b.iphone@substrack.test`, email terpakai memakai akun uji emulator, password
-    salah, ganti password, keluar–masuk) → PR-7 dengan emulator di akun uji iPhone → keluar,
-    masuk lagi ke akun demo, hapus akun uji dari server. Periksa juga isian otomatis password
-    iOS dan transisi geser kembali
+    *Bagian otomatis dan dokumen selesai 11 Des 2026* (1733 → 1737 test; backend 440).
+    `profile_two_devices_test` (PR-5, PR-7) dan test widget PR-9 layar Email, keduanya lolos
+    uji mutasi; matriks bagian 6; `architecture.md` 7.4 "bagian Akun" → "bagian
+    Sinkronisasi". MTP dicocokkan dengan uji P.1.4/P.1.5/F.1 (tidak diulang); **sisa: putaran
+    susulan S-0 … S-4** (`manual_test_profile.md` 3.1: MTP-04 (b), tombol mata MTP-05,
+    geser-balik per layar MTP-09), dicentang setelah itu. Lihat `progress.md` entri P.1.6
+  - [ ] P.1.H Uji di iPhone asli lewat hotspot (oleh pemilik), `manual_test_profile.md`
+    bagian 4. **Akun `demo@substrack.com` tidak dikeluarkan dari iPhone** (Keluar menghapus
+    data HP dan pengingat yang jatuh 14 Des 2026) **dan nama, email, serta password-nya tidak
+    diubah.** Cakupan: pasang build P.1 di atas build B.3 tanpa menghapus aplikasi
+    (`./scripts/run_device.sh --release`), sesi demo tetap masuk (R4) dan 5 langganan utuh;
+    pengingat tetap terjadwal; kartu akun dan Profil akun demo; geser-balik dengan jari di
+    Profil, layar Nama, Email, Password (dibuka lalu digeser tanpa menyimpan), dan detail
+    langganan. Ubah profil dan dua perangkat cukup dibuktikan di emulator + Simulator.
+    Pengingat: hanya cek izin di Pengaturan iOS → Notifikasi → SubsTrack (tanpa build debug);
+    bukti akhir = notifikasi 14 Des muncul
   - Bila waktu sempit, dipangkas berurutan: (1) sapaan nama di Dashboard (memang tidak
     direncanakan), (2) lingkaran inisial di kartu akun (cukup ikon akun), (3) aturan "password
     baru harus berbeda", (4) P.1.5 tata letak final: sisip baris "Profil" di bagian Akun yang

@@ -1,6 +1,7 @@
 # Uji acceptance criteria MVP (tugas 7.3)
 
-US-01 (tahap 2, tugas B.2.9) ada di bagian 4; sinkronisasi SY-1 … SY-16 (tugas B.3.7) di bagian 5.
+US-01 (tahap 2, tugas B.2.9) ada di bagian 4; sinkronisasi SY-1 … SY-16 (tugas B.3.7) di bagian 5;
+Profil US-17 PR-1 … PR-9 (tugas P.1.6) di bagian 6.
 
 Uji ulang semua acceptance criteria (AC) tahap 1: US-02, US-04, US-05, US-07, US-12. Teks AC
 dikutip apa adanya dari `docs/requirements.md` bagian 3. Untuk setiap AC, dokumen ini mencatat
@@ -244,3 +245,72 @@ Android, B = iOS Simulator). SY-15 di HP asli: MTS bagian 4 (B.3.H, lulus 11 Des
 2. Perangkat yang Keluar saat masih memakai build B.3.5 (data tetap, tanpa `last_user_id`)
    memperlakukan datanya sebagai data tahap 1 dan mengunggahnya ke akun yang pertama masuk.
    Hanya mungkin di emulator/Simulator uji; iPhone asli tidak pernah memakai build B.3.x.
+
+## 6. US-17 — Profil (tugas P.1.6)
+
+Kriteria PR-1 … PR-9 dikutip ringkas dari `docs/requirements.md` US-17. Bukti manual:
+`docs/manual_test_profile.md` (disingkat MTP) dan uji manual tiap subtugas yang tercatat di
+`docs/progress.md` (P.1.1 … P.1.5, F.1; disingkat "P.1.4 M6" dan seterusnya). Test backend ada
+di repo `substrack-api` (`src/test/java/.../auth/`), dijalankan dengan `./mvnw test`.
+
+- **Bukti alur utuh:** `profile_two_devices_test` (P.1.6) memakai dua "perangkat" (dua
+  container dengan database dan penyimpanan token masing-masing) dan satu server palsu yang
+  menerapkan aturan profil `substrack-api`: ganti password mencabut semua token yang terbit
+  sebelumnya, ganti email tidak. Semua lapisan aplikasi asli (ViewModel Profil,
+  `LoginViewModel` + `GuardedSignIn`, `SignOutViewModel`, `AuthSessionNotifier`,
+  `RemoteAuthRepository`, `AuthInterceptor`, `SubscriptionSyncService`).
+- **Uji mutasi P.1.6** (semua dikembalikan; `lib/` tidak berubah): `changeEmail` tidak
+  menyimpan email baru → PR-5 gagal; `GET /auth/me` saat dibuka tidak memperbarui sesi → PR-5
+  gagal; penjaga ganti akun menganggap akun yang sama sebagai akun lain → PR-7 gagal; ganti
+  password tanpa `profileUpdated` → PR-7 gagal; 401 menghapus data di HP (melanggar SY-13) →
+  PR-7 gagal; server palsu tidak mencabut token → PR-7 gagal. Test widget PR-9 layar Email:
+  kolom password dikosongkan saat gagal → gagal; pesan form tidak ditampilkan → gagal.
+- Kolom **Jenis bukti**: *otomatis + manual*; *hanya otomatis* (tidak bisa dibuat terjadi
+  dari layar dengan andal, atau sudah lolos uji mutasi dan diputuskan cukup); *manual wajib*
+  (iPhone asli).
+
+| PR | Kriteria (ringkas) | Bukti otomatis (aplikasi) | Bukti backend | Manual | Jenis bukti | Status |
+|---|---|---|---|---|---|---|
+| **PR-1** | Ketuk kartu akun → Profil berisi nama atau "Belum diisi" dan email | `profile_screen_test` › "PR-1: nama belum diisi …", "PR-1: nama terisi …"; `account_card_test` › group "isi kartu", "aplikasi asli: ketuk kartu → Profil, tab bawah tetap …"; `settings_layout_test` › "urutan: kartu akun, …"; `profile_flow_test` › "Pengaturan → ketuk kartu akun → Profil …" | `DisplayNameResponseTest` | MTP-01; P.1.4 M1; P.1.5 M1–M2 | otomatis + manual | ✅ |
+| **PR-2** | Nama 1–50 tampil di kartu (juga di perangkat lain setelah dibuka ulang); kosong = dihapus; > 50 atau baris baru ditolak di bawah kolom | `edit_display_name_view_model_test` › "PR-2: …" (3 test); `edit_display_name_screen_test` › "PR-2: …" (2 test); `profile_validators_test` › group "validateDisplayName (PR-2)"; `account_card_test` › "nama diubah lalu dihapus → kartu langsung mengikuti"; `remote_auth_repository_profile_test` › "fetchProfile: nama baru …", "fetchProfile: nama dihapus di perangkat lain …" | `UpdateDisplayNameTest` (seluruh kelas); `SchemaCheckConstraintTest` (CHECK `display_name`) | MTP-02; P.1.4 M2, M6 | otomatis + manual | ✅ |
+| **PR-3** | Password saat ini kosong/salah → pesan di bawah kolomnya, tidak ada yang berubah | `change_email_view_model_test` › "PR-3: …" (2 test); `change_password_view_model_test` › "PR-3: …" (2 test); `change_email_screen_test` › "PR-3: …" (2 test); `change_password_screen_test` › "PR-3: …"; `profile_validators_test` › group "validateCurrentPassword (PR-3)"; `remote_auth_repository_profile_test` › "400 password saat ini salah → ValidationFailed …" | `ChangeEmailTest` › `passwordSaatIniSalahDitolak400`, `passwordSaatIniKosongDitolak`, `passwordSaatIni73ByteDianggapSalahBukan500`; `ChangePasswordTest` (tiga padanannya) | MTP-03; P.1.4 M3, M4 | otomatis + manual | ✅ |
+| **PR-4** | Email dipakai akun lain → "Email sudah digunakan" (409), email tidak berubah; email sendiri tidak ditolak | `change_email_view_model_test` › "PR-4 …" (2 test); `change_email_screen_test` › "PR-4: email sudah dipakai …"; `remote_auth_repository_profile_test` › "409 EMAIL_TAKEN → EmailTaken (PR-4) …" | `ChangeEmailTest` › `emailDipakaiAkunLainDitolak409`, `emailDipakaiAkunLainBedaHurufDitolak409`, `emailSamaDenganSekarangDiterimaTanpaPerubahan`, `passwordSalahDanEmailDipakaiDijawab400Bukan409`; `ChangeEmailRaceTest` | MTP-04; P.1.4 M3 | otomatis + manual | ✅ |
+| **PR-5** | Setelah ganti email: keluar–masuk hanya email baru diterima; data tetap, tanpa dialog ganti akun | `profile_two_devices_test` › "PR-5: A mengganti email → B tetap masuk dan melihat email baru …"; `change_email_view_model_test` › "berhasil → sesi berisi email baru, token sama …" | `ChangeEmailTest` › `masukHanyaDenganEmailBaru`, `gantiEmailTidakMencabutToken` | MTP-07; P.1.4 M8 | otomatis + manual | ✅ |
+| **PR-6** | Password baru 8–64 karakter/72 byte dan beda dari lama, pesan di bawah kolom password baru; berhasil → hanya password baru diterima | `change_password_view_model_test` › "PR-6: sama dengan password lama …"; `change_password_screen_test` › "PR-6: password baru 7 karakter …"; `remote_auth_repository_profile_test` › "400 password baru tidak sah …"; `profile_two_devices_test` › "PR-7 …" (password lama ditolak saat masuk) | `ChangePasswordTest` › `passwordBaruTidakSahDitolakDenganPesanRegister`, `passwordBaruDiBatasAturanDiterima`, `passwordBaruSamaDenganLamaDitolak`, `masukHanyaDenganPasswordBaru` | MTP-05; P.1.4 M4 | otomatis + manual | ✅ |
+| **PR-7** | Ganti password di A → B keluar dengan "Sesi tidak valid…" pada request berikutnya; perubahan B tetap dan terkirim setelah masuk dengan password baru | `profile_two_devices_test` › "PR-7: A mengganti password → B keluar dengan pemberitahuan …"; `session_expiry_test` › "401 UNAUTHORIZED → keluar …", "data langganan di HP tidak dihapus (K3)" | `ChangePasswordTest` › `tokenLamaDitolak401SetelahPasswordDiganti`, `tokenLamaDitolak401DiEndpointProfil`, `tokenAkunLainTetapSah`; `TokenRevocationTest` | MTP-08; P.1.4 M6 | otomatis + manual | ✅ |
+| **PR-8** | A yang mengganti tetap masuk tanpa pemberitahuan, juga bila sinkron sedang berjalan | `change_password_sync_pause_test` (seluruh file, termasuk kontrol tanpa tahanan); `change_password_view_model_test` › "PR-8: berhasil …", "sinkronisasi ditahan selama request berjalan"; `auth_session_profile_updated_test` › "ganti password berhasil → tetap masuk …"; `change_password_screen_test` › "PR-8: …"; `profile_two_devices_test` › "PR-7 …" (A tetap masuk) | `ChangePasswordTest` › `berhasilMengembalikanTokenBaru`, `tokenBaruDiterima`, `iatTokenBaruSamaDenganPasswordChangedAt` | MTP-08; P.1.4 M6 | otomatis + manual; "saat sinkron berjalan" (R6) **hanya otomatis** | ✅ |
+| **PR-9** | Server mati → "Server tidak dapat dihubungi…", isian tidak hilang | VM ketiga layar › "PR-9 …"; `edit_display_name_screen_test` › "PR-9: server mati …"; `change_email_screen_test` › "PR-9: server mati → pesan di atas tombol, kedua isian tetap, bisa dikirim lagi" (P.1.6); `change_password_screen_test` › "PR-9 + K2 …" | — | MTP-06; P.1.4 M5; P.1.5 M5 | otomatis + manual | ✅ |
+
+Keputusan dan risiko yang dijaga test:
+
+| Keputusan/risiko | Bukti otomatis | Manual | Jenis bukti |
+|---|---|---|---|
+| **K2 (P.1.1)** password pernah diganti + token tanpa `iat` → 401; Spring mengisi `iat = exp − 1 detik` bila hanya `exp` ada, jadi aturan ini berlaku untuk token tanpa `iat` dan tanpa `exp` | `TokenRevocationTest` › `tokenTanpaIatDanTanpaExpDitolakBilaPasswordPernahDiganti`, `tokenTanpaIatTetapiDenganExpDiberiIatOlehSpring`, `tokenTanpaIatDiterimaBilaPasswordBelumPernahDiganti`; `CurrentUserTokenDicabutTest` › `tanpaIatDicabutBilaPasswordPernahDiganti` | — (butuh token buatan dengan kunci server) | hanya otomatis |
+| K1 (P.1.1) perbandingan per detik; token di detik yang sama lolos | `TokenRevocationTest` › `tokenTerbitDiDetikYangSamaDiterima`, `passwordChangedAtBermilidetikDibandingkanPerDetik`; `CurrentUserTokenDicabutTest` | — | hanya otomatis |
+| **K2 (P.1.4)** ganti password gagal karena server tidak terjangkau atau sesi baru gagal disimpan → "Tidak dapat memastikan password sudah diganti…" | `change_password_view_model_test` › "PR-9 + K2 …", "K2: sesi baru gagal disimpan …", "5xx → pesan server biasa, tanpa kalimat ragu"; `change_password_screen_test` › "PR-9 + K2 …"; `change_password_sync_pause_test` › "jawaban hilang setelah server menyimpan …" | MTP-06; P.1.4 M5 | otomatis + manual (jawaban hilang: hanya otomatis) |
+| **K2 (F.1)** Masuk ↔ Daftar tanpa animasi | `page_transition_test` › "Masuk → Daftar → Masuk tanpa animasi push" | F.1 T1–T11 | otomatis + manual |
+| **R1** `password_changed_at` NULL → token lama sah (akun demo) | `TokenRevocationTest` › `tokenTetapSahBilaPasswordChangedAtNull`; `CurrentUserTokenDicabutTest` › `belumPernahGantiPasswordTidakPernahDicabut` | P.1.1: iPhone build B.3 tetap masuk setelah V3 | otomatis + manual |
+| R3 email sendiri tidak 409 | `ChangeEmailTest` › `emailSamaDenganSekarangDiterimaTanpaPerubahan` | — (aplikasi tidak mengirim email yang sama: Simpan nonaktif, MTP-04 (b)) | hanya otomatis |
+| **R4** sesi format lama terbaca | `secure_token_storage_display_name_test` › group "sesi format lama tetap terbaca (R4)" | P.1.3 pasang-di-atas (emulator + Simulator); P.1.H H-2 | otomatis + manual; **iPhone asli: P.1.H** |
+| **R6** HP yang mengganti password tidak ikut keluar karena sinkron memakai token lama | `change_password_sync_pause_test` (uji mutasi P.1.4: `pause()` dihapus → dua test PR-8 gagal) | P.1.4 M7 tidak bisa memicu balapan | **hanya otomatis** (diputuskan cukup, P.1.6) |
+| K6 dua kolom + tombol mata | `change_password_screen_test` › "K6: …" (2 test) | MTP-05 | otomatis + manual |
+| P9, D1–D3 tata letak final; Keluar terakhir; tanpa Premium | `settings_layout_test` (seluruh file); `account_card_test` | P.1.5 M1–M8; H-4 | otomatis + manual |
+| Pembaca layar kartu akun | `account_card_test` › group "pembaca layar" (uji mutasi P.1.5: tanpa `ExcludeSemantics` → gagal) | P.1.5 M9 dilewati | **hanya otomatis** (diputuskan cukup, P.1.6) |
+| F.1 geser-balik iOS | `ios_back_swipe_test` (Profil, layar Nama, detail, geser dari tengah); `page_transition_test` | F.1 Simulator (mouse); MTP-09; P.1.H H-5 … H-10 (jari) | otomatis + manual; **jari di iPhone asli: P.1.H** |
+
+**Status PR setelah P.1.6 (11 Des 2026):** ✅ 9 dari 9 dengan bukti otomatis di aplikasi dan
+backend, dan uji manual subtugas P.1.4/P.1.5 di emulator Android dan iOS Simulator. MTP tidak
+diulang: dicocokkan dengan uji P.1.4/P.1.5/F.1 (`manual_test_profile.md` bagian 3); tiga
+sub-langkah (MTP-04 (b), tombol mata MTP-05, geser-balik per layar MTP-09) menunggu putaran
+susulan S-0 … S-4. P.1.H (iPhone asli) belum dijalankan.
+
+**Batasan yang diketahui (bukan cacat PR, architecture.md 7.5.4 dan 7.5.6):**
+
+1. Token yang terbit di detik yang sama tepat sebelum ganti password masih lolos (ketelitian
+   `iat` satu detik, K1 P.1.1).
+2. Bila jawaban ganti password hilang setelah server menyimpan, HP ini memegang token yang
+   sudah dicabut: request berikutnya 401, keluar dengan pemberitahuan, data tetap; masuk lagi
+   dengan password baru (K2 P.1.4 memberi tahu pengguna).
+3. Tidak ada batas percobaan password saat ini (R7); butuh token sah dan BCrypt lambat.
+4. Layar ubah Profil (dan form langganan) tertutup tanpa konfirmasi lewat geser-balik
+   (BL-APP-1).

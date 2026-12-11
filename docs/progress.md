@@ -9,7 +9,12 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   profil), P.1.3 (sesi dan repository profil di aplikasi), P.1.4 (layar Profil, tiga
   layar ubah, jeda sinkron R6), P.1.5 (tata letak final Pengaturan), dan F.1 (transisi
   halaman dan geser-balik iOS) selesai 11 Des 2026
-- Tugas berikutnya: **P.1.6** `manual_test_profile.md` dan matriks PR
+- Tugas berikutnya: sisa **P.1.6** = putaran susulan S-0 … S-4 oleh pemilik
+  (`manual_test_profile.md` 3.1), lalu **P.1.H** (`manual_test_profile.md` bagian 4)
+- Persiapan presentasi (P.3, belum dijadwalkan, keputusan pemilik 11 Des 2026): bersihkan
+  lima akun uji lama B.2 di database `substrack` (`uji@`, `hafiz.uji@`, `hafiz.daftar@`,
+  `uji.b25@`, `uji.b29.android@substrack.test`) dengan `DELETE`, **setelah** cadangan
+  `mysqldump` lebih dulu, supaya database hanya berisi akun `demo@substrack.com`
 - Backlog aplikasi (belum dijadwalkan): **BL-APP-1** form tambah/ubah langganan dan tiga layar
   ubah Profil tidak meminta konfirmasi saat ditutup dengan isian yang belum disimpan. Sejak F.1
   hal ini lebih mudah terpicu lewat geser-balik iOS. Usulan: dialog "Buang perubahan?"
@@ -29,6 +34,52 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas P.1.6: pemeriksaan menyeluruh Profil (sebagian: menunggu putaran susulan)
+- Yang dibuat/diubah: `test/ui/profile/profile_two_devices_test.dart` (baru, 2 test: PR-5,
+  PR-7; server palsu satu akun di dalam file itu, test lama dan fake bersama tidak diubah);
+  `change_email_screen_test.dart` (+1 test PR-9, Android + iOS); `profile_flow_test.dart`
+  (hanya nama test: "ketuk email" → "ketuk kartu akun"); `docs/manual_test_profile.md` (baru:
+  MTP-01 … MTP-10, bagian 4 iPhone); `acceptance_test_mvp.md` bagian 6 (matriks PR-1 … PR-9
+  dan keputusan); `architecture.md` 7.4 (empat sebutan "bagian Akun" → "bagian
+  Sinkronisasi") dan tabel rute `/settings` di bagian 3; roadmap (P.1.6 belum dicentang, P.1.H ditulis ulang). `lib/`, `ios/`,
+  `android/`, `pubspec.*`, dan `substrack-api` tidak berubah; tidak ada package baru.
+- Pemeriksaan: `substrack-api` HEAD `4e99a38` bersih, `./mvnw test` **440** test, 0 gagal.
+  Aplikasi: build_runner tanpa perubahan file, `dart format --set-exit-if-changed` 0 berubah,
+  `flutter analyze` bersih, `flutter test` **1733 → 1737**, semua lulus.
+- Uji mutasi (semua dikembalikan, `git diff lib/` kosong): `profile_two_devices_test` gagal
+  bila `changeEmail` tidak menyimpan email baru (PR-5), `GET /auth/me` saat dibuka tidak
+  memperbarui sesi (PR-5), penjaga ganti akun menganggap akun yang sama sebagai akun lain
+  (PR-7), ganti password tanpa `profileUpdated` (PR-7), 401 menghapus data di HP (PR-7), atau
+  server palsu tidak mencabut token (PR-7). Test PR-9 layar Email gagal bila kolom password
+  dikosongkan saat gagal atau pesan form tidak ditampilkan. Peringatan Drift "AppDatabase
+  multiple times" muncul seperti di `subscription_sync_two_devices_test` (dua database
+  in-memory, disengaja).
+- Keputusan pemilik (11 Des 2026): penomoran PR mengikuti requirements (PR-1 … PR-9). K2 yang
+  utama = K2 P.1.1 (token tanpa `iat`; Spring mengisi `iat = exp − 1`); K2 P.1.4 dan F.1 tetap
+  di matriks. R6 dan bacaan pembaca layar cukup dibuktikan test otomatis (sudah lolos uji
+  mutasi). Lima akun uji lama B.2 dibiarkan (lihat "Status sekarang"). Di iPhone asli akun demo
+  tidak dikeluarkan dan tidak diubah; P.1.H hanya pemasangan di atas B.3 (R4), pengingat tetap
+  terjadwal, kartu akun dan Profil demo, dan geser-balik dengan jari.
+- Database `substrack` (hanya baca): 0 akun ber-`id` ≥ 26 (semua akun P.1 sudah terhapus),
+  6 akun total, tidak ada langganan tanpa pemilik. Sidik demo (baris user termasuk hash
+  password, 5 langganan) **sama** dengan cadangan sebelum V3, `display_name` dan
+  `password_changed_at` masih NULL; sama juga di awal dan akhir sesi. Hash tidak ditampilkan;
+  file sidik dan skripnya di scratchpad sudah dihapus.
+- Komentar "bagian Akun" di `sync_status_view_model.dart`, `providers.dart`,
+  `sync_prefs.dart` tetap dibiarkan (keputusan P.1.5).
+- Keputusan lanjutan pemilik (11 Des 2026): (1) H-3 = cek izin di Pengaturan iOS →
+  Notifikasi → SubsTrack; **tidak** memasang build debug di iPhone asli; bukti akhir =
+  notifikasi 14 Des muncul; penjadwalan ulang saat dibuka dijaga
+  `daily_maintenance_provider_test` dan `subscription_maintenance_service_test`. (2) Putaran
+  MTP tidak diulang karena kode aplikasi tidak berubah sejak F.1; setiap MTP dicocokkan dengan
+  uji yang tercatat (`manual_test_profile.md` bagian 3). Tercakup: MTP-01, 02, 03, 06, 07, 08,
+  10. Belum tercatat di uji mana pun: MTP-04 (b) Simpan nonaktif untuk email sendiri, MTP-05
+  tombol mata dan "hanya dua kolom" (hanya test widget), MTP-09 geser-balik per layar
+  Profil/Nama/Email/Password → putaran susulan S-0 … S-4; P.1.6 belum dicentang. (3) Tabel
+  rute `/settings` di architecture bagian 3 diperbaiki.
+- Catatan untuk sesi berikutnya: catatan P.1.4 dan F.1 hanya mencatat langkah per kriteria
+  (daftar langkah rinci tidak disimpan), jadi pencocokan MTP memakai tingkat itu.
 
 ### 2026-12-11 — Tugas F.1: transisi halaman dan geser-balik iOS
 - Yang diubah: `lib/routing/app_router.dart` (+ `.g.dart`, hanya hash). Semua `builder:`
