@@ -5,10 +5,10 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
-  2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), dan P.1.2 (tiga endpoint
-  profil) selesai 11 Des 2026
-- Tugas berikutnya: **P.1.3** di repo aplikasi: `AuthSession.displayName` + pembacaan JSON
-  lama, tiga method `AuthRepository`, `FakeAuthRepository`, `profileUpdated`
+  2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), P.1.2 (tiga endpoint
+  profil), dan P.1.3 (sesi dan repository profil di aplikasi) selesai 11 Des 2026
+- Tugas berikutnya: **P.1.4** `ProfileScreen` + tiga layar ubah + tiga ViewModel + rute;
+  pause/resume sinkron saat ganti password (R6)
 - Backlog backend (belum dijadwalkan): BL-API-1, 401 tanpa body ProblemDetail bila baris
   header diawali spasi (entri P.1.2)
 - Blocker: tidak ada. Database `substrack` sudah di V3 (cadangan sebelum V3:
@@ -24,6 +24,50 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas P.1.3: `AuthSession.displayName`, repository profil, `profileUpdated`
+- Yang dibuat/diubah: `auth_session.dart` (`displayName` opsional, `copyWith` dengan
+  `String? Function()?`, `==`/`hashCode`; `toString` tanpa token dan tanpa nama);
+  `secure_token_storage.dart` (nama dibaca terpisah dari map pattern; ditulis hanya bila
+  tidak null); `auth_repository.dart` + `remote_auth_repository.dart` (`_parseUser` membaca
+  nama, `_parseLoginSession` dipakai login dan ganti password, `updateDisplayName`,
+  `changeEmail`, `changePassword`); `auth_session_view_model.dart` (`profileUpdated`) dan
+  `.g.dart` (hash). Test: `fake_auth_repository.dart` (hanya tambahan, +74/−0) dan empat file
+  baru: `secure_token_storage_display_name_test.dart`, `auth_session_display_name_test.dart`,
+  `remote_auth_repository_profile_test.dart`, `auth_session_profile_updated_test.dart`.
+  1543 → 1601 test, semua lulus; tidak ada test lama yang diubah. `ios/`, `android/`,
+  `pubspec.yaml` tidak berubah.
+- Test sesi lama ditulis dan dijalankan **sebelum** perubahan: file test final gagal
+  kompilasi (getter `displayName` belum ada), jadi dijalankan versi sementara yang bisa
+  dikompilasi (lalu dihapus): kasus 1 (JSON B.2.3 tanpa `displayName`) dan 2 (`null`) lulus,
+  kasus 3 (nama terbaca) dan 4 (nama tertulis) gagal, sesuai perkiraan.
+- Keputusan (disetujui 11 Des 2026):
+  - **K-a** `displayName` di Keychain bertipe salah → tetap masuk, nama `null`, item tidak
+    dihapus (nama hanya hiasan, diperbarui `GET /auth/me`).
+  - **K-b** sesi tanpa nama ditulis tanpa kunci `displayName`, sama persis dengan B.2.3.
+  - **K-c** `copyWith(displayName: () => null)` menghapus nama (pola `Subscription`).
+  - **K-d** dari server: kunci hilang atau `null` → belum diisi; selain teks → body tidak
+    sesuai kontrak (`UnexpectedFailure`).
+  - **K-e** `profileUpdated` diabaikan selama pengeluaran sesi karena 401 berjalan.
+  - Rincian implementasi: request profil memasang header Bearer dari sesi tersimpan saat
+    mulai (pola `fetchProfile`); belum masuk → `SessionExpired` tanpa request. Nama/email
+    digabung ke sesi yang tersimpan **saat jawaban tiba** (token terbaru tidak tertimpa);
+    token baru ganti password ditulis bila `userId` tersimpan sama. Keluar atau ganti akun
+    selama request → tidak ditulis.
+  - Batas P.1.3/P.1.4: pause/resume sinkron (R6) dan pesan "Tidak dapat memastikan password
+    sudah diganti…" tetap di P.1.4.
+- Uji manual (11 Des 2026, database `substrack`, akun uji sementara
+  `uji.p13.emu@`/`uji.p13.sim@substrack.test`): build HEAD `8e952fe` dipasang di emulator
+  Android dan iOS Simulator, masuk dan menambah langganan → build P.1.3 dipasang di atasnya
+  tanpa uninstall → kedua perangkat **tetap masuk**, langganan utuh, email benar (R4). Nama dan
+  email akun emulator diubah lewat `curl` → setelah dibuka ulang, Pengaturan menampilkan email
+  baru tanpa pemberitahuan sesi berakhir. Emulator semula masuk ke akun demo: antrean diperiksa
+  lewat `run-as` (5 baris `synced`, tidak ada pending), lalu `pm clear` atas persetujuan
+  pemilik, tanpa request ke server. Akun uji dihapus; akun demo (nama dan
+  `password_changed_at` NULL, 5 langganan) tidak berubah.
+- Catatan untuk sesi berikutnya: emulator Android tidak lagi masuk ke akun demo. ViewModel
+  P.1.4 memanggil repository lalu `profileUpdated(sesi)`; `FakeAuthRepository` sudah punya
+  `…Result`/`…Error`/`…Gate`/`…Calls` untuk ketiga method (`changePasswordResult` wajib diisi).
 
 ### 2026-12-11 — Tugas P.1.2: tiga endpoint profil (repo `substrack-api`)
 - Yang dibuat/diubah di `substrack-api`: `ProfileService`, `EmailUnik` (helper `uk_users_email`,

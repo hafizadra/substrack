@@ -1456,6 +1456,19 @@ rincian yang disetujui saat implementasi:
 - `last_user_id` menyimpan `id`, bukan email, jadi tidak terpengaruh ganti email/password.
   Sinkronisasi memakai token dan `userId`, jadi ganti nama/email tidak berpengaruh.
 
+**Hasil P.1.3 (11 Des 2026):**
+
+- Pembaca Keychain tidak memasukkan `displayName` ke *map pattern* (pattern hanya cocok bila
+  semua kunci yang disebut ada); nama dibaca terpisah, dan selain teks dianggap belum diisi
+  (K-a). Sesi tanpa nama ditulis tanpa kunci itu, sama dengan format B.2.3 (K-b).
+- `copyWith(displayName: () => null)` menghapus nama (K-c). Dari server, kunci hilang atau
+  `null` = belum diisi; tipe lain = body tidak sesuai kontrak (K-d).
+- Tiga method profil memasang header Bearer dari sesi tersimpan saat mulai (belum masuk →
+  `SessionExpired` tanpa request). Nama/email digabung ke sesi yang tersimpan saat jawaban
+  tiba, supaya token yang lebih baru tidak tertimpa; token baru dari ganti password ditulis
+  bila `userId` tersimpan sama.
+- `profileUpdated` juga diabaikan selama pengeluaran sesi karena 401 berjalan (K-e).
+
 #### 7.5.6 Pause/resume sinkronisasi saat ganti password (risiko R6; tugas P.1.4)
 
 Server mencabut token lama begitu transaksi ganti password selesai. Bila putaran sinkron

@@ -17,9 +17,30 @@ abstract interface class AuthRepository {
   Future<AuthSession?> restoreSession();
 
   /// Memeriksa [session] ke server (`GET /auth/me`) dan mengembalikan sesi
-  /// dengan email terbaru. Sesi yang tersimpan diperbarui hanya bila masih
-  /// memakai token yang sama.
+  /// dengan email dan nama tampilan terbaru. Sesi yang tersimpan diperbarui
+  /// hanya bila masih memakai token yang sama.
   Future<AuthSession> fetchProfile(AuthSession session);
+
+  /// Mengubah nama tampilan (`PATCH /auth/me`, US-17, tugas P.1.3); `null`
+  /// menghapusnya.
+  ///
+  /// Ketiga method profil mengembalikan sesi baru yang sudah disimpan di HP.
+  /// Sesi hanya disimpan bila sesi tersimpan saat jawaban tiba masih milik
+  /// pengguna yang sama, supaya Keluar selama request tidak dibatalkan.
+  Future<AuthSession> updateDisplayName(String? displayName);
+
+  /// Mengganti email (`PUT /auth/me/email`); token tetap berlaku.
+  Future<AuthSession> changeEmail({
+    required String email,
+    required String currentPassword,
+  });
+
+  /// Mengganti password (`PUT /auth/me/password`). Server mencabut semua
+  /// token lama dan mengembalikan token baru, yang disimpan di sini.
+  Future<AuthSession> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 
   /// Keluar: menghapus sesi di HP, tanpa request ke server.
   Future<void> logout();

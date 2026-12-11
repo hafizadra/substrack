@@ -117,4 +117,78 @@ class FakeAuthRepository implements AuthRepository {
     if (profileError case final error?) throw error;
     return profileResult ?? session;
   }
+
+  // Tugas P.1.3: tiga method profil (US-17). Bila berhasil, [storedSession]
+  // diganti dengan hasilnya, seperti repository sungguhan.
+
+  /// Sesi yang dikembalikan [updateDisplayName]; bawaan: [storedSession]
+  /// dengan nama yang diminta.
+  AuthSession? updateDisplayNameResult;
+  AuthFailure? updateDisplayNameError;
+  Completer<void>? updateDisplayNameGate;
+  final List<String?> updateDisplayNameCalls = [];
+
+  @override
+  Future<AuthSession> updateDisplayName(String? displayName) async {
+    updateDisplayNameCalls.add(displayName);
+    if (updateDisplayNameGate case final gate?) await gate.future;
+    if (updateDisplayNameError case final error?) throw error;
+    return _stored(
+      updateDisplayNameResult ??
+          _requireStored().copyWith(displayName: () => displayName),
+    );
+  }
+
+  /// Sesi yang dikembalikan [changeEmail]; bawaan: [storedSession] dengan
+  /// email yang diminta (di-trim dan huruf kecil, seperti server).
+  AuthSession? changeEmailResult;
+  AuthFailure? changeEmailError;
+  Completer<void>? changeEmailGate;
+  final List<({String email, String currentPassword})> changeEmailCalls = [];
+
+  @override
+  Future<AuthSession> changeEmail({
+    required String email,
+    required String currentPassword,
+  }) async {
+    changeEmailCalls.add((email: email, currentPassword: currentPassword));
+    if (changeEmailGate case final gate?) await gate.future;
+    if (changeEmailError case final error?) throw error;
+    return _stored(
+      changeEmailResult ??
+          _requireStored().copyWith(email: email.trim().toLowerCase()),
+    );
+  }
+
+  /// Sesi yang dikembalikan [changePassword]; wajib diisi bila
+  /// [changePasswordError] kosong (token baru ditentukan test).
+  AuthSession? changePasswordResult;
+  AuthFailure? changePasswordError;
+  Completer<void>? changePasswordGate;
+  final List<({String currentPassword, String newPassword})>
+  changePasswordCalls = [];
+
+  @override
+  Future<AuthSession> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    changePasswordCalls.add((
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    ));
+    if (changePasswordGate case final gate?) await gate.future;
+    if (changePasswordError case final error?) throw error;
+    final session = changePasswordResult;
+    if (session == null) {
+      throw StateError('FakeAuthRepository: changePasswordResult belum diisi');
+    }
+    return _stored(session);
+  }
+
+  AuthSession _requireStored() =>
+      storedSession ??
+      (throw StateError('FakeAuthRepository: storedSession kosong'));
+
+  AuthSession _stored(AuthSession session) => storedSession = session;
 }

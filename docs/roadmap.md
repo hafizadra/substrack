@@ -313,11 +313,13 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     tidak tercetak di log. Bukti PR-2 … PR-7 sisi server.
     *Selesai 11 Des 2026* (365 → 440 test). Keputusan: `{}` = nama dihapus; U+2028/U+2029
     ikut ditolak; `ProfileService` + helper `EmailUnik`. Lihat `progress.md` entri P.1.2
-  - [ ] P.1.3 (S) `AuthSession.displayName` + pembacaan JSON lama; `AuthRepository`
+  - [x] P.1.3 (S) `AuthSession.displayName` + pembacaan JSON lama; `AuthRepository`
     `updateDisplayName`/`changeEmail`/`changePassword`; `login`/`fetchProfile` membaca nama;
     `FakeAuthRepository` diperluas; `AuthSessionNotifier.profileUpdated`. Risiko **R4**.
     Test: JSON sesi format B.2.3 tanpa `displayName` tetap terbaca (test pertama); setiap
-    kode status lewat `FakeHttpAdapter`; simpan hanya bila `userId` sama. Bukti PR-2, PR-8
+    kode status lewat `FakeHttpAdapter`; simpan hanya bila `userId` sama. Bukti PR-2, PR-8.
+    *Selesai 11 Des 2026* (1543 → 1601 test). Keputusan K-a … K-e dan uji pasang-di-atas
+    (emulator + Simulator): lihat `progress.md` entri P.1.3
   - [ ] P.1.4 (B) `ProfileScreen` + tiga layar ubah + tiga ViewModel + rute
     `/settings/profile/…`; ganti password dua kolom dengan tombol mata (K6), Simpan di bawah
     form (T1); pause/resume sinkron saat ganti password. Risiko R6. Test: ViewModel (sukses,

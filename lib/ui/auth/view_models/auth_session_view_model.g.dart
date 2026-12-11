@@ -88,7 +88,7 @@ final class AuthSessionNotifierProvider
 }
 
 String _$authSessionNotifierHash() =>
-    r'32f646b83a3f36a322a7ea76ba807b1c51bb6ac2';
+    r'17cbcd6910238e90eeddeae875da111f8f18d1bd';
 
 /// Sesi yang sedang aktif di aplikasi (US-01, tugas B.2.5).
 ///

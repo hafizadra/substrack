@@ -16,7 +16,9 @@ import 'token_storage.dart';
 class SecureTokenStorage implements TokenStorage {
   SecureTokenStorage([this._storage = defaultStorage]);
 
-  /// Kunci item sesi (JSON `accessToken`, `userId`, `email`).
+  /// Kunci item sesi (JSON `accessToken`, `userId`, `email`, dan sejak P.1.3
+  /// `displayName` bila ada). Sesi tanpa nama ditulis tanpa kunci
+  /// `displayName`, sama persis dengan format B.2.3.
   static const sessionKey = 'auth_session';
 
   /// Kunci penanda instal di shared_preferences, berisi `true`.
@@ -66,6 +68,7 @@ class SecureTokenStorage implements TokenStorage {
         'accessToken': session.accessToken,
         'userId': session.userId,
         'email': session.email,
+        'displayName': ?session.displayName,
       }),
     );
   }
@@ -100,13 +103,26 @@ class SecureTokenStorage implements TokenStorage {
     } on FormatException {
       return null;
     }
+    // `displayName` sengaja tidak ada di pattern: map pattern hanya cocok bila
+    // semua kunci yang disebut ada, jadi sesi B.2.3 (tanpa kunci itu) akan
+    // dianggap rusak dan dihapus (risiko R4, tugas P.1.3). Nama dibaca
+    // terpisah; selain teks dibaca sebagai belum diisi (keputusan K-a).
     return switch (json) {
       {
-        'accessToken': final String accessToken,
-        'userId': final int userId,
-        'email': final String email,
-      } =>
-        AuthSession(accessToken: accessToken, userId: userId, email: email),
+            'accessToken': final String accessToken,
+            'userId': final int userId,
+            'email': final String email,
+          } &&
+          final Map<String, Object?> map =>
+        AuthSession(
+          accessToken: accessToken,
+          userId: userId,
+          email: email,
+          displayName: switch (map['displayName']) {
+            final String name => name,
+            _ => null,
+          },
+        ),
       _ => null,
     };
   }

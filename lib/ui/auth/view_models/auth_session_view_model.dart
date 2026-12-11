@@ -98,6 +98,21 @@ class AuthSessionNotifier extends _$AuthSessionNotifier {
     ref.read(sessionNoticeProvider.notifier).clear();
   }
 
+  /// Dipanggil setelah profil diubah (US-17, tugas P.1.3); [session] sudah
+  /// disimpan di HP oleh repository. Berbeda dengan [signedIn]: state tidak
+  /// melewati loading (router akan memantulkannya ke `/loading`) dan
+  /// pemberitahuan sesi tidak disentuh.
+  ///
+  /// Diabaikan bila [session] bukan milik pengguna yang sedang masuk (sudah
+  /// keluar atau berganti akun selama request), atau sesi sedang dikeluarkan
+  /// karena 401: penghapusan yang sedang berjalan bisa menghapus token baru,
+  /// jadi lebih aman berakhir keluar dengan pemberitahuan.
+  void profileUpdated(AuthSession session) {
+    if (_expiringToken != null) return;
+    if (state.value?.userId != session.userId) return;
+    state = AsyncData(session);
+  }
+
   /// Menghapus sesi di HP, tanpa request ke server (tugas B.2.7). Hanya
   /// sesi: alur Keluar yang lengkap (kirim, hapus data dan pengingat, S7)
   /// ada di `SignOutViewModel` (B.3.6), yang memanggil ini di langkah
