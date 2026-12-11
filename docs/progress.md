@@ -5,9 +5,12 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
-  2026; P.1.0 (dokumen keputusan) dan P.1.1 (V3, pencabutan token) selesai 11 Des 2026
-- Tugas berikutnya: **P.1.2** di repo `substrack-api`: `PATCH /auth/me`,
-  `PUT /auth/me/email`, `PUT /auth/me/password` + test + Swagger + README
+  2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), dan P.1.2 (tiga endpoint
+  profil) selesai 11 Des 2026
+- Tugas berikutnya: **P.1.3** di repo aplikasi: `AuthSession.displayName` + pembacaan JSON
+  lama, tiga method `AuthRepository`, `FakeAuthRepository`, `profileUpdated`
+- Backlog backend (belum dijadwalkan): BL-API-1, 401 tanpa body ProblemDetail bila baris
+  header diawali spasi (entri P.1.2)
 - Blocker: tidak ada. Database `substrack` sudah di V3 (cadangan sebelum V3:
   `~/Documents/project/_review/substrack_sebelum_v3.sql`). iPhone asli berisi build B.3 (HEAD
   `d588880`, release) dan masih masuk ke akun presentasi `demo@substrack.com` dengan 5
@@ -21,6 +24,44 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas P.1.2: tiga endpoint profil (repo `substrack-api`)
+- Yang dibuat/diubah di `substrack-api`: `ProfileService`, `EmailUnik` (helper `uk_users_email`,
+  dipindah dari `AuthService`), `UpdateDisplayNameRequest`, `ChangeEmailRequest`,
+  `ChangePasswordRequest` (baru); `AuthController` (`PATCH /auth/me`, `PUT /auth/me/email`,
+  `PUT /auth/me/password` + Swagger), `AuthService` (memakai `EmailUnik`, `BCRYPT_MAX_BYTES`
+  package-private), `TokenService.buat(user, iat)`, `User` (`ubahNamaTampilan`, `ubahEmail`,
+  `gantiPassword`), `UserRepository.existsByEmailAndIdNot`, README, AGENTS.md. Test baru:
+  `ProfileRequestTest`, `UpdateDisplayNameTest`, `ChangeEmailTest`, `ChangeEmailRaceTest`,
+  `ChangePasswordTest`, `ProfileLogTest`, `ProfileOpenApiTest`, helper `AkunUji`.
+  365 → 440 test, semua lulus; tidak ada test lama yang diubah. Di repo ini hanya dokumen:
+  `architecture.md` 7.5.1–7.5.2, `roadmap.md`, entri ini.
+- Keputusan (disetujui 11 Des 2026):
+  - `PATCH /auth/me` dengan `{}` = `{"displayName": null}` = nama dihapus (record Java tidak
+    membedakan kunci tidak dikirim dari null; aplikasi selalu mengirim kuncinya). Tertulis di
+    Swagger dan architecture 7.5.2.
+  - Nama juga menolak U+2028/U+2029 (`[^\p{Cc}\p{Zl}\p{Zp}]*`), pesan sama. Server sedikit
+    lebih ketat daripada HP untuk dua karakter ini; pesan tampil di bawah kolom. Karakter
+    kontrol di tepi dibuang `trim()` (sama dengan Dart), jadi yang ditolak hanya di tengah.
+  - `ProfileService` terpisah dari `AuthService`; urutan `CurrentUser` → `@Valid` → password
+    saat ini → aturan bisnis. `currentPassword` > 72 byte langsung "salah" tanpa BCrypt.
+    "Harus berbeda" memakai `equals` terhadap password saat ini yang sudah terbukti cocok.
+  - Ganti password: satu `Instant` dipotong ke detik untuk `password_changed_at` dan `iat`
+    token baru, dalam satu transaksi; jawaban `LoginResponse`.
+  - Test "token lama ditolak" memakai token ber-`iat` satu menit lalu, karena token login di
+    detik yang sama tetap lolos (batasan K1). Satu test baru sempat salah (`"Budi\u0007"`
+    diterima karena karakter di tepi di-trim); diperbaiki menjadi karakter di tengah.
+- Uji manual (11 Des 2026, database `substrack`): terminal dengan akun uji sementara
+  `uji.p12@`/`uji.p12b@substrack.test` lewat `curl` (nama, email, password, token lama 401
+  di `/auth/me` dan `/subscriptions`, token baru 200, `password_changed_at` = `iat` token baru,
+  log tanpa password); pemilik lewat Swagger UI dengan `uji.p12.swagger@substrack.test` (8
+  langkah, semua sesuai). Semua akun uji dihapus; sidik `demo@substrack.com` (baris user dan
+  5 langganan) sama persis sebelum dan sesudah; akun demo tidak dipakai.
+- Backlog **BL-API-1** (temuan saat uji manual, tidak dikerjakan): bila baris header HTTP
+  diawali spasi (lipatan baris usang, misalnya ` Authorization: Bearer …`), server menjawab
+  401 **tanpa body** ProblemDetail, termasuk di endpoint lama (`GET /subscriptions`,
+  `GET /auth/me`); keputusan B.1.4 menghendaki semua 401 ber-body. Aplikasi tidak pernah
+  mengirim header seperti itu. Dicatat juga di AGENTS.md `substrack-api`.
 
 ### 2026-12-11 — Tugas P.1.1: migrasi V3 dan pencabutan token (repo `substrack-api`)
 - Yang dibuat/diubah di `substrack-api`: `V3__profil.sql` (baru: `display_name`,

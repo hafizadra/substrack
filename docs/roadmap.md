@@ -303,14 +303,16 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     *Selesai 11 Des 2026* (365 test). Penyimpangan yang disetujui: `CurrentUser` memakai
     `findStatusPasswordById` (query kolom), bukan `findById`; `mysqldump` dengan table lock
     dan `--set-gtid-purged=OFF`. Lihat `progress.md` entri P.1.1
-  - [ ] P.1.2 (S, repo `substrack-api`) `PATCH /auth/me`, `PUT /auth/me/email`,
+  - [x] P.1.2 (S, repo `substrack-api`) `PATCH /auth/me`, `PUT /auth/me/email`,
     `PUT /auth/me/password` + DTO + service + Swagger + README. Risiko R3. Test (±35):
     nama (isi, trim, kosong → null, 50/51, baris baru, tanpa token); email (berhasil lalu
     login dengan email baru, normalisasi, email sama → 200, dipakai → 409, password salah →
     400, password salah **dan** email dipakai → 400, token lama tetap sah); password
     (token baru lolos, token lama 401 di `/auth/me` dan `/subscriptions`, password lama gagal
     login, 7/65 karakter/73 byte, sama dengan lama → 400, password salah → 400); password
-    tidak tercetak di log. Bukti PR-2 … PR-7 sisi server
+    tidak tercetak di log. Bukti PR-2 … PR-7 sisi server.
+    *Selesai 11 Des 2026* (365 → 440 test). Keputusan: `{}` = nama dihapus; U+2028/U+2029
+    ikut ditolak; `ProfileService` + helper `EmailUnik`. Lihat `progress.md` entri P.1.2
   - [ ] P.1.3 (S) `AuthSession.displayName` + pembacaan JSON lama; `AuthRepository`
     `updateDisplayName`/`changeEmail`/`changePassword`; `login`/`fetchProfile` membaca nama;
     `FakeAuthRepository` diperluas; `AuthSessionNotifier.profileUpdated`. Risiko **R4**.

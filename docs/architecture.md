@@ -1323,6 +1323,12 @@ unit UTF-16; tanpa baris baru dan karakter kontrol (`\p{Cc}`) → "Nama tidak bo
 baru"; tidak unik. Validasi di HP memeriksa maks 50 dan baris baru saja; pesan
 `errors.displayName` dari server tampil apa adanya.
 
+*(Keputusan P.1.2, 11 Des 2026)* Server juga menolak pemisah baris dan paragraf Unicode
+U+2028/U+2029 dengan pesan yang sama (`[^\p{Cc}\p{Zl}\p{Zp}]*`). Untuk dua karakter ini server
+sedikit lebih ketat daripada HP; pesannya tetap tampil di bawah kolom nama, seperti pesan per
+kolom lainnya. Karakter kontrol dan baris baru di **tepi** dibuang oleh `trim()` (sama dengan
+`trim()` Dart di HP), jadi yang ditolak hanya yang ada di tengah nama.
+
 #### 7.5.2 Kontrak tiga endpoint (P4; tugas P.1.2)
 
 Semua wajib token (sudah dicakup `anyRequest().authenticated()`; `SecurityConfig` tidak
@@ -1339,6 +1345,9 @@ berubah). Profil tidak memakai `version`.
   terganggu: `_parseUser` di `remote_auth_repository.dart` mengabaikan kunci tambahan.
 - `PATCH` untuk nama (satu kolom diubah), `PUT` untuk email dan password (satu nilai utuh
   diganti).
+- *(Keputusan P.1.2)* `PATCH /auth/me` dengan body `{}` (kunci `displayName` tidak dikirim)
+  diperlakukan sama dengan `{"displayName": null}`: nama dihapus. Record Java tidak bisa
+  membedakan keduanya, dan aplikasi selalu mengirim kuncinya. Perilaku ini tertulis di Swagger.
 - Email baru dinormalisasi seperti `RegisterRequest` (`trim().toLowerCase(Locale.ROOT)`);
   password tidak di-trim.
 - Swagger: contoh body dan daftar jawaban di `@Operation`; README `substrack-api` ikut
