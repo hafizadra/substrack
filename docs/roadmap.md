@@ -337,7 +337,7 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     *Selesai 11 Des 2026* (1688 → 1717 test). Hanya satu test lama gagal (`find.text('Akun')`),
     diubah dengan izin khusus (D1); T2–T6 lulus tanpa gulir. Keputusan D1–D3 dan temuan
     transisi halaman: lihat `progress.md` entri P.1.5
-  - [ ] F.1 (S) Transisi halaman dan geser-balik iOS (perbaikan, pilihan A; temuan P.1.5).
+  - [x] F.1 (S) Transisi halaman dan geser-balik iOS (perbaikan, pilihan A; temuan P.1.5).
     go_router 18 mencari `MaterialApp` dari `material_ui`, sedangkan aplikasi memakai
     `MaterialApp` dari `flutter/material.dart`, sehingga semua rute memakai `NoTransitionPage`
     sejak tugas 0.4: tidak ada animasi perpindahan di kedua platform dan tidak ada geser-balik
@@ -348,6 +348,8 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     daftar test lama yang mungkin terdampak animasi baru (R5). Test siap pakai di luar repo:
     `~/Documents/project/_review/ios_back_swipe_test.dart` (Profil, layar Nama, pembanding
     detail langganan, pengaman geser dari tengah; tiga gagal sebelum perbaikan)
+    *Selesai 11 Des 2026* (1717 → 1733 test). Tidak ada test lama yang gagal. K1 shell dan K2
+    Masuk ↔ Daftar memakai `NoTransitionPage`; backlog BL-APP-1. Lihat `progress.md` entri F.1
   - [ ] P.1.6 (K) `docs/manual_test_profile.md` (MTP-01 …), matriks PR di
     `acceptance_test_mvp.md`; uji emulator + Simulator, termasuk dua perangkat untuk PR-7.
     Test alur: dua "perangkat" + server palsu yang mencabut token. Bukti PR-5, PR-7

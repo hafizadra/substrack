@@ -384,6 +384,52 @@ Router tetap satu objek `keepAlive`. Ia tidak `ref.watch` sesi (router baru = ri
 hilang), tetapi `ref.listen` sesi lalu menyentuh `ValueNotifier` yang dipasang sebagai
 `refreshListenable`.
 
+### Transisi halaman (F.1, 11 Des 2026)
+
+Setiap rute di `app_router.dart` memakai `pageBuilder`, bukan `builder:`, lewat dua fungsi
+pembantu:
+
+| Fungsi | Page | Dipakai untuk | Hasil |
+| --- | --- | --- | --- |
+| `_page` | `MaterialPage` | Akar tiga tab; `/subscriptions/new`, `/:id`, `/:id/edit`; `/settings/profile` dan tiga layar ubahnya | Transisi dari `Theme.pageTransitionsTheme`: iOS geser dari kanan + geser-balik dari tepi kiri, Android transisi Material |
+| `_instantPage` | `NoTransitionPage` | `/loading`, `/login`, `/register`, `StatefulShellRoute` (AppShell) | Muncul tanpa animasi |
+
+- **Antartab** tidak pernah beranimasi: `goBranch` hanya mengganti anak `IndexedStack`, tidak
+  ada halaman yang di-push.
+- **Pengalihan otomatis** (Masuk → Beranda, Daftar → Beranda, Keluar atau 401 → Masuk) dan
+  **Masuk ↔ Daftar** (`pushReplacement`) mengganti seluruh daftar halaman di navigator utama.
+  Halaman yang datang diperlakukan sebagai push, jadi jenis Page halaman itu yang menentukan
+  animasi. Karena itu Login, Register, dan shell memakai `NoTransitionPage` (K1, K2).
+- Akibat K1: saat detail atau form langganan masuk di atas tab, layar tab di belakangnya diam
+  (di iOS tanpa geser 1/3 ke kiri). Di Pengaturan → Profil layar belakang tetap ikut bergeser,
+  karena akar tab memakai `MaterialPage`.
+- Membuka alamat dalam (misalnya `/subscriptions/5`) lewat `/loading?from=` memunculkan
+  detail dengan animasi push. Hanya terjadi lewat deep link, yang belum dipakai.
+
+**Penyebab bug (temuan P.1.5).** go_router 18.0.0 pindah ke package `material_ui` dan
+`cupertino_ui`. Untuk rute `builder:`, go_router memeriksa
+`findAncestorWidgetOfExactType<MaterialApp>()` dengan kelas `MaterialApp` dari `material_ui`,
+padahal aplikasi memakai kelas `MaterialApp` dari `flutter/material.dart`. Nama kelasnya sama,
+tetapi kelasnya berbeda, sehingga pemeriksaan selalu gagal. go_router lalu memakai cadangan
+`NoTransitionPage` untuk semua rute. Sejak tugas 0.4 tidak ada animasi perpindahan di kedua
+platform dan tidak ada geser-balik di iOS.
+
+**Alasan pilihan A** (`pageBuilder` → `MaterialPage` dari `flutter/material.dart`):
+- Hanya satu file yang berubah, tanpa package baru dan tanpa mengubah versi go_router.
+- Jenis halaman ditulis eksplisit dan tidak lagi bergantung pada tebakan go_router, jadi tetap
+  benar meskipun go_router kelak mengenali `MaterialApp` yang lain.
+- Transisi tetap berasal dari tema Flutter, jadi otomatis bergaya iOS di iPhone dan Material
+  di Android, tanpa UI terpisah per platform.
+
+**Setelah presentasi:** migrasi ke `MaterialApp` dari `material_ui` dapat dipertimbangkan,
+karena itulah arah go_router dan Flutter. Migrasi menyentuh import Material di seluruh aplikasi
+dan test, jadi terlalu besar dan berisiko sebelum presentasi. `pageBuilder` boleh tetap
+dipakai setelah migrasi.
+
+Test: `test/routing/ios_back_swipe_test.dart` (geser-balik di Profil, layar Nama, dan detail;
+geser dari tengah tidak menutup) dan `test/routing/page_transition_test.dart` (tanpa animasi
+push untuk pengalihan, Masuk ↔ Daftar, dan antartab; pembanding: detail beranimasi).
+
 ## 4. Skema Drift (tahap 1)
 
 Diadaptasi dari rancangan database proyek Software Engineering. Tabel `users`, `notifications`,
@@ -1598,4 +1644,5 @@ Rute di dalam cabang tab Pengaturan (tab bawah tetap terlihat, tombol kembali be
 | `displayName` opsional di `AuthSession`, JSON lama tetap terbaca (P8) | Kartu akun tetap terisi saat server mati; akun demo di iPhone tidak keluar sendiri saat build P.1 dipasang |
 | Tata letak final Pengaturan: kartu akun di atas, Keluar sendirian di bawah (P9) | Pola Pengaturan iOS dan Android; Keluar (menghapus data HP) jauh dari baris yang sering diketuk. Rincian 7.3 |
 | Profil = daftar baris yang masing-masing membuka layar ubah; Simpan di bawah form (P10, T1) | Satu tujuan per layar; password saat ini hanya diminta di layar yang butuh; konsisten dengan form lain |
+| Transisi diatur dengan `pageBuilder` (`MaterialPage` / `NoTransitionPage`), bukan `builder:` (F.1, pilihan A) | `builder:` di go_router 18 mencari `MaterialApp` dari `material_ui`, sehingga semua rute tanpa transisi dan tanpa geser-balik iOS. Migrasi ke `material_ui` ditunda sampai setelah presentasi. Rincian bagian 3 |
 | Premium hanya prototipe UI | Bahan presentasi model freemium; tombol "Upgrade" hanya menampilkan dialog, tanpa pembayaran dan tanpa backend. B.3 berlaku untuk semua akun |

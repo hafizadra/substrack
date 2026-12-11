@@ -62,6 +62,15 @@ GoRouter appRouter(Ref ref) {
   // Navigator paling luar, di atas AppShell. Rute yang ditumpuk di sini
   // menutupi NavigationBar.
   final rootNavigatorKey = GlobalKey<NavigatorState>();
+  // Transisi (tugas F.1): setiap rute memakai `pageBuilder`, bukan `builder:`.
+  // Dengan `builder:`, go_router 18 menebak jenis halaman dari `MaterialApp`
+  // milik package `material_ui`, yang tidak dipakai aplikasi ini, sehingga
+  // semua rute menjadi `NoTransitionPage` (architecture.md bagian 3).
+  // - `_page`: halaman yang ditumpuk, beranimasi dan bisa digeser balik di iOS.
+  // - `_instantPage`: halaman yang menggantikan seluruh layar lewat pengalihan
+  //   (Masuk/Daftar → Beranda, Keluar → Masuk) atau `pushReplacement`
+  //   (Masuk ↔ Daftar), jadi tidak bergeser seperti push.
+  // Perpindahan antartab tidak beranimasi karena `indexedStack`.
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.dashboard,
@@ -73,29 +82,35 @@ GoRouter appRouter(Ref ref) {
       // selama sesi dibaca dari Keychain/Keystore.
       GoRoute(
         path: AppRoutes.loading,
-        builder: (context, state) => const Scaffold(body: LoadingView()),
+        pageBuilder: (context, state) =>
+            _instantPage(state, const Scaffold(body: LoadingView())),
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) =>
-            LoginScreen(prefill: _prefillFrom(state.extra)),
+        pageBuilder: (context, state) => _instantPage(
+          state,
+          LoginScreen(prefill: _prefillFrom(state.extra)),
+        ),
       ),
       // Dibuka dari tautan di layar Masuk (tugas B.2.6).
       GoRoute(
         path: AppRoutes.register,
-        builder: (context, state) =>
-            RegisterScreen(prefill: _prefillFrom(state.extra)),
+        pageBuilder: (context, state) => _instantPage(
+          state,
+          RegisterScreen(prefill: _prefillFrom(state.extra)),
+        ),
       ),
       // Tiap branch = satu tab dengan riwayat navigasinya sendiri.
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            AppShell(navigationShell: navigationShell),
+        pageBuilder: (context, state, navigationShell) =>
+            _instantPage(state, AppShell(navigationShell: navigationShell)),
         branches: [
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: AppRoutes.dashboard,
-                builder: (context, state) => const DashboardScreen(),
+                pageBuilder: (context, state) =>
+                    _page(state, const DashboardScreen()),
               ),
             ],
           ),
@@ -103,7 +118,8 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.subscriptions,
-                builder: (context, state) => const SubscriptionListScreen(),
+                pageBuilder: (context, state) =>
+                    _page(state, const SubscriptionListScreen()),
                 // Anak rute daftar: tombol kembali kembali ke daftar. Semuanya
                 // tampil di atas tab, tanpa NavigationBar.
                 routes: [
@@ -112,33 +128,25 @@ GoRouter appRouter(Ref ref) {
                   GoRoute(
                     path: 'new',
                     parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) => const SubscriptionFormScreen(),
+                    pageBuilder: (context, state) =>
+                        _page(state, const SubscriptionFormScreen()),
                   ),
                   GoRoute(
                     path: ':id',
                     parentNavigatorKey: rootNavigatorKey,
                     // Id bukan angka diperlakukan seperti id yang tidak ada.
-                    builder: (context, state) => SubscriptionDetailScreen(
-                      id: int.tryParse(state.pathParameters['id'] ?? ''),
+                    pageBuilder: (context, state) => _page(
+                      state,
+                      SubscriptionDetailScreen(
+                        id: int.tryParse(state.pathParameters['id'] ?? ''),
+                      ),
                     ),
                     routes: [
                       GoRoute(
                         path: 'edit',
                         parentNavigatorKey: rootNavigatorKey,
-                        builder: (context, state) {
-                          final id = int.tryParse(
-                            state.pathParameters['id'] ?? '',
-                          );
-                          // `SubscriptionFormScreen(id: null)` adalah form
-                          // tambah, jadi id bukan angka ditangani di sini.
-                          if (id == null) {
-                            return Scaffold(
-                              appBar: AppBar(),
-                              body: const SubscriptionNotFoundView(),
-                            );
-                          }
-                          return SubscriptionFormScreen(id: id);
-                        },
+                        pageBuilder: (context, state) =>
+                            _page(state, _subscriptionEditScreen(state)),
                       ),
                     ],
                   ),
@@ -150,28 +158,31 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.settings,
-                builder: (context, state) => const SettingsScreen(),
+                pageBuilder: (context, state) =>
+                    _page(state, const SettingsScreen()),
                 // Profil (US-17, tugas P.1.4, architecture.md 7.5.7). Tanpa
                 // `parentNavigatorKey`: tampil di dalam tab Pengaturan, jadi
                 // NavigationBar tetap terlihat dan kembali ke Pengaturan.
                 routes: [
                   GoRoute(
                     path: 'profile',
-                    builder: (context, state) => const ProfileScreen(),
+                    pageBuilder: (context, state) =>
+                        _page(state, const ProfileScreen()),
                     routes: [
                       GoRoute(
                         path: 'name',
-                        builder: (context, state) =>
-                            const EditDisplayNameScreen(),
+                        pageBuilder: (context, state) =>
+                            _page(state, const EditDisplayNameScreen()),
                       ),
                       GoRoute(
                         path: 'email',
-                        builder: (context, state) => const ChangeEmailScreen(),
+                        pageBuilder: (context, state) =>
+                            _page(state, const ChangeEmailScreen()),
                       ),
                       GoRoute(
                         path: 'password',
-                        builder: (context, state) =>
-                            const ChangePasswordScreen(),
+                        pageBuilder: (context, state) =>
+                            _page(state, const ChangePasswordScreen()),
                       ),
                     ],
                   ),
@@ -203,3 +214,24 @@ AuthPrefill? _prefillFrom(Object? extra) => switch (extra) {
   final AuthPrefill prefill => prefill,
   _ => null,
 };
+
+/// Form ubah untuk `/subscriptions/:id/edit`. `SubscriptionFormScreen(id:
+/// null)` adalah form tambah, jadi id bukan angka ditangani di sini.
+Widget _subscriptionEditScreen(GoRouterState state) {
+  final id = int.tryParse(state.pathParameters['id'] ?? '');
+  if (id == null) {
+    return Scaffold(appBar: AppBar(), body: const SubscriptionNotFoundView());
+  }
+  return SubscriptionFormScreen(id: id);
+}
+
+/// Halaman yang ditumpuk. Transisinya dari `Theme.pageTransitionsTheme`:
+/// geser bergaya iOS (dengan geser-balik dari tepi kiri) di iPhone, transisi
+/// Material di Android. [GoRouterState.pageKey] membuat Navigator mengenali
+/// halaman yang sama di setiap pembangunan ulang.
+Page<void> _page(GoRouterState state, Widget child) =>
+    MaterialPage<void>(key: state.pageKey, child: child);
+
+/// Halaman yang muncul tanpa animasi (durasi nol).
+Page<void> _instantPage(GoRouterState state, Widget child) =>
+    NoTransitionPage<void>(key: state.pageKey, child: child);

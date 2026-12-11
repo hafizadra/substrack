@@ -7,8 +7,13 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
   2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), P.1.2 (tiga endpoint
   profil), P.1.3 (sesi dan repository profil di aplikasi), P.1.4 (layar Profil, tiga
-  layar ubah, jeda sinkron R6), dan P.1.5 (tata letak final Pengaturan) selesai 11 Des 2026
-- Tugas berikutnya: **F.1** transisi halaman dan geser-balik iOS (temuan P.1.5), lalu P.1.6
+  layar ubah, jeda sinkron R6), P.1.5 (tata letak final Pengaturan), dan F.1 (transisi
+  halaman dan geser-balik iOS) selesai 11 Des 2026
+- Tugas berikutnya: **P.1.6** `manual_test_profile.md` dan matriks PR
+- Backlog aplikasi (belum dijadwalkan): **BL-APP-1** form tambah/ubah langganan dan tiga layar
+  ubah Profil tidak meminta konfirmasi saat ditutup dengan isian yang belum disimpan. Sejak F.1
+  hal ini lebih mudah terpicu lewat geser-balik iOS. Usulan: dialog "Buang perubahan?"
+  (`PopScope` + `AlertDialog.adaptive`). Tidak dikerjakan di F.1
 - Backlog backend (belum dijadwalkan): BL-API-1, 401 tanpa body ProblemDetail bila baris
   header diawali spasi (entri P.1.2)
 - Blocker: tidak ada. Database `substrack` sudah di V3 (cadangan sebelum V3:
@@ -24,6 +29,40 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas F.1: transisi halaman dan geser-balik iOS
+- Yang diubah: `lib/routing/app_router.dart` (+ `.g.dart`, hanya hash). Semua `builder:`
+  diganti `pageBuilder:` lewat `_page` (`MaterialPage`) dan `_instantPage`
+  (`NoTransitionPage`). Isi rute `edit` dipindah ke `_subscriptionEditScreen`. Test baru:
+  `test/routing/ios_back_swipe_test.dart` (dipindah dari `_review/`, hanya komentar kepala
+  yang diubah, dengan izin) dan `page_transition_test.dart` (6 test × Android/iOS). Dokumen:
+  `architecture.md` bagian 3 (Transisi halaman: tabel rute, penyebab bug, alasan pilihan A,
+  migrasi `material_ui` setelah presentasi) dan bagian 8. 1717 → 1733 test, semua lulus.
+  `ios/`, `android/`, `pubspec.*` tidak berubah; tidak ada package baru.
+- Keputusan (disetujui 11 Des 2026): **K1** shell memakai `NoTransitionPage`, tanpa
+  `_InstantMaterialPage`. Akibatnya layar tab diam (tanpa parallax iOS) saat detail atau form
+  masuk; di Pengaturan → Profil parallax tetap ada. **K2** Masuk ↔ Daftar tanpa animasi.
+  Antartab tidak beranimasi karena `IndexedStack`.
+- R5: `ios_back_swipe_test` dijalankan dulu di kode lama: 3 gagal, 1 lulus. Setelah
+  `app_router.dart` diubah, `flutter test` dijalankan tanpa menyentuh test lama: **tidak ada test
+  lama yang gagal**. Rencana dibuat dari percobaan di salinan repo di scratchpad (`git archive`,
+  tanpa `.env` dan `docs/source/`), yang sudah dihapus.
+- Uji mutasi (semua dikembalikan): shell → `MaterialPage` membuat Masuk/Daftar → Beranda
+  gagal; `_instantPage` → `MaterialPage` membuat 8 test pengalihan dan Masuk ↔ Daftar gagal;
+  `_page` → `NoTransitionPage` (= kode lama) membuat 3 test geser-balik dan pembanding detail
+  beranimasi gagal. Test antartab hanya pengaman regresi (tidak terpengaruh jenis Page).
+- Uji manual (11 Des 2026, emulator Medium_Phone + iPhone 16 Simulator lewat DeviceHub
+  Xcode 27, database `substrack`, akun uji sementara `uji.f1.emu@`/`uji.f1.sim@substrack.test`):
+  T1–T11 sesuai di kedua perangkat. Geser-balik iPhone mengikuti seretan (dilepas sepertiga
+  → tetap di detail, lebih dari setengah → daftar), dan kini juga bisa dengan mouse. T9: form
+  tambah tertutup lewat geser-balik tanpa konfirmasi, tanpa langganan tersimpan (BL-APP-1).
+  Akun uji dihapus dengan DELETE (2 akun, 4 langganan lewat `ON DELETE CASCADE`). Sidik
+  `demo@substrack.com` (baris user termasuk hash password, 5 langganan) identik dengan
+  catatan sebelum uji; file sidik dihapus. Akun salah ketik `uji.f1.emu@substrsck.test` (id
+  37, tanpa langganan) yang terbuat saat uji juga dihapus dengan izin pemilik.
+- Catatan untuk sesi berikutnya: BL-APP-1 (dialog "Buang perubahan?") belum dijadwalkan.
+  Router kecil di `test/ui/profile/profile_test_app.dart` masih memakai `builder:` (tanpa
+  transisi), sengaja dibiarkan. Migrasi ke `material_ui` dipertimbangkan setelah presentasi.
 
 ### 2026-12-11 — Tugas P.1.5: tata letak final Pengaturan
 - Yang dibuat: `lib/ui/settings/widgets/account_card.dart` (`AccountCard`, `accountInitial`),
