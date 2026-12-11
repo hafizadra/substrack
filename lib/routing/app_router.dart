@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../domain/models/auth_session.dart';
 import '../ui/auth/view_models/auth_session_view_model.dart';
 import '../ui/auth/widgets/auth_prefill.dart';
 import '../ui/auth/widgets/login_screen.dart';
@@ -9,6 +10,10 @@ import '../ui/auth/widgets/register_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/core/widgets/state_views.dart';
 import '../ui/dashboard/widgets/dashboard_screen.dart';
+import '../ui/profile/widgets/change_email_screen.dart';
+import '../ui/profile/widgets/change_password_screen.dart';
+import '../ui/profile/widgets/edit_display_name_screen.dart';
+import '../ui/profile/widgets/profile_screen.dart';
 import '../ui/settings/widgets/settings_screen.dart';
 import '../ui/subscriptions/widgets/subscription_detail_screen.dart';
 import '../ui/subscriptions/widgets/subscription_form_screen.dart';
@@ -26,6 +31,10 @@ abstract final class AppRoutes {
   static String subscriptionDetail(int id) => '/subscriptions/$id';
   static String subscriptionEdit(int id) => '/subscriptions/$id/edit';
   static const String settings = '/settings';
+  static const String profile = '/settings/profile';
+  static const String profileName = '/settings/profile/name';
+  static const String profileEmail = '/settings/profile/email';
+  static const String profilePassword = '/settings/profile/password';
   static const String login = '/login';
   static const String register = '/register';
   static const String loading = '/loading';
@@ -40,7 +49,15 @@ abstract final class AppRoutes {
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
   final sessionChanged = ValueNotifier<int>(0);
-  ref.listen(authSessionProvider, (_, _) => sessionChanged.value++);
+  // Hanya keadaan yang dibaca `authRedirect` yang memicu pemeriksaan ulang.
+  // Isi sesi yang berubah tanpa mengubah keadaan itu (nama, email, atau
+  // token baru dari Profil, tugas P.1.4) tidak memicunya: pemeriksaan ulang
+  // yang selesai setelah `pop` memasang lagi layar yang baru ditutup.
+  ref.listen(authSessionProvider, (previous, next) {
+    if (previous == null || _redirectState(previous) != _redirectState(next)) {
+      sessionChanged.value++;
+    }
+  });
 
   // Navigator paling luar, di atas AppShell. Rute yang ditumpuk di sini
   // menutupi NavigationBar.
@@ -134,6 +151,31 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
+                // Profil (US-17, tugas P.1.4, architecture.md 7.5.7). Tanpa
+                // `parentNavigatorKey`: tampil di dalam tab Pengaturan, jadi
+                // NavigationBar tetap terlihat dan kembali ke Pengaturan.
+                routes: [
+                  GoRoute(
+                    path: 'profile',
+                    builder: (context, state) => const ProfileScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'name',
+                        builder: (context, state) =>
+                            const EditDisplayNameScreen(),
+                      ),
+                      GoRoute(
+                        path: 'email',
+                        builder: (context, state) => const ChangeEmailScreen(),
+                      ),
+                      GoRoute(
+                        path: 'password',
+                        builder: (context, state) =>
+                            const ChangePasswordScreen(),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -147,6 +189,14 @@ GoRouter appRouter(Ref ref) {
   });
   return router;
 }
+
+/// Bagian sesi yang menentukan hasil `authRedirect`: masih dibaca dari HP
+/// tanpa nilai, error, dan sudah masuk atau belum.
+(bool, bool, bool) _redirectState(AsyncValue<AuthSession?> session) => (
+  session.isLoading && !session.hasValue,
+  session.hasError,
+  session.value != null,
+);
 
 /// `extra` hanya dipakai bila memang [AuthPrefill]; isi lain diabaikan.
 AuthPrefill? _prefillFrom(Object? extra) => switch (extra) {

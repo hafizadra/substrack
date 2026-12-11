@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../routing/app_router.dart';
 
 import '../../auth/view_models/auth_session_view_model.dart';
 import '../view_models/sign_out_view_model.dart';
@@ -12,9 +15,10 @@ import 'sync_status_tile.dart';
 /// dipakai, "Sinkronkan sekarang" dengan status sinkron (B.3.5), dan tombol
 /// "Keluar".
 ///
-/// Urutan yang direncanakan (architecture.md 7.3): email → "Profil" (US-17)
-/// → "SubsTrack Premium" (prototipe) → "Keluar". Baris Profil dan Premium
-/// sengaja belum ada; tidak ada tempat kosong untuknya.
+/// Pintu masuk sementara ke Profil (US-17, tugas P.1.4, keputusan K1):
+/// baris email bisa diketuk. Tata letak final (kartu akun di atas, Keluar
+/// di bawah, architecture.md 7.3) dikerjakan di P.1.5. Baris Premium
+/// sengaja belum ada (P.2); tidak ada tempat kosong untuknya.
 ///
 /// Tidak tampil bila belum masuk. Lewat router hal itu tidak terjadi, karena
 /// Pengaturan hanya bisa dibuka setelah masuk.
@@ -37,6 +41,8 @@ class AccountSection extends ConsumerWidget {
           leading: const Icon(Icons.account_circle_outlined),
           title: Text(session.email),
           subtitle: const Text('Akun yang sedang dipakai'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.profile),
         ),
         const SyncStatusTile(),
         ListTile(

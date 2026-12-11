@@ -1533,6 +1533,23 @@ Rute di dalam cabang tab Pengaturan (tab bawah tetap terlihat, tombol kembali be
   dipakai ulang di ketiga layar; navigasi `context.push`/`pop` (bukan bottom sheet); tidak ada
   cabang `Platform.isIOS`. Test widget dijalankan untuk Android dan iOS
   (`debugDefaultTargetPlatformOverride`) dan mencari elemen lewat teks/`Key`, bukan tipe widget.
+**Hasil P.1.4 (11 Des 2026):**
+
+- Kode di `lib/ui/profile/` (`widgets/`, `view_models/`) dan `lib/utils/profile_validators.dart`.
+  Pintu masuk sementara sampai P.1.5: baris email di bagian Akun Pengaturan bisa diketuk (K1).
+- Validasi ketiga form ada di ViewModel, bukan `Form` validator di widget (K3, konsekuensi
+  T1): isian dicatat lewat `…Changed()`, dan `submit()` memvalidasi sendiri. State bersama
+  `ProfileFormState` (`isSubmitting`, `fieldErrors`, `formError`, `canSubmit`).
+- `PasswordField` mendapat parameter opsional `labelText` (bawaan "Password"; K4).
+- Ganti password: `ServerUnreachable` dan `UnexpectedFailure` diberi kalimat "Tidak dapat
+  memastikan password sudah diganti…" di belakang pesan biasanya (K2), karena
+  `ServerUnreachable` tidak membedakan server mati dan jawaban hilang.
+- Pesan berhasil dikirim lewat `context.pop(pesan)`; Profil menampilkannya tanpa
+  `hideCurrentSnackBar` (antre di belakang pemberitahuan sinkron, pelajaran MTS-06).
+- **Router:** `refreshListenable` hanya disentuh bila keadaan yang dibaca `authRedirect`
+  berubah (memuat tanpa nilai, error, masuk/belum). Sebelumnya setiap perubahan sesi memicu
+  pemeriksaan ulang; `profileUpdated` lalu memasang lagi layar ubah yang baru ditutup `pop`.
+
 - Yang tidak berubah: formulir Daftar dan Masuk, isi notifikasi (S8), skema Drift, logika
   sinkronisasi, `SignOutViewModel`, `GuardedSignIn`, `last_user_id`, `pubspec.yaml`,
   `android/`, `ios/`, `SecurityConfig` backend. Nama tidak ditampilkan di Dashboard atau

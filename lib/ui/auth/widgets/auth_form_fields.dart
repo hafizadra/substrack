@@ -51,6 +51,7 @@ class PasswordField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.autofillHints = const [AutofillHints.password],
+    this.labelText = 'Password',
   });
 
   final TextEditingController controller;
@@ -67,6 +68,10 @@ class PasswordField extends StatefulWidget {
   /// `password` untuk Masuk; layar Daftar memberi `newPassword`.
   final List<String> autofillHints;
 
+  /// Label kolom. Layar Masuk dan Daftar memakai bawaan "Password"; layar
+  /// Profil memberi "Password saat ini" dan "Password baru" (tugas P.1.4).
+  final String labelText;
+
   @override
   State<PasswordField> createState() => _PasswordFieldState();
 }
@@ -81,7 +86,7 @@ class _PasswordFieldState extends State<PasswordField> {
       enabled: widget.enabled,
       obscureText: _obscured,
       decoration: InputDecoration(
-        labelText: 'Password',
+        labelText: widget.labelText,
         errorText: widget.errorText,
         suffixIcon: IconButton(
           tooltip: _obscured ? 'Tampilkan password' : 'Sembunyikan password',

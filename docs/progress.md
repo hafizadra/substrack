@@ -6,9 +6,9 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 - Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
   2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), P.1.2 (tiga endpoint
-  profil), dan P.1.3 (sesi dan repository profil di aplikasi) selesai 11 Des 2026
-- Tugas berikutnya: **P.1.4** `ProfileScreen` + tiga layar ubah + tiga ViewModel + rute;
-  pause/resume sinkron saat ganti password (R6)
+  profil), P.1.3 (sesi dan repository profil di aplikasi), dan P.1.4 (layar Profil, tiga
+  layar ubah, jeda sinkron R6) selesai 11 Des 2026
+- Tugas berikutnya: **P.1.5** tata letak final Pengaturan (kartu akun, Keluar di bawah)
 - Backlog backend (belum dijadwalkan): BL-API-1, 401 tanpa body ProblemDetail bila baris
   header diawali spasi (entri P.1.2)
 - Blocker: tidak ada. Database `substrack` sudah di V3 (cadangan sebelum V3:
@@ -24,6 +24,48 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas P.1.4: layar Profil, tiga layar ubah, jeda sinkron saat ganti password
+- Yang dibuat: `lib/ui/profile/widgets/` (`profile_screen.dart`,
+  `edit_display_name_screen.dart`, `change_email_screen.dart`, `change_password_screen.dart`,
+  `profile_widgets.dart` berisi `ProfileRow`, `ProfileFormLayout`, `ProfileTextField`,
+  `ProfilePasswordField`, `ProfileSaveButton`); `lib/ui/profile/view_models/`
+  (`profile_form_state.dart` dan tiga ViewModel `Notifier` + `.g.dart`);
+  `lib/utils/profile_validators.dart`. Diubah: `app_router.dart` (+ `.g.dart`; rute
+  `/settings/profile/…` di dalam cabang Pengaturan, perbaikan refresh di bawah),
+  `account_section.dart` (baris email bisa diketuk, chevron), `auth_form_fields.dart`
+  (`labelText` opsional). Test baru (87): validator, tiga test ViewModel, balapan R6
+  (`change_password_sync_pause_test.dart`), widget Profil dan tiga layar ubah (Android + iOS),
+  alur dari Pengaturan dengan router asli. 1601 → 1688 test, semua lulus; tidak ada test lama
+  yang diubah. `ios/`, `android/`, `pubspec.yaml` tidak berubah.
+- Keputusan (disetujui 11 Des 2026): **K1** pintu masuk sementara = baris email di bagian Akun
+  (tanpa baris baru, jadi "Keluar" tidak bergeser); **K2** ganti password: `ServerUnreachable`
+  dan `UnexpectedFailure` diberi kalimat "Tidak dapat memastikan password sudah diganti…"
+  (`AuthFailure` tidak diubah); **K3** validasi di ViewModel (T1); **K4** `PasswordField.labelText`;
+  **K5** folder `lib/ui/profile/`.
+- Temuan saat implementasi (disetujui): test alur dengan router asli menunjukkan layar ubah
+  muncul lagi setelah Simpan. Penyebab: `profileUpdated` mengubah sesi → router memeriksa
+  ulang redirect → pemeriksaan selesai setelah `pop` dan memasang tumpukan lama. Perbaikan:
+  router hanya diperiksa ulang bila keadaan yang dibaca `authRedirect` berubah.
+- R6: test balapan memakai `RemoteAuthRepository`, `AuthInterceptor`, dan sinkronisasi asli
+  dengan server palsu yang mencabut token lama begitu ganti password tersimpan. Test kontrol
+  tanpa tahanan menunjukkan HP ikut keluar; uji mutasi (baris `pause()` dihapus sementara)
+  membuat dua test PR-8 gagal.
+- Uji manual (11 Des 2026, emulator Android + iOS Simulator iPhone 16 iOS 18.6, database
+  `substrack`, akun uji sementara `uji.p14.emu@`/`uji.p14.sim@`/`uji.p14.lain@substrack.test`):
+  M1 PR-1, M2 PR-2 (50 diterima, 51 ditolak, kosong = NULL), M3 PR-3/PR-4, M4 PR-3/PR-6 (pesan
+  "harus berbeda" dari server), M5 PR-9 + K2 (server mati), M8 PR-5 (email lama ditolak, data
+  ditarik lagi tanpa dialog), M6 PR-2 lintas perangkat + PR-7 + PR-8 (B keluar dengan
+  pemberitahuan, perubahan B terkirim setelah masuk dengan password baru): semua sesuai.
+  M7 (R6 dengan tangan): tetap masuk dan sinkron berikutnya berhasil, tetapi menurut
+  database perubahan langganan tersinkron ~10 detik sebelum password diganti, jadi
+  balapannya tidak terjadi; bukti R6 bersandar pada test otomatis. Akun uji dihapus; sidik
+  `demo@substrack.com` (hash password, nama, `password_changed_at`, 5 langganan) sama
+  dengan sebelum uji. Catatan: build P.1.4 sempat terpasang di iPhone 18 Pro yang jendelanya
+  tidak terlihat, lalu dipasang ulang ke iPhone 16.
+- Catatan untuk sesi berikutnya: P.1.5 mengganti baris email (K1) dengan `AccountCard`.
+  `pageBack()` di test widget dengan aplikasi asli tidak bekerja (tooltip "Kembali", locale
+  id_ID); pakai `find.byTooltip('Kembali')`.
 
 ### 2026-12-11 — Tugas P.1.3: `AuthSession.displayName`, repository profil, `profileUpdated`
 - Yang dibuat/diubah: `auth_session.dart` (`displayName` opsional, `copyWith` dengan

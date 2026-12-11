@@ -320,12 +320,14 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     kode status lewat `FakeHttpAdapter`; simpan hanya bila `userId` sama. Bukti PR-2, PR-8.
     *Selesai 11 Des 2026* (1543 → 1601 test). Keputusan K-a … K-e dan uji pasang-di-atas
     (emulator + Simulator): lihat `progress.md` entri P.1.3
-  - [ ] P.1.4 (B) `ProfileScreen` + tiga layar ubah + tiga ViewModel + rute
+  - [x] P.1.4 (B) `ProfileScreen` + tiga layar ubah + tiga ViewModel + rute
     `/settings/profile/…`; ganti password dua kolom dengan tombol mata (K6), Simpan di bawah
     form (T1); pause/resume sinkron saat ganti password. Risiko R6. Test: ViewModel (sukses,
     field error, offline, kirim ganda diabaikan); balapan ganti password dengan gate (tidak
     ada "Sesi berakhir"); widget Android + iOS, termasuk tombol mata dan tidak ada kolom
     "Ulangi password". Bukti PR-1 … PR-4, PR-6, PR-8, PR-9
+    *Selesai 11 Des 2026* (1601 → 1688 test). Pintu masuk sementara: baris email di bagian
+    Akun (K1). Keputusan K1–K5 dan perbaikan refresh router: lihat `progress.md` entri P.1.4
   - [ ] P.1.5 (K) Tata letak final Pengaturan (architecture 7.3): kartu akun, pecah
     `AccountSection` (`AccountCard`, `SyncSection`, `SignOutTile`), Keluar ke bawah. **Tanpa
     baris Premium** (tetap P.2). Risiko R5. **Langkah wajib:** pindahkan dulu, jalankan
