@@ -173,7 +173,7 @@ void main() {
     );
   }, variant: platforms);
 
-  testWidgets('tampil di bagian Akun, di antara email dan Keluar', (
+  testWidgets('tampil di bagian Sinkronisasi, di antara email dan Keluar', (
     tester,
   ) async {
     await tester.pumpWidget(

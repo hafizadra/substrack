@@ -3,17 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../view_models/settings_view_model.dart';
-import 'account_section.dart';
+import 'account_card.dart';
 import 'default_reminder_section.dart';
 import 'pending_notifications_dialog.dart';
 import 'server_check_tile.dart';
+import 'sign_out_tile.dart';
+import 'sync_section.dart';
 
-/// Tab Pengaturan: pengingat bawaan (tugas 6.4b) dan bagian Akun (B.2.7),
+/// Tab Pengaturan, tata letak final (keputusan P9, tugas P.1.5,
+/// architecture.md 7.3): kartu akun (US-17) → Sinkronisasi (B.3.5) →
+/// pengingat bawaan (tugas 6.4b) → Keluar sendirian di bawah (B.2.7, B.3.6),
 /// ditambah alat uji pengembang di mode debug (notifikasi dan cek server
 /// sejak B.2.1).
-///
-/// Bagian Akun di bawah Pengingat bersifat sementara; tata letak final
-/// ditentukan di US-17 (architecture.md 7.3).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.showDebugTools = kDebugMode});
 
@@ -27,8 +28,13 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
         children: [
+          const AccountCard(),
+          // P.2: baris "SubsTrack Premium" disisipkan di sini, di antara
+          // kartu akun dan Sinkronisasi. Sampai itu, sengaja tidak ada tempat
+          // kosong (keputusan T2).
+          const SyncSection(),
           const DefaultReminderSection(),
-          const AccountSection(),
+          const SignOutTile(),
           if (showDebugTools) ...const [
             Divider(),
             _TestNotificationTile(),

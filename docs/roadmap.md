@@ -328,12 +328,26 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     "Ulangi password". Bukti PR-1 … PR-4, PR-6, PR-8, PR-9
     *Selesai 11 Des 2026* (1601 → 1688 test). Pintu masuk sementara: baris email di bagian
     Akun (K1). Keputusan K1–K5 dan perbaikan refresh router: lihat `progress.md` entri P.1.4
-  - [ ] P.1.5 (K) Tata letak final Pengaturan (architecture 7.3): kartu akun, pecah
+  - [x] P.1.5 (K) Tata letak final Pengaturan (architecture 7.3): kartu akun, pecah
     `AccountSection` (`AccountCard`, `SyncSection`, `SignOutTile`), Keluar ke bawah. **Tanpa
     baris Premium** (tetap P.2). Risiko R5. **Langkah wajib:** pindahkan dulu, jalankan
     `flutter test`, lalu laporkan setiap test lama yang gagal satu per satu (nama, penyebab,
     usulan ubahan) dan tunggu persetujuan sebelum mengubahnya. Ubahan yang diusulkan hanya
     cara menemukan elemen (misalnya `scrollUntilVisible`), bukan isi yang diperiksa. Bukti PR-1
+    *Selesai 11 Des 2026* (1688 → 1717 test). Hanya satu test lama gagal (`find.text('Akun')`),
+    diubah dengan izin khusus (D1); T2–T6 lulus tanpa gulir. Keputusan D1–D3 dan temuan
+    transisi halaman: lihat `progress.md` entri P.1.5
+  - [ ] F.1 (S) Transisi halaman dan geser-balik iOS (perbaikan, pilihan A; temuan P.1.5).
+    go_router 18 mencari `MaterialApp` dari `material_ui`, sedangkan aplikasi memakai
+    `MaterialApp` dari `flutter/material.dart`, sehingga semua rute memakai `NoTransitionPage`
+    sejak tugas 0.4: tidak ada animasi perpindahan di kedua platform dan tidak ada geser-balik
+    di iOS. Perbaikan hanya di `lib/routing/app_router.dart`: `pageBuilder` yang mengembalikan
+    `MaterialPage` (`flutter/material.dart`), tanpa package baru. **Rencana wajib memuat:**
+    rute mana yang beranimasi dan mana yang tidak (perpindahan antartab dan pengalihan
+    otomatis seperti Masuk → Beranda dan Keluar → Masuk tidak bergeser seperti push), dan
+    daftar test lama yang mungkin terdampak animasi baru (R5). Test siap pakai di luar repo:
+    `~/Documents/project/_review/ios_back_swipe_test.dart` (Profil, layar Nama, pembanding
+    detail langganan, pengaman geser dari tengah; tiga gagal sebelum perbaikan)
   - [ ] P.1.6 (K) `docs/manual_test_profile.md` (MTP-01 …), matriks PR di
     `acceptance_test_mvp.md`; uji emulator + Simulator, termasuk dua perangkat untuk PR-7.
     Test alur: dua "perangkat" + server palsu yang mencabut token. Bukti PR-5, PR-7

@@ -346,7 +346,7 @@ void main() {
       await pumpAccount(tester);
 
       await tester.scrollUntilVisible(find.text('budi@mail.com'), 100);
-      expect(find.text('Akun'), findsOneWidget);
+      expect(find.byKey(const Key('accountCard')), findsOneWidget);
       expect(find.widgetWithText(ListTile, 'Keluar'), findsOneWidget);
       expect(find.text('Profil'), findsNothing);
       expect(find.textContaining('Premium'), findsNothing);
@@ -377,10 +377,10 @@ void main() {
       expect(find.textContaining('(debug)'), findsNothing);
     });
 
-    testWidgets('belum masuk → bagian Akun tidak tampil', (tester) async {
+    testWidgets('belum masuk → kartu akun tidak tampil', (tester) async {
       await pumpAccount(tester, stored: null);
 
-      expect(find.text('Akun'), findsNothing);
+      expect(find.byKey(const Key('accountCard')), findsNothing);
       expect(find.widgetWithText(ListTile, 'Keluar'), findsNothing);
     });
 

@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../view_models/sync_status_view_model.dart';
 
-/// Baris "Sinkronkan sekarang" di bagian Akun (tugas B.3.5, SY-8, SY-10):
+/// Baris "Sinkronkan sekarang" di bagian Sinkronisasi (tugas B.3.5, SY-8,
+/// SY-10; bagian sendiri sejak P.1.5):
 /// waktu sinkron terakhir, jumlah perubahan belum terkirim, dan jumlah
 /// langganan yang gagal disinkronkan. Mengetuknya menjalankan satu putaran;
 /// hasilnya tampil sebagai SnackBar.

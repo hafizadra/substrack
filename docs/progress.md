@@ -6,9 +6,9 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 - Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
   2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), P.1.2 (tiga endpoint
-  profil), P.1.3 (sesi dan repository profil di aplikasi), dan P.1.4 (layar Profil, tiga
-  layar ubah, jeda sinkron R6) selesai 11 Des 2026
-- Tugas berikutnya: **P.1.5** tata letak final Pengaturan (kartu akun, Keluar di bawah)
+  profil), P.1.3 (sesi dan repository profil di aplikasi), P.1.4 (layar Profil, tiga
+  layar ubah, jeda sinkron R6), dan P.1.5 (tata letak final Pengaturan) selesai 11 Des 2026
+- Tugas berikutnya: **F.1** transisi halaman dan geser-balik iOS (temuan P.1.5), lalu P.1.6
 - Backlog backend (belum dijadwalkan): BL-API-1, 401 tanpa body ProblemDetail bila baris
   header diawali spasi (entri P.1.2)
 - Blocker: tidak ada. Database `substrack` sudah di V3 (cadangan sebelum V3:
@@ -24,6 +24,59 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas P.1.5: tata letak final Pengaturan
+- Yang dibuat: `lib/ui/settings/widgets/account_card.dart` (`AccountCard`, `accountInitial`),
+  `sync_section.dart` (judul "Sinkronisasi" + `SyncStatusTile`), `sign_out_tile.dart`
+  (`Divider` + baris Keluar; `_signOut` dipindah apa adanya). Diubah: `settings_screen.dart`
+  (urutan kartu akun → Sinkronisasi → Pengingat bawaan → Keluar → alat debug; komentar
+  penanda P.2), `sync_status_tile.dart` (komentar). Dihapus: `account_section.dart`. Test
+  baru: `account_card_test.dart` (17) dan `settings_layout_test.dart` (12), Android + iOS.
+  Dokumen: `architecture.md` 7.3 (hasil P.1.5), catatan di MTA-05 `manual_test_auth.md`
+  (kolom hasil tidak diubah), roadmap (P.1.5, F.1 baru). 1688 → 1717 test, semua lulus.
+  `ios/`, `android/`, `pubspec.yaml` tidak berubah; tidak ada package baru.
+- Keputusan (disetujui 11 Des 2026): **D1** judul "Akun" dihapus (diagram 7.3); **D2** slot
+  Premium hanya komentar penanda, tanpa baris yang tampil (T2); **D3** keterangan "Akun yang
+  sedang dipakai" hilang, subjudul kartu = email atau "Atur profil". Tambahan pemilik:
+  lingkaran inisial disembunyikan dari pembaca layar (`ExcludeSemantics`) dan kartu
+  dibacakan sebagai satu node: label "nama⏎email" (atau "email⏎Atur profil"), petunjuk
+  "Membuka Profil", tombol. Inisial per *grapheme* (`String.characters`, diekspor
+  `flutter/widgets.dart`), jadi emoji di awal nama utuh.
+- R5: kode dipindah dulu, lalu `flutter test` tanpa menyentuh test lama. **Hanya satu yang
+  gagal**: `settings_screen_test` › "menampilkan email dan Keluar…" (`find.text('Akun')`);
+  diganti `find.byKey(const Key('accountCard'))` dengan izin khusus (D1). T2–T6 (baris
+  debug diketuk tanpa gulir) lulus, jadi `scrollUntilVisible` tidak ditambahkan. Dengan
+  izin: "belum masuk → bagian Akun tidak tampil" diganti pemeriksaan dan namanya menjadi
+  "belum masuk → kartu akun tidak tampil" (sebelumnya selalu lulus); test di
+  `sync_status_tile_test` hanya diganti namanya ("… bagian Sinkronisasi …").
+- Uji mutasi: tanpa `ExcludeSemantics` test pembaca layar gagal; tanpa `MergeSemantics`
+  tetap lulus karena `ListTile` sudah menggabungkan semantics (pembungkus dipertahankan untuk
+  tahap UI iOS); Sinkronisasi dan Pengingat ditukar → test urutan gagal. Semua dikembalikan.
+- Uji manual (11 Des 2026, emulator Android Medium_Phone API 36 + iPhone 16 Simulator iOS
+  18.6, database `substrack`, akun uji sementara `uji.p15.emu@`/`uji.p15.sim@substrack.test`,
+  lalu diganti ke `uji.p15b.…` di M4): M1, M3, M4, M5 (backend dimatikan lalu dinyalakan),
+  M6, M7, M8 sesuai di kedua perangkat; M2 sesuai di Android. M2 di iPhone sesuai lewat
+  tombol ‹ (kartu menampilkan nama baru), tetapi geser-balik dari tepi kiri gagal di Profil
+  **dan** di detail langganan. M9 (pembaca layar) dilewati, karena sudah dijaga test
+  otomatis yang lolos uji mutasi. Akun uji dihapus dengan DELETE (2 akun, 2 langganan); sidik
+  `demo@substrack.com` (baris user termasuk hash password, 5 langganan) identik dengan
+  catatan sebelum uji, dan file sidik dihapus.
+- **Temuan (bukan dari P.1.5): tidak ada transisi halaman sejak tugas 0.4.** go_router 18
+  (CHANGELOG 18.0.0: "Migrates to material_ui and cupertino_ui") mencari `MaterialApp` dari
+  package `material_ui` lewat `findAncestorWidgetOfExactType<MaterialApp>()`, sedangkan
+  aplikasi memakai `MaterialApp` dari `flutter/material.dart` (kelas berbeda). Akibatnya
+  semua rute `builder:` menjadi `NoTransitionPage`: tidak ada animasi perpindahan di kedua
+  platform dan tidak ada geser-balik di iOS. Kegagalan di Simulator bukan karena mouse.
+  Dibuktikan dengan aplikasi go_router minimal (juga `NoTransitionPage`) dan dengan
+  `pageBuilder` → `MaterialPage` (geser dari tepi menutup halaman). Perbaikan dijadwalkan di
+  **F.1** (pilihan A). Test `ios_back_swipe_test.dart` (tiga dari empat gagal sebelum
+  perbaikan) disimpan di luar repo: `~/Documents/project/_review/ios_back_swipe_test.dart`.
+- Catatan untuk sesi berikutnya: rencana F.1 wajib menjelaskan rute mana yang beranimasi dan
+  mana yang tidak (antartab dan pengalihan otomatis Masuk → Beranda, Keluar → Masuk tidak
+  bergeser seperti push), dan daftar test lama yang mungkin terdampak animasi (R5). Komentar
+  "bagian Akun" di `sync_status_view_model.dart`, `providers.dart`, `sync_prefs.dart`, dan
+  file data lain sengaja dibiarkan (aturan kerja 2). Geser-balik dengan jari diuji di iPhone
+  asli pada P.1.H.
 
 ### 2026-12-11 — Tugas P.1.4: layar Profil, tiga layar ubah, jeda sinkron saat ganti password
 - Yang dibuat: `lib/ui/profile/widgets/` (`profile_screen.dart`,

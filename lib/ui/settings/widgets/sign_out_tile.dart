@@ -2,49 +2,28 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
-import '../../../routing/app_router.dart';
 
 import '../../auth/view_models/auth_session_view_model.dart';
 import '../view_models/sign_out_view_model.dart';
 import 'sign_out_dialogs.dart';
-import 'sync_status_tile.dart';
 
-/// Bagian "Akun" di layar Pengaturan (US-01, tugas B.2.7): email yang sedang
-/// dipakai, "Sinkronkan sekarang" dengan status sinkron (B.3.5), dan tombol
-/// "Keluar".
+/// Baris "Keluar" di paling bawah Pengaturan, terpisah dari baris lain
+/// (tugas P.1.5, architecture.md 7.3). Logikanya dipindah apa adanya dari
+/// bagian Akun lama (B.2.7, B.3.6).
 ///
-/// Pintu masuk sementara ke Profil (US-17, tugas P.1.4, keputusan K1):
-/// baris email bisa diketuk. Tata letak final (kartu akun di atas, Keluar
-/// di bawah, architecture.md 7.3) dikerjakan di P.1.5. Baris Premium
-/// sengaja belum ada (P.2); tidak ada tempat kosong untuknya.
-///
-/// Tidak tampil bila belum masuk. Lewat router hal itu tidak terjadi, karena
-/// Pengaturan hanya bisa dibuka setelah masuk.
-class AccountSection extends ConsumerWidget {
-  const AccountSection({super.key});
+/// Tidak tampil bila belum masuk (hanya terjadi di test widget).
+class SignOutTile extends ConsumerWidget {
+  const SignOutTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authSessionProvider).value;
     if (session == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    // Garis pemisah ikut di sini supaya tidak tertinggal saat belum masuk.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text('Akun', style: theme.textTheme.titleMedium),
-        ),
-        ListTile(
-          leading: const Icon(Icons.account_circle_outlined),
-          title: Text(session.email),
-          subtitle: const Text('Akun yang sedang dipakai'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.profile),
-        ),
-        const SyncStatusTile(),
+        const Divider(),
         ListTile(
           leading: Icon(Icons.logout, color: theme.colorScheme.error),
           title: Text(

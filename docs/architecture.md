@@ -272,7 +272,7 @@ lib/ui/core/auto_sync_provider.dart   # AutoSync: dibuka/setelah masuk (setelah 
 lib/ui/settings/
 ├── view_models/sync_status_view_model.dart # SyncStatusViewModel (StreamNotifier),
 │                                     #   SyncNowViewModel (Notifier), lastSyncedLabel, syncNowMessage
-└── widgets/sync_status_tile.dart     # "Sinkronkan sekarang" di bagian Akun
+└── widgets/sync_status_tile.dart     # "Sinkronkan sekarang" (bagian Sinkronisasi sejak P.1.5)
 lib/app.dart                          # + scaffoldMessengerKey (SnackBar sinkron global), AutoSync
 test/helpers/test_providers.dart      # + autoSync (bawaan false)
 ```
@@ -736,10 +736,11 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   `UNAUTHORIZED` → keluar lewat sinyal di atas; gagal jaringan, 5xx, atau jawaban rusak →
   diabaikan, tetap masuk (K4). Container yang dibuang selama request berjalan tidak
   menyentuh state (`ref.mounted`).
-- **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian). Keadaan sampai
+- **Bagian Akun di Pengaturan** (dibuat di B.2.7, dilengkapi kemudian). Keadaan sebelum
   P.1.5: Pengingat bawaan → Akun (email, "Sinkronkan sekarang" (B.3.5, 7.4.3), "Keluar") →
-  alat debug. Bagian ini tidak tampil bila belum masuk (hanya terjadi di test widget).
-  **Tata letak final (keputusan P9, P.1.0, 11 Des 2026; dikerjakan di P.1.5)** menggantikan
+  alat debug. Kartu akun, bagian Sinkronisasi, dan Keluar tidak tampil bila belum masuk
+  (hanya terjadi di test widget).
+  **Tata letak final (keputusan P9, P.1.0, 11 Des 2026; selesai di P.1.5)** menggantikan
   catatan lama "letak bagian Akun bersifat sementara" dan urutan rencana lama (email →
   Sinkronkan → Profil → Premium → Keluar). Baris email dan "Profil" digabung menjadi satu
   kartu akun, dan Keluar dipisah ke bawah:
@@ -776,6 +777,17 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
     diganti rujukan ke bagian ini.
   - Test widget lama yang gagal karena "Keluar" pindah ke bawah dilaporkan satu per satu
     sebelum diubah, dan hanya cara menemukannya yang diubah (risiko R5, `docs/roadmap.md` P.1.5).
+  - **Hasil P.1.5 (11 Des 2026):** `account_section.dart` dihapus dan dipecah menjadi
+    `account_card.dart` (`AccountCard`, `accountInitial`), `sync_section.dart` (judul
+    "Sinkronisasi" + `SyncStatusTile`), dan `sign_out_tile.dart` (`Divider` + baris Keluar;
+    `_signOut` dipindah apa adanya). Judul "Akun" dan keterangan "Akun yang sedang dipakai"
+    tidak ada lagi (D1, D3). Slot Premium hanya komentar penanda di `SettingsScreen` (D2).
+    Kartu: `Card.filled` + `ListTile`; inisial per *grapheme* (`String.characters`, diekspor
+    `flutter/widgets.dart`, tanpa package baru); judul/subjudul satu baris berelipsis.
+    Pembaca layar: lingkaran inisial di `ExcludeSemantics`; kartu dibacakan sebagai satu node
+    (`MergeSemantics`): label "nama⏎email" (atau "email⏎Atur profil"), petunjuk
+    "Membuka Profil", tombol. `ListTile` Material sendiri sudah menggabungkan semantics;
+    `MergeSemantics` dipasang eksplisit supaya tetap berlaku bila baris diganti widget iOS.
 - **Keluar** *(sejak B.3.6: S7, menggantikan K3; rincian 7.4.6)*: dialog
   `AlertDialog.adaptive` ("Keluar dari akun?" / "Data langganan akan dihapus dari HP ini.
   Data tetap tersimpan di akunmu."), lalu `SignOutViewModel`: putaran sinkronisasi dengan
@@ -1537,6 +1549,7 @@ Rute di dalam cabang tab Pengaturan (tab bawah tetap terlihat, tombol kembali be
 
 - Kode di `lib/ui/profile/` (`widgets/`, `view_models/`) dan `lib/utils/profile_validators.dart`.
   Pintu masuk sementara sampai P.1.5: baris email di bagian Akun Pengaturan bisa diketuk (K1).
+  Sejak P.1.5 diganti kartu akun di paling atas Pengaturan (7.3).
 - Validasi ketiga form ada di ViewModel, bukan `Form` validator di widget (K3, konsekuensi
   T1): isian dicatat lewat `…Changed()`, dan `submit()` memvalidasi sendiri. State bersama
   `ProfileFormState` (`isSubmitting`, `fieldErrors`, `formError`, `canSubmit`).
