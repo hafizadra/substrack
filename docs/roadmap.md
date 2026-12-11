@@ -292,14 +292,17 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     `displayName` di `AuthSession`, pause/resume sinkron, rute dan ViewModel Profil
     (architecture 7.5); tata letak final Pengaturan (architecture 7.3, menggantikan catatan
     "sementara"); rincian ini; rencana V3 dan endpoint di README/AGENTS.md `substrack-api`
-  - [ ] P.1.1 (S, repo `substrack-api`) V3 (`display_name`, `password_changed_at`, CHECK
+  - [x] P.1.1 (S, repo `substrack-api`) V3 (`display_name`, `password_changed_at`, CHECK
     `chk_users_display_name`); `User` + `UserResponse.displayName`; `CurrentUser` memakai
     `findById` dan menolak `iat < password_changed_at`; `GET /auth/me` lewat `CurrentUser`.
     **Langkah wajib sebelum backend V3 pertama kali dijalankan pada database `substrack`:**
     `mysqldump substrack > ~/Documents/project/_review/substrack_sebelum_v3.sql`, lalu
     pastikan file tidak kosong dan memuat `demo@substrack.com` (`grep -c`). Risiko R1, R2.
     Test: CHECK nama; token dengan `password_changed_at = NULL` tetap sah (ditulis pertama);
-    batas detik (`iat == changed_at` lolos, `iat < changed_at` ditolak); semua test lama lulus
+    batas detik (`iat == changed_at` lolos, `iat < changed_at` ditolak); semua test lama lulus.
+    *Selesai 11 Des 2026* (365 test). Penyimpangan yang disetujui: `CurrentUser` memakai
+    `findStatusPasswordById` (query kolom), bukan `findById`; `mysqldump` dengan table lock
+    dan `--set-gtid-purged=OFF`. Lihat `progress.md` entri P.1.1
   - [ ] P.1.2 (S, repo `substrack-api`) `PATCH /auth/me`, `PUT /auth/me/email`,
     `PUT /auth/me/password` + DTO + service + Swagger + README. Risiko R3. Test (±35):
     nama (isi, trim, kosong → null, 50/51, baris baru, tanpa token); email (berhasil lalu

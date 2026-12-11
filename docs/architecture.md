@@ -1395,6 +1395,26 @@ database setiap kali token dipakai.
    `last_user_id` sama, jadi penjaga ganti akun tidak menghapus apa pun dan antrean terkirim.
    Tidak ada kode baru untuk perangkat lain.
 
+**Hasil P.1.1 (11 Des 2026)** — poin 2 dan 3 sudah berjalan di `substrack-api`, dengan
+rincian yang disetujui saat implementasi:
+
+- **Query kolom, bukan `findById`.** `CurrentUser` memakai
+  `UserRepository.findStatusPasswordById` (JPQL yang hanya memilih `passwordChangedAt`, hasilnya
+  record `StatusPassword`). `findById` bisa mengembalikan entity dari cache *persistence
+  context* walaupun barisnya sudah dihapus atau diubah di transaksi yang sama, sehingga tiga
+  test lama "token pengguna yang sudah dihapus → 401" gagal. Query kolom selalu membaca
+  database, sama seperti `existsById` sebelumnya.
+- **K1:** `password_changed_at` dipotong ke detik **saat dibandingkan** juga (bukan hanya saat
+  disimpan di P.1.2), jadi aturannya `iat < truncate(password_changed_at, detik)`.
+- **K2:** bila password pernah diganti dan `iat` tidak ada, token ditolak. **Batasan yang
+  diketahui:** bila token tidak punya `iat` tetapi punya `exp`, Spring Security
+  (`MappedJwtClaimSetConverter`) mengisi `iat = exp − 1 detik`, sehingga token itu lolos.
+  Aturan K2 hanya berlaku untuk token tanpa `iat` **dan** tanpa `exp`. Dampaknya hanya ada
+  bila kunci JWT bocor; dalam kasus itu pemegang kunci bisa memalsukan `iat` apa pun juga,
+  jadi tidak ada celah tambahan. `JwtConfig` tidak diubah.
+- `GET /auth/me` lewat `CurrentUser` juga memperbaiki token sah dengan `sub` bukan angka:
+  sebelumnya 500, sekarang 401 `UNAUTHORIZED`.
+
 #### 7.5.5 Sesi dan repository di aplikasi (P8; tugas P.1.3)
 
 - `AuthSession` mendapat field opsional `displayName`, ikut tersimpan di item `auth_session`

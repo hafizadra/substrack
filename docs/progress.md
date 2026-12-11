@@ -5,16 +5,13 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 ## Status sekarang
 
 - Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
-  2026; P.1.0 (dokumen keputusan) selesai 11 Des 2026
-- Tugas berikutnya: **P.1.1** di repo `substrack-api`: migrasi V3 (`display_name`,
-  `password_changed_at`, CHECK), `User` + `UserResponse.displayName`, `CurrentUser`
-  membandingkan `iat`, `GET /auth/me` lewat `CurrentUser`. **Langkah wajib sebelum backend V3
-  pertama kali dijalankan pada database `substrack`:** `mysqldump substrack >
-  ~/Documents/project/_review/substrack_sebelum_v3.sql`, lalu periksa file tidak kosong dan
-  memuat `demo@substrack.com` (`grep -c`)
-- Blocker: tidak ada. iPhone asli berisi build B.3 (HEAD `d588880`, release) dan masuk ke
-  akun presentasi `demo@substrack.com` dengan 5 langganan demo; akun ini tidak disentuh
-  selama P.1
+  2026; P.1.0 (dokumen keputusan) dan P.1.1 (V3, pencabutan token) selesai 11 Des 2026
+- Tugas berikutnya: **P.1.2** di repo `substrack-api`: `PATCH /auth/me`,
+  `PUT /auth/me/email`, `PUT /auth/me/password` + test + Swagger + README
+- Blocker: tidak ada. Database `substrack` sudah di V3 (cadangan sebelum V3:
+  `~/Documents/project/_review/substrack_sebelum_v3.sql`). iPhone asli berisi build B.3 (HEAD
+  `d588880`, release) dan masih masuk ke akun presentasi `demo@substrack.com` dengan 5
+  langganan demo setelah V3; akun ini tidak disentuh selama P.1
 
 ## Log
 
@@ -24,6 +21,46 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-11 — Tugas P.1.1: migrasi V3 dan pencabutan token (repo `substrack-api`)
+- Yang dibuat/diubah di `substrack-api`: `V3__profil.sql` (baru: `display_name`,
+  `password_changed_at`, CHECK `chk_users_display_name`), `User` (dua field, getter saja),
+  `UserResponse` (`displayName`, ikut di register, `login.user`, `GET /auth/me`),
+  `StatusPassword` (record baru), `UserRepository.findStatusPasswordById`, `CurrentUser`
+  (aturan `iat`), `AuthController` (`GET /auth/me` lewat `CurrentUser`), README, AGENTS.md.
+  Test baru: `TokenRevocationTest`, `CurrentUserTokenDicabutTest`, `DisplayNameResponseTest`,
+  method baru di `SchemaCheckConstraintTest`. 330 → 365 test, semua lulus. Di repo ini hanya
+  dokumen: `architecture.md` 7.5.4 (hasil P.1.1), `roadmap.md`, entri ini.
+- Keputusan saat implementasi (disetujui 11 Des 2026):
+  - K1: `password_changed_at` dipotong ke detik saat dibandingkan dengan `iat`.
+  - K2: password pernah diganti + token tanpa `iat` → 401. Batasan: Spring Security mengisi
+    `iat = exp − 1 detik` bila `iat` tidak ada tetapi `exp` ada, jadi K2 hanya berlaku untuk
+    token tanpa `iat` dan tanpa `exp`. Hanya berdampak bila kunci JWT bocor (dan pemegang
+    kunci bisa memalsukan `iat` juga). `JwtConfig` tidak diubah. Dibuktikan oleh test.
+  - `CurrentUser` memakai query kolom `findStatusPasswordById`, bukan `findById` seperti di
+    rencana: `findById` mengambil entity dari cache *persistence context*, sehingga tiga test
+    lama "token pengguna yang sudah dihapus → 401" gagal. Ketiga test itu lulus tanpa diubah.
+  - Test lama yang sengaja diubah karena V3: `SeedDataTest.migrasiV1DanV2TercatatSukses`
+    menjadi `migrasiV1SampaiV3TercatatSukses` dengan `containsExactly("1", "2", "3")`
+    (pemeriksaan tetap persis). Test baru "nama 51 karakter" mengharapkan penolakan oleh
+    panjang kolom `VARCHAR(50)`, karena MySQL menolaknya sebelum CHECK diperiksa.
+  - Efek samping: `GET /auth/me` dengan token sah ber-`sub` bukan angka kini 401, bukan 500.
+- Cadangan sebelum V3: `mysqldump --no-tablespaces --set-gtid-purged=OFF substrack` ke
+  `~/Documents/project/_review/substrack_sebelum_v3.sql` (12.770 byte, izin 600, memuat
+  `demo@substrack.com`, diakhiri `Dump completed`). `--single-transaction` ditolak karena
+  pengguna `substrack` tidak punya hak FLUSH, jadi dipakai table lock bawaan (backend mati);
+  tanpa `--set-gtid-purged=OFF` file berisi `GTID_PURGED` yang membuat pemulihan oleh
+  pengguna `substrack` gagal.
+- Uji manual (11 Des 2026): backend baru di database `substrack` → Flyway `v3` sukses; sidik
+  akun demo (hash baris user, 5 langganan) sama persis sebelum dan sesudah V3; token akun uji
+  `uji.p11@substrack.test` yang terbit sebelum V3 → `GET /auth/me` 200 dengan
+  `"displayName":null`; akun uji dihapus dan sidik demo dicek lagi (sama). Pemilik: login
+  `demo@substrack.com` lewat curl 200; iPhone (build B.3, tidak dipasang ulang, IP Mac
+  10.13.254.11) tetap masuk ke demo tanpa pemberitahuan sesi berakhir, 5 langganan utuh,
+  "Sinkronkan sekarang" → "Sinkronisasi selesai."
+- Catatan untuk sesi berikutnya: P.1.2 mengisi `password_changed_at` dengan waktu yang
+  dipotong ke detik dan memakai waktu yang sama sebagai `iat` token baru. Setter `User`
+  untuk nama, email, dan password dibuat di P.1.2.
 
 ### 2026-12-11 — Tugas P.1.0: dokumen keputusan P.1 (Profil, US-17)
 - Yang dibuat/diubah (dokumen saja, tanpa kode): `architecture.md` (7.5 baru: profil;
