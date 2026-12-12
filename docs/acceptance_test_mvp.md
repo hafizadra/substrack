@@ -294,7 +294,7 @@ Keputusan dan risiko yang dijaga test:
 | **R4** sesi format lama terbaca | `secure_token_storage_display_name_test` › group "sesi format lama tetap terbaca (R4)" | P.1.3 pasang-di-atas (emulator + Simulator); P.1.H H-2 | otomatis + manual; **iPhone asli: P.1.H** |
 | **R6** HP yang mengganti password tidak ikut keluar karena sinkron memakai token lama | `change_password_sync_pause_test` (uji mutasi P.1.4: `pause()` dihapus → dua test PR-8 gagal) | P.1.4 M7 tidak bisa memicu balapan | **hanya otomatis** (diputuskan cukup, P.1.6) |
 | K6 dua kolom + tombol mata | `change_password_screen_test` › "K6: …" (2 test) | MTP-05 | otomatis + manual |
-| P9, D1–D3 tata letak final; Keluar terakhir; tanpa Premium | `settings_layout_test` (seluruh file); `account_card_test` | P.1.5 M1–M8; H-4 | otomatis + manual |
+| P9, D1–D3 tata letak final; Keluar terakhir; tanpa Premium (sampai P.2; sejak P.2 baris Premium di antara kartu akun dan Sinkronisasi, lihat bagian 7) | `settings_layout_test` (seluruh file); `account_card_test` | P.1.5 M1–M8; H-4 | otomatis + manual |
 | Pembaca layar kartu akun | `account_card_test` › group "pembaca layar" (uji mutasi P.1.5: tanpa `ExcludeSemantics` → gagal) | P.1.5 M9 dilewati | **hanya otomatis** (diputuskan cukup, P.1.6) |
 | F.1 geser-balik iOS | `ios_back_swipe_test` (Profil, layar Nama, detail, geser dari tengah); `page_transition_test` | F.1 Simulator (mouse); MTP-09; P.1.H H-5 … H-10 (jari) | otomatis + manual; **jari di iPhone asli: P.1.H** |
 
@@ -316,3 +316,25 @@ ditunggu sebagai bukti akhir pengingat setelah pemasangan.
 3. Tidak ada batas percobaan password saat ini (R7); butuh token sah dan BCrypt lambat.
 4. Layar ubah Profil (dan form langganan) tertutup tanpa konfirmasi lewat geser-balik
    (BL-APP-1).
+
+## 7. Prototipe Premium (tugas P.2)
+
+Kebutuhan: `requirements.md` bagian 6 (prototipe UI Upgrade ke Premium). Langkah manual:
+`docs/manual_test_premium.md`.
+
+| Kebutuhan | Bukti otomatis | Manual | Jenis bukti |
+|---|---|---|---|
+| Baris "SubsTrack Premium" di antara kartu akun dan Sinkronisasi, tanpa "Segera hadir" | `settings_layout_test` › "baris Premium tepat di antara kartu akun dan Sinkronisasi …", "urutan: kartu akun, Premium, …"; `premium_tile_test` › "judul …", "belum masuk …" | MPR-01 | otomatis + manual |
+| Baris membuka halaman Upgrade; beranimasi; geser-balik iOS | `premium_tile_test` › "aplikasi asli: ketuk baris → halaman Premium …"; `page_transition_test` › "membuka Premium beranimasi"; `ios_back_swipe_test` › "Premium: geser dari tepi kiri …" | MPR-02, MPR-07 | otomatis + manual |
+| Daftar keunggulan, keterangan Gratis (hanya informasi), harga Rp12.900/bulan dan Rp99.000/tahun | `premium_screen_test` › "isi: …", "pilih Tahunan …", "harga contoh dalam rupiah int …" | MPR-03 | otomatis + manual |
+| "Upgrade" → dialog "Pembayaran tidak tersedia di versi demo", tanpa pembayaran, status akun tetap | `premium_screen_test` › "Upgrade → dialog demo; Mengerti → …"; `premium_demo_dialog_test` (Material di Android, Cupertino di iOS) | MPR-04 … MPR-06, MPR-08 | otomatis + manual |
+| Pembaca layar | `premium_tile_test` › "pembaca layar …"; `premium_screen_test` › "pembaca layar …"; `premium_demo_dialog_test` › "pembaca layar …"; `accessibility_test` skenario "Premium" dan "Dialog Premium demo" | MPR-09 (opsional) | otomatis (+ manual opsional) |
+| Ukuran huruf besar dan mode gelap | `text_scale_test` dan `accessibility_test` skenario "Premium" dan "Dialog Premium demo" (Android dan iOS) | MPR-10, MPR-11 | otomatis + manual |
+| Keluar tetap utuh di atas tab bawah setelah baris Premium mendorongnya ke bawah | `premium_tile_test` › "layar 600 dp: setelah digulir, Keluar di atas tab bawah …" | MPR-01 | otomatis + manual |
+
+Uji mutasi (P.2): baris Premium dihapus dari Pengaturan → 24 test gagal; "Upgrade" tidak
+membuka dialog → 2 test `premium_screen_test` dan 12 skenario "Dialog Premium demo" gagal; rute
+Premium memakai `_instantPage` → test transisi dan geser-balik gagal; dialog non-adaptif →
+3 test iOS gagal; harga tahunan diubah → 5 test gagal; petunjuk pembaca layar dihapus → 2 test
+gagal; ikon keunggulan diberi label → 2 test gagal; isi tab di bawah tab bawah tanpa padding
+→ test layar 600 dp gagal di kedua platform.

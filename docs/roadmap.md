@@ -383,9 +383,12 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     tombol mata di kolom password baru (pengganti "Ulangi password" menurut K6), dan cadangan
     `mysqldump` sebelum V3.
   - P.1 minimal: P.1.1–P.1.4 dengan baris "Profil" disisipkan di bagian Akun yang sekarang.
-- [ ] P.2 Prototipe UI "Upgrade ke Premium" (bersama atau setelah P.1): baris "SubsTrack
+- [x] P.2 Prototipe UI "Upgrade ke Premium" (bersama atau setelah P.1): baris "SubsTrack
   Premium" di antara kartu akun dan Sinkronisasi (architecture.md 7.3) → halaman Upgrade (fitur, harga bulanan/tahunan, tombol "Upgrade" →
   dialog "Pembayaran tidak tersedia di versi demo"). Tanpa perubahan backend
+  *Kode dan test selesai 12 Des 2026* (1737 → 1789 test); batas paket Gratis hanya informasi
+  (pilihan A); tanpa ViewModel. Uji manual MPR-01 … MPR-12 lulus di emulator dan Simulator
+  (`docs/manual_test_premium.md`). Lihat `progress.md` entri P.2
 - [ ] P.3 Persiapan presentasi: uji menyeluruh, slide, latihan demo, penyesuaian teks
   proposal/laporan (admin tidak dikerjakan, US-17, model freemium)
 

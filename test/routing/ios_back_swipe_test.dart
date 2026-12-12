@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:subscription_tracker/ui/premium/widgets/premium_screen.dart';
 import 'package:subscription_tracker/ui/settings/widgets/account_card.dart';
+import 'package:subscription_tracker/ui/settings/widgets/premium_tile.dart';
 
 import '../helpers/app_scenarios.dart';
 
@@ -76,6 +78,23 @@ void main() {
 
     expect(find.text('Simpan'), findsNothing);
     expect(profile, findsOneWidget);
+  }, variant: iosOnly);
+
+  // Tugas P.2: halaman Premium memakai `_page` seperti Profil (F.1).
+  testWidgets('Premium: geser dari tepi kiri → kembali ke Pengaturan, tab '
+      'bawah tetap', (tester) async {
+    setPhoneSize(tester);
+    await pumpScenario(tester, scenario('Pengaturan'));
+    await tester.tap(find.byKey(PremiumTile.tileKey));
+    await settle(tester);
+    final premium = find.byType(PremiumScreen);
+    expect(premium, findsOneWidget);
+
+    await swipeRight(tester, startX: 5);
+
+    expect(premium, findsNothing);
+    expect(find.byKey(PremiumTile.tileKey), findsOneWidget);
+    expect(tabBar, findsOneWidget);
   }, variant: iosOnly);
 
   // Pembanding: rute di navigator utama berperilaku sama.

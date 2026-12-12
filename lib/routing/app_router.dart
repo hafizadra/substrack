@@ -10,6 +10,7 @@ import '../ui/auth/widgets/register_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/core/widgets/state_views.dart';
 import '../ui/dashboard/widgets/dashboard_screen.dart';
+import '../ui/premium/widgets/premium_screen.dart';
 import '../ui/profile/widgets/change_email_screen.dart';
 import '../ui/profile/widgets/change_password_screen.dart';
 import '../ui/profile/widgets/edit_display_name_screen.dart';
@@ -35,6 +36,7 @@ abstract final class AppRoutes {
   static const String profileName = '/settings/profile/name';
   static const String profileEmail = '/settings/profile/email';
   static const String profilePassword = '/settings/profile/password';
+  static const String premium = '/settings/premium';
   static const String login = '/login';
   static const String register = '/register';
   static const String loading = '/loading';
@@ -185,6 +187,14 @@ GoRouter appRouter(Ref ref) {
                             _page(state, const ChangePasswordScreen()),
                       ),
                     ],
+                  ),
+                  // Prototipe Upgrade (tugas P.2, architecture.md 7.3): di
+                  // dalam tab Pengaturan seperti Profil, beranimasi dan bisa
+                  // digeser balik di iOS (F.1).
+                  GoRoute(
+                    path: 'premium',
+                    pageBuilder: (context, state) =>
+                        _page(state, const PremiumScreen()),
                   ),
                 ],
               ),

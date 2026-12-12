@@ -10,6 +10,7 @@ import 'package:subscription_tracker/domain/models/subscription.dart';
 import 'package:subscription_tracker/domain/models/subscription_status.dart';
 import 'package:subscription_tracker/routing/app_router.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
+import 'package:subscription_tracker/ui/premium/widgets/premium_demo_dialog.dart';
 
 import '../fakes/fake_category_repository.dart';
 import '../fakes/fake_notification_service.dart';
@@ -121,6 +122,24 @@ final appScenarios = <AppScenario>[
   // Tugas 7.5 R1: baris status trial tanpa sakelar, dan chip trial berakhir.
   _scenario('Form ubah trial', AppRoutes.subscriptionEdit(2)),
   _scenario('Pengaturan', AppRoutes.settings),
+  // Tugas P.2: halaman Upgrade dan dialog demonya.
+  _scenario('Premium', AppRoutes.premium),
+  _scenario(
+    'Dialog Premium demo',
+    AppRoutes.premium,
+    action: (tester) async {
+      final upgrade = find.text('Upgrade').hitTestable();
+      await tester.scrollUntilVisible(upgrade, 100);
+      await tester.tap(upgrade);
+      // Pastikan dialognya benar-benar terbuka, supaya pemeriksaan
+      // aksesibilitas dan ukuran huruf tidak diam-diam memeriksa halaman.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(PremiumDemoDialog.title), findsOneWidget);
+    },
+    isDialog: true,
+  ),
   _scenario(
     'Dialog hapus',
     AppRoutes.subscriptionDetail(1),

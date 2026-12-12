@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:subscription_tracker/domain/models/auth_session.dart';
 import 'package:subscription_tracker/ui/core/widgets/adaptive_dialog_action.dart';
 import 'package:subscription_tracker/ui/settings/widgets/account_card.dart';
+import 'package:subscription_tracker/ui/settings/widgets/premium_tile.dart';
 import 'package:subscription_tracker/ui/settings/widgets/settings_screen.dart';
 
 import '../../fakes/fake_auth_repository.dart';
@@ -51,13 +52,16 @@ void main() {
 
   final signOut = find.widgetWithText(ListTile, 'Keluar');
 
-  // P9: kartu akun → Sinkronisasi → Pengingat bawaan → Keluar → (debug).
-  testWidgets('urutan: kartu akun, Sinkronisasi, Pengingat bawaan, Keluar, '
+  // P9, P.2: kartu akun → Premium → Sinkronisasi → Pengingat bawaan →
+  // Keluar → (debug).
+  testWidgets('urutan: kartu akun, Premium, Sinkronisasi, Pengingat bawaan, '
+      'Keluar, '
       'lalu alat debug', (tester) async {
     await pump(tester, showDebugTools: true);
 
     final positions = [
       top(tester, find.byKey(AccountCard.cardKey)),
+      top(tester, find.byKey(PremiumTile.tileKey)),
       top(tester, find.text('Sinkronisasi')),
       top(tester, find.text('Sinkronkan sekarang')),
       top(tester, find.text('Pengingat bawaan')),
@@ -105,17 +109,32 @@ void main() {
     expect(signOut, findsOneWidget);
   }, variant: platforms);
 
-  // T2: baris Premium dibuat di P.2; tidak ada tempat kosong sebelumnya.
-  testWidgets('belum ada Premium; kartu akun langsung diikuti Sinkronisasi', (
-    tester,
-  ) async {
+  // T2, P.2: baris Premium tepat di antara kartu akun dan Sinkronisasi,
+  // tanpa baris lain di antaranya dan tanpa label "Segera hadir".
+  testWidgets('baris Premium tepat di antara kartu akun dan Sinkronisasi; '
+      'tidak ada "Segera hadir"', (tester) async {
     await pump(tester);
 
-    expect(find.textContaining('Premium'), findsNothing);
+    final premium = find.byKey(PremiumTile.tileKey);
+    expect(premium, findsOneWidget);
+    expect(find.text('SubsTrack Premium'), findsOneWidget);
     expect(find.textContaining('Segera hadir'), findsNothing);
     final cardBottom = tester.getBottomLeft(find.byKey(AccountCard.cardKey)).dy;
+    final premiumTop = top(tester, premium);
+    final premiumBottom = tester.getBottomLeft(premium).dy;
     final syncTop = top(tester, find.text('Sinkronisasi'));
-    expect(syncTop - cardBottom, lessThan(32), reason: 'tanpa baris di antara');
+    expect(premiumTop >= cardBottom, isTrue, reason: 'Premium di bawah kartu');
+    expect(
+      premiumTop - cardBottom,
+      lessThan(32),
+      reason: 'tanpa baris di antara',
+    );
+    expect(syncTop >= premiumBottom, isTrue, reason: 'Sinkronisasi di bawah');
+    expect(
+      syncTop - premiumBottom,
+      lessThan(32),
+      reason: 'tanpa baris di antara',
+    );
   }, variant: platforms);
 
   // SY-10: status sinkron tetap di bawah tombol, di bagian baru.

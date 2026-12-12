@@ -354,6 +354,7 @@ Pengaturan, jadi NavigationBar tetap terlihat. Rincian di 7.5.7.
 | `/settings/profile/name` | Ubah nama | Satu kolom, nama opsional |
 | `/settings/profile/email` | Ganti email | Email baru + password saat ini |
 | `/settings/profile/password` | Ganti password | Password saat ini + password baru (tombol mata, tanpa "Ulangi password") |
+| `/settings/premium` | SubsTrack Premium | P.2: dibuka dari baris Premium; prototipe Upgrade (7.3) |
 
 Tahap 2 (B.2) menambah rute di luar `StatefulShellRoute`, tanpa NavigationBar:
 
@@ -391,7 +392,7 @@ pembantu:
 
 | Fungsi | Page | Dipakai untuk | Hasil |
 | --- | --- | --- | --- |
-| `_page` | `MaterialPage` | Akar tiga tab; `/subscriptions/new`, `/:id`, `/:id/edit`; `/settings/profile` dan tiga layar ubahnya | Transisi dari `Theme.pageTransitionsTheme`: iOS geser dari kanan + geser-balik dari tepi kiri, Android transisi Material |
+| `_page` | `MaterialPage` | Akar tiga tab; `/subscriptions/new`, `/:id`, `/:id/edit`; `/settings/profile` dan tiga layar ubahnya; `/settings/premium` (P.2) | Transisi dari `Theme.pageTransitionsTheme`: iOS geser dari kanan + geser-balik dari tepi kiri, Android transisi Material |
 | `_instantPage` | `NoTransitionPage` | `/loading`, `/login`, `/register`, `StatefulShellRoute` (AppShell) | Muncul tanpa animasi |
 
 - **Antartab** tidak pernah beranimasi: `goBranch` hanya mengganti anak `IndexedStack`, tidak
@@ -797,7 +798,7 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
   │ (H) Hafiz Adra                         › │  ← kartu akun; ketuk → /settings/profile
   │     hafiz@contoh.com                     │     tanpa nama: judul = email, subjudul "Atur profil"
   ├──────────────────────────────────────────┤
-  │ ★ SubsTrack Premium                    › │  ← P.2 (belum ada sampai P.2 selesai)
+  │ ★ SubsTrack Premium                    › │  ← P.2; kartu sendiri, lihat "Hasil P.2"
   └──────────────────────────────────────────┘
   Sinkronisasi
     ⟳ Sinkronkan sekarang                       (SyncStatusTile yang sudah ada)
@@ -834,6 +835,22 @@ LoginScreen / RegisterScreen ──► LoginViewModel / RegisterViewModel (Notif
     (`MergeSemantics`): label "nama⏎email" (atau "email⏎Atur profil"), petunjuk
     "Membuka Profil", tombol. `ListTile` Material sendiri sudah menggabungkan semantics;
     `MergeSemantics` dipasang eksplisit supaya tetap berlaku bila baris diganti widget iOS.
+  - **Hasil P.2 (12 Des 2026):** `PremiumTile` (`premium_tile.dart`) menggantikan komentar
+    penanda. Berbeda dari diagram, baris ini **kartu sendiri** (`Card.filled` + `ListTile`) tepat
+    di bawah kartu akun, bukan bagian dari kartu akun: kartu akun dibacakan pembaca layar sebagai
+    satu node (`MergeSemantics`), jadi Premium di dalamnya ikut terbaca sebagai bagian tombol
+    Profil. Subjudul "Multi-perangkat, ekspor, analisis" (sinkronisasi satu perangkat sudah
+    termasuk paket Gratis); petunjuk pembaca layar "Membuka halaman Premium"; tidak tampil bila
+    belum masuk. Halaman `/settings/premium` (`PremiumScreen`): tiga keunggulan dan keterangan
+    paket Gratis dari tabel requirements.md bagian 6, pilihan Bulanan/Tahunan
+    (`AdaptiveSegmentedControl`, harga di `PremiumPlan` sebagai `int`: 12900 dan 99000), tombol
+    "Upgrade" → `PremiumDemoDialog` (`AlertDialog.adaptive`, satu tombol "Mengerti"). Batas
+    paket Gratis hanya informasi; tidak ada yang diblokir dan tidak ada request ke server.
+  - **Premium tanpa ViewModel (keputusan pemilik, P.2):** paket yang dipilih disimpan di
+    `State` milik `PremiumScreen` (`StatefulWidget`). Alasannya: ini keadaan tampilan sementara
+    yang tidak dimuat, tidak disimpan, dan tidak dikirim ke mana pun, jadi tidak ada repository
+    yang perlu dipanggil dan tidak perlu ViewModel. Bila kelak pilihan paket dikirim ke server
+    atau disimpan, keadaan itu pindah ke ViewModel seperti layar lain.
 - **Keluar** *(sejak B.3.6: S7, menggantikan K3; rincian 7.4.6)*: dialog
   `AlertDialog.adaptive` ("Keluar dari akun?" / "Data langganan akan dihapus dari HP ini.
   Data tetap tersimpan di akunmu."), lalu `SignOutViewModel`: putaran sinkronisasi dengan

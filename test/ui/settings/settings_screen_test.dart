@@ -187,6 +187,10 @@ void main() {
       );
       await _pump(tester, notifications, showDebugTools: true);
 
+      await tester.scrollUntilVisible(
+        find.text('Lihat notifikasi terjadwal'),
+        100,
+      );
       await tester.tap(find.text('Lihat notifikasi terjadwal'));
       await tester.pumpAndSettle();
 
@@ -213,6 +217,10 @@ void main() {
   ) async {
     await _pump(tester, FakeNotificationService(), showDebugTools: true);
 
+    await tester.scrollUntilVisible(
+      find.text('Lihat notifikasi terjadwal'),
+      100,
+    );
     await tester.tap(find.text('Lihat notifikasi terjadwal'));
     await tester.pumpAndSettle();
 
@@ -224,6 +232,10 @@ void main() {
       ..pendingError = StateError('plugin');
     await _pump(tester, notifications, showDebugTools: true);
 
+    await tester.scrollUntilVisible(
+      find.text('Lihat notifikasi terjadwal'),
+      100,
+    );
     await tester.tap(find.text('Lihat notifikasi terjadwal'));
     await tester.pumpAndSettle();
 
@@ -342,14 +354,14 @@ void main() {
     }
 
     testWidgets('menampilkan email dan Keluar, juga di luar mode debug; '
-        'belum ada Profil dan Premium', (tester) async {
+        'belum ada baris Profil', (tester) async {
       await pumpAccount(tester);
 
       await tester.scrollUntilVisible(find.text('budi@mail.com'), 100);
       expect(find.byKey(const Key('accountCard')), findsOneWidget);
       expect(find.widgetWithText(ListTile, 'Keluar'), findsOneWidget);
       expect(find.text('Profil'), findsNothing);
-      expect(find.textContaining('Premium'), findsNothing);
+      expect(find.textContaining('Premium'), findsOneWidget);
       expect(find.text('Layar Masuk (sementara)'), findsNothing);
     });
 

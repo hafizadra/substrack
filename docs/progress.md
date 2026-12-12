@@ -9,8 +9,11 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   profil), P.1.3 (sesi dan repository profil di aplikasi), P.1.4 (layar Profil, tiga
   layar ubah, jeda sinkron R6), P.1.5 (tata letak final Pengaturan), dan F.1 (transisi
   halaman dan geser-balik iOS) selesai 11 Des 2026
-- Tugas berikutnya: **P.2** prototipe UI "Upgrade ke Premium" (baris di antara kartu akun dan
-  Sinkronisasi, architecture.md 7.3)
+- Fase: **P.2 prototipe UI "Upgrade ke Premium" selesai 12 Des 2026**, termasuk uji manual
+  MPR-01 … MPR-12 di emulator Android dan iPhone 16 Simulator (`manual_test_premium.md`)
+- Tugas berikutnya: **P.3** persiapan presentasi
+- Pedoman gaya teks (P.2): teks antarmuka menyapa pengguna dengan **"kamu"** (atau akhiran
+  "-mu"), tidak pernah "Anda"; teks tanpa sapaan juga boleh
 - Menunggu: notifikasi pengingat demo 14 Des 2026 di iPhone asli (bukti akhir H-3 P.1.H)
 - Persiapan presentasi (P.3, belum dijadwalkan, keputusan pemilik 11 Des 2026): bersihkan
   lima akun uji lama B.2 di database `substrack` (`uji@`, `hafiz.uji@`, `hafiz.daftar@`,
@@ -35,6 +38,57 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-12 — Tugas P.2: prototipe UI "Upgrade ke Premium"
+- Yang dibuat: `lib/domain/models/premium_plan.dart` (`PremiumPlan`, harga `int` 12900 dan
+  99000); `lib/ui/premium/widgets/premium_screen.dart` (`PremiumScreen`, `premiumPriceText`);
+  `lib/ui/premium/widgets/premium_demo_dialog.dart`; `lib/ui/settings/widgets/premium_tile.dart`;
+  test `premium_tile_test`, `premium_screen_test`, `premium_demo_dialog_test`;
+  `docs/manual_test_premium.md`.
+- Yang diubah: `settings_screen.dart` (komentar penanda P.2 → `PremiumTile`), `app_router.dart`
+  (`AppRoutes.premium`, rute `/settings/premium` dengan `_page`); `app_scenarios.dart` (skenario
+  "Premium" dan "Dialog Premium demo", jadi ikut `accessibility_test` dan `text_scale_test`);
+  satu test baru masing-masing di `ios_back_swipe_test` dan `page_transition_test`; dokumen
+  `architecture.md` (7.3 hasil P.2, rute), `acceptance_test_mvp.md` (bagian 7), `roadmap.md`.
+  Tidak ada package baru; `pubspec.yaml`, `android/`, `ios/`, backend tidak berubah.
+- Keputusan pemilik: batas paket Gratis **hanya informasi** (pilihan A), supaya akun demo dan
+  sinkronisasi dua perangkat tidak terganggu; tanpa perubahan backend; teks dialog "Ini versi
+  demo untuk presentasi. Tidak ada tagihan, dan status akun tidak berubah." dengan tombol
+  "Mengerti"; subjudul baris "Multi-perangkat, ekspor, analisis"; pilihan paket di
+  `StatefulWidget` lokal tanpa ViewModel (alasan di architecture.md 7.3). Baris Premium
+  dibuat sebagai kartu sendiri, bukan di dalam kartu akun, supaya pembaca layar tidak
+  menggabungkannya dengan tombol Profil.
+- Test lama (R5), diubah dengan izin pemilik, hanya cara menemukan elemen kecuali dua test T2:
+  - `settings_layout_test` "belum ada Premium …" diganti "baris Premium tepat di antara kartu
+    akun dan Sinkronisasi; tidak ada 'Segera hadir'" (jarak dan urutan tetap ketat); test
+    urutan ditambah posisi Premium.
+  - `settings_screen_test` "… belum ada Profil dan Premium": `findsNothing` → `findsOneWidget`
+    untuk Premium, judul "… belum ada baris Profil".
+  - Kelompok A (`settings_screen_test` tiga test "Lihat notifikasi terjadwal", empat varian):
+    baris debug terdorong ke luar layar 600 dp; ditambah `scrollUntilVisible` sebelum `tap`.
+  - Kelompok B (`page_transition_test` "Keluar → Masuk …" dua varian, tiga test
+    `app_router_test` lewat helper `_signOut`): baris Keluar terbangun tetapi tertutup tab
+    bawah; `scrollUntilVisible(tile.hitTestable(), 100)`.
+- Test baru atas permintaan pemilik: layar 600 dp, Keluar disejajarkan ke tepi bawah daftar →
+  utuh di atas tab bawah, bisa diketuk (dialog lalu Batal); ujung daftar tidak tertutup.
+- Uji mutasi: semua test baru bisa gagal (rincian di `acceptance_test_mvp.md` bagian 7). Dua
+  mutasi pertama yang lolos ternyata tidak mengubah perilaku: melepas `MergeSemantics` (ListTile
+  sudah menggabungkan semantics) dan `extendBody` saja (ListView menambah padding bawah). Test
+  Keluar diperketat setelah mutasi: semula `ensureVisible` menaruh Keluar di atas layar sehingga
+  pemeriksaannya lolos begitu saja. Skenario "Dialog Premium demo" kini memastikan dialog
+  benar-benar terbuka.
+- Temuan gaya teks: tidak ada "Anda" di aplikasi; "kamu"/"-mu" dipakai di dialog Keluar,
+  dialog ganti akun, banner izin notifikasi, Beranda kosong, dan pesan unggahan pertama.
+  Dialog Premium tanpa sapaan. Tidak ada teks yang diubah; pedoman dicatat di status.
+- Hasil: `flutter analyze` bersih; `flutter test` 1789 lulus (1737 + 52).
+- Uji manual (12 Des 2026): MPR-01 … MPR-08, MPR-10, MPR-11 lulus di emulator `Medium_Phone`
+  dan iPhone 16 Simulator (oleh pemilik); MPR-09 dilewati (opsional). Akun uji
+  `uji.p2.emu@` (id 42) dan `uji.p2.sim@substrack.test` (id 43) dihapus dengan `DELETE`;
+  0 akun `id` ≥ 26; sidik demo sama sebelum dan sesudah; file sidik dihapus. Backend
+  dimatikan untuk MPR-08 dan tidak dinyalakan lagi (port 8080 kosong); kedua `flutter run`
+  dihentikan, emulator dan Simulator tetap menyala. iPhone asli tidak disentuh.
+- Catatan untuk sesi berikutnya: P.3 boleh memakai halaman Premium untuk menjelaskan model freemium; ekspor dan analisis
+  per kategori belum diimplementasikan dan sinkronisasi berlaku untuk semua akun.
 
 ### 2026-12-12 — Tugas P.1.H: uji di iPhone asli, P.1 selesai
 - Yang diubah: hanya dokumen. `manual_test_profile.md` (hasil H-0 … H-14 dan catatan P.1.H;

@@ -8,6 +8,8 @@ import 'package:subscription_tracker/ui/auth/widgets/register_screen.dart';
 import 'package:subscription_tracker/ui/core/today_provider.dart';
 import 'package:subscription_tracker/ui/core/widgets/adaptive_dialog_action.dart';
 import 'package:subscription_tracker/ui/core/widgets/app_shell.dart';
+import 'package:subscription_tracker/ui/premium/widgets/premium_screen.dart';
+import 'package:subscription_tracker/ui/settings/widgets/premium_tile.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_card.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_detail_screen.dart';
 import 'package:subscription_tracker/ui/subscriptions/widgets/subscription_list_screen.dart';
@@ -128,7 +130,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final tile = find.widgetWithText(ListTile, 'Keluar');
-    await tester.scrollUntilVisible(tile, 100);
+    await tester.scrollUntilVisible(tile.hitTestable(), 100);
     await tester.tap(tile);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(AdaptiveDialogAction, 'Keluar'));
@@ -177,5 +179,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     _expectInPlace(tester, find.byType(SubscriptionDetailScreen));
+  }, variant: platforms);
+
+  // Tugas P.2: halaman Premium di dalam tab Pengaturan memakai `_page`,
+  // jadi beranimasi seperti Profil. Layarnya tidak penuh (tab bawah tetap),
+  // jadi posisi awal dibandingkan dengan posisi akhirnya sendiri.
+  testWidgets('membuka Premium beranimasi', (tester) async {
+    setPhoneSize(tester);
+    await pumpScenario(
+      tester,
+      appScenarios.singleWhere((s) => s.name == 'Pengaturan'),
+    );
+    await tester.tap(find.byKey(PremiumTile.tileKey));
+
+    await _pumpUntilShown(tester, find.byType(PremiumScreen));
+    final first = tester.getRect(find.byType(PremiumScreen));
+
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final settled = tester.getRect(find.byType(PremiumScreen));
+    expect(first, isNot(settled), reason: 'frame pertama belum di tempatnya');
   }, variant: platforms);
 }

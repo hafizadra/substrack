@@ -94,7 +94,7 @@ Future<void> _signOut(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
   final tile = find.widgetWithText(ListTile, 'Keluar');
-  await tester.scrollUntilVisible(tile, 100);
+  await tester.scrollUntilVisible(tile.hitTestable(), 100);
   await tester.tap(tile);
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(AdaptiveDialogAction, 'Keluar'));
