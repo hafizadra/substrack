@@ -303,7 +303,8 @@ backend, dan uji manual subtugas P.1.4/P.1.5 di emulator Android dan iOS Simulat
 diulang: dicocokkan dengan uji P.1.4/P.1.5/F.1 (`manual_test_profile.md` bagian 3); tiga
 sub-langkah yang belum pernah diuji (MTP-04 (b), tombol mata MTP-05, geser-balik layar Email
 dan Ubah password MTP-09) lulus di putaran susulan S-0 … S-4 (12 Des 2026). P.1.H (iPhone
-asli) belum dijalankan.
+asli) lulus 12 Des 2026 (`manual_test_profile.md` bagian 4); notifikasi pengingat 14 Des masih
+ditunggu sebagai bukti akhir pengingat setelah pemasangan.
 
 **Batasan yang diketahui (bukan cacat PR, architecture.md 7.5.4 dan 7.5.6):**
 

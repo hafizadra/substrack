@@ -47,7 +47,7 @@ dipakai untuk langkah apa pun**, termasuk sebagai "akun lain" di MTP-04.
 | MTP-06 | PR-9, K2 (P.1.4) | Matikan server. (a) Ubah nama, Simpan. (b) Ganti password `rahasia1` → `rahasia2`, Simpan. Nyalakan server, ketuk Simpan lagi di (a). | (a) "Server tidak dapat dihubungi…" di atas tombol, isian tetap. (b) Pesan yang sama ditambah "Tidak dapat memastikan password sudah diganti…", isian tetap; **jangan** ulangi (b). Setelah server menyala, (a) tersimpan. | ✅ P.1.4 M5 | ✅ P.1.4 M5 |
 | MTP-07 | PR-5 | Di A: tambah satu langganan, tunggu tersinkron. Profil → Email: `uji.p16b.emu@substrack.test`, password `rahasia1`, Simpan. Keluar. Masuk dengan email lama, lalu dengan email baru. | "Email diganti.", kartu menampilkan email baru. Keluar: data HP terhapus (S7). Email lama: "Email atau password salah". Email baru: masuk **tanpa dialog ganti akun**, langganan ditarik lagi. | ✅ P.1.4 M8 | ✅ P.1.4 M8 |
 | MTP-08 | PR-7, PR-8 | B: Keluar, masuk ke `uji.p16b.emu@` (`rahasia1`), tunggu langganan tertarik. A: Profil → Ubah password `rahasia1` → `rahasia2`. **Setelah itu** di B: ubah harga langganan, Simpan. | A: "Password diganti. Perangkat lain perlu masuk lagi.", tetap masuk. B: ±2 detik setelah Simpan keluar ke layar Masuk dengan "Sesi tidak valid atau sudah berakhir…". B masuk dengan `rahasia1` → ditolak; dengan `rahasia2` → masuk tanpa dialog ganti akun, harga baru terkirim (terlihat di A setelah "Sinkronkan sekarang"). | ✅ P.1.4 M6 | ✅ P.1.4 M6 |
-| MTP-09 | F.1 | iOS: di Profil, layar Nama, Email, dan Password, geser dari tepi kiri tanpa menyimpan (mouse di Simulator). Android: tombol/gestur kembali di layar yang sama. | Kembali satu tingkat (layar ubah → Profil → Pengaturan); isian yang belum disimpan hilang tanpa dialog (BL-APP-1, dicatat saja). | ✅ Profil dan Nama: P.1.5 M2 (tombol kembali); Email dan Password: tidak dilaporkan di S-3 | ✅ Profil dan Nama: F.1 T5, T6; Email dan Password: S-3 |
+| MTP-09 | F.1 | iOS: di Profil, layar Nama, Email, dan Password, geser dari tepi kiri tanpa menyimpan (mouse di Simulator). Android: tombol/gestur kembali di layar yang sama. | Kembali satu tingkat (layar ubah → Profil → Pengaturan); isian yang belum disimpan hilang tanpa dialog (BL-APP-1, dicatat saja). | ✅ Profil dan Nama: P.1.5 M2 (tombol kembali); Email dan Password: tombol ◁ di S-1, S-2 | ✅ Profil dan Nama: F.1 T5, T6; Email dan Password: S-3 |
 | MTP-10 | — | Penutup (di Mac): hapus akun uji dengan `DELETE FROM users WHERE id IN (…)` setelah id dan email ditampilkan; bandingkan sidik demo dengan 1.3; hapus file sidik. | 0 akun ber-`id` ≥ 26; sidik demo SAMA. | ✅ P.1.4, P.1.5, F.1, P.1.6 | ✅ P.1.4, P.1.5, F.1, P.1.6 |
 
 Catatan:
@@ -76,7 +76,7 @@ dijalankan **11 Des 2026** di emulator Android Medium_Phone (API 36) dan iPhone 
 | MTP-06 | P.1.4 M5 | PR-9 + K2 dengan server dimatikan | ✅ |
 | MTP-07 | P.1.4 M8 | PR-5: email lama ditolak, data ditarik lagi tanpa dialog | ✅ |
 | MTP-08 | P.1.4 M6 | PR-2 lintas perangkat, PR-7 (B keluar dengan pemberitahuan, perubahan B terkirim setelah masuk dengan password baru), PR-8 | ✅ |
-| MTP-09 | P.1.5 M2; F.1 T5, T6; S-3 | iOS: geser-balik di Profil (F.1 T5) dan layar Nama (F.1 T6) pada iPhone 16 Simulator 11 Des; layar Email dan Ubah password kembali ke Profil, Profil kembali ke Pengaturan dengan tab bawah tetap terlihat (S-3, 12 Des). Android: tombol kembali sistem dari layar Nama dan Profil (P.1.5 M2); layar Email dan Ubah password tidak dilaporkan di S-3 | ✅ |
+| MTP-09 | P.1.5 M2; F.1 T5, T6; S-3 | iOS: geser-balik di Profil (F.1 T5) dan layar Nama (F.1 T6) pada iPhone 16 Simulator 11 Des; layar Email dan Ubah password kembali ke Profil, Profil kembali ke Pengaturan dengan tab bawah tetap terlihat (S-3, 12 Des). Android: tombol kembali sistem dari layar Nama dan Profil (P.1.5 M2); dari layar Email dan Ubah password kembali ke Profil dengan tombol ◁ (S-1, S-2, 12 Des) | ✅ |
 | MTP-10 | P.1.4, P.1.5, F.1; P.1.6 | Akun uji dihapus dengan DELETE, sidik demo sama; P.1.6: 0 akun `id` ≥ 26, sidik sama dengan cadangan sebelum V3 | ✅ |
 
 ### 3.1 Putaran susulan (oleh pemilik)
@@ -91,7 +91,7 @@ database `substrack`). Hanya sub-langkah yang belum pernah diuji. Persiapan sepe
 | S-0 | Daftar akun uji, buka Pengaturan → ketuk kartu akun. | Profil terbuka. | ✅ `uji.p16.emu@` | ✅ `uji.p16.sim@` |
 | S-1 (MTP-04 b) | Profil → Email. Ganti isi kolom menjadi email sendiri dengan huruf besar dan spasi di tepi, misalnya ` UJI.P16.EMU@substrack.test `. Isi password saat ini `rahasia1`. | Tombol Simpan **tetap nonaktif**. Kembali ke Profil tanpa menyimpan. | ✅ | ✅ |
 | S-2 (MTP-05) | Profil → Ubah password. Ketik `abc12345` di kolom password baru, ketuk ikon mata, lalu ketuk lagi. | Layar hanya punya dua kolom (Password saat ini, Password baru), tanpa "Ulangi password". Ketukan pertama menampilkan `abc12345`, ketukan kedua menyembunyikannya lagi. Kembali tanpa menyimpan. | ✅ ikon mata tiap kolom hanya membuka/menutup kolomnya sendiri | ✅ sama |
-| S-3 (MTP-09) | iOS: dari Profil buka layar Nama, ketik beberapa huruf, geser dari tepi kiri. Ulangi di layar Email dan Ubah password. Terakhir geser dari tepi kiri di Profil. Android: langkah yang sama dengan tombol/gestur kembali. | Setiap layar ubah kembali ke **Profil** (bukan Pengaturan); Profil kembali ke Pengaturan, tab bawah tetap terlihat; isian yang belum disimpan hilang tanpa dialog (BL-APP-1); nama dan email tidak berubah. | — tidak dilaporkan | ✅ Email dan Ubah password → Profil; Profil → Pengaturan, tab bawah tetap |
+| S-3 (MTP-09) | iOS: dari Profil buka layar Nama, ketik beberapa huruf, geser dari tepi kiri. Ulangi di layar Email dan Ubah password. Terakhir geser dari tepi kiri di Profil. Android: langkah yang sama dengan tombol/gestur kembali. | Setiap layar ubah kembali ke **Profil** (bukan Pengaturan); Profil kembali ke Pengaturan, tab bawah tetap terlihat; isian yang belum disimpan hilang tanpa dialog (BL-APP-1); nama dan email tidak berubah. | ✅ tombol ◁ dari layar Email dan Ubah password ke Profil (dijalankan di S-1, S-2) | ✅ Email dan Ubah password → Profil; Profil → Pengaturan, tab bawah tetap |
 | S-4 | Penutup seperti MTP-10. | 0 akun `id` ≥ 26; sidik demo SAMA. | ✅ id 40, 41 dihapus (0 langganan); 0 akun `id` ≥ 26; sidik demo SAMA | ✅ |
 
 ## 4. iPhone asli lewat hotspot (P.1.H, oleh pemilik)
@@ -107,21 +107,28 @@ Aturan (11 Des 2026):
 
 | ID | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|
-| H-0 | Di Mac: cek akun sisa dan catat sidik demo (1.3). Pastikan server menyala lewat IP Mac di hotspot (`manual_test_auth.md` bagian 4). | 0 akun ber-`id` ≥ 26; sidik tercatat. | — |
-| H-1 | iPhone masih build B.3 dan masuk ke akun demo. Buka sekali: catat jumlah langganan dan apakah Dashboard menampilkan banner "Izin notifikasi mati, jadi kamu tidak diingatkan…". Tutup. | 5 langganan demo, tanpa banner itu. | — |
-| H-2 | Pasang build P.1 **tanpa menghapus aplikasi**: `./scripts/run_device.sh --release`. Buka. | **Tetap masuk ke akun demo** tanpa pemberitahuan "Sesi berakhir" (R4); 5 langganan utuh; tanpa banner "Izin notifikasi mati…". Bila keluar sendiri: berhenti, jangan masuk lagi, laporkan. | — |
-| H-3 | Pengaturan iOS → Notifikasi → SubsTrack. | Izin notifikasi masih aktif. Bukti akhir pengingat tetap terjadwal: notifikasi pengingat demo **14 Des 2026 benar-benar muncul** (catat tanggal dan jamnya di bagian Hasil). | — |
-| H-4 | Tab Pengaturan. | Kartu akun paling atas: inisial "D", judul `demo@substrack.com`, subjudul "Atur profil"; lalu Sinkronisasi, Pengingat bawaan, Keluar paling bawah. Tidak ada baris Premium. | — |
-| H-5 | Ketuk kartu akun → Profil. **Geser dengan jari dari tepi kiri.** | Profil: Nama "Belum diisi", Email demo, "Ubah password". Geser mengikuti jari dan kembali ke Pengaturan; tab bawah tetap terlihat. | — |
-| H-6 | Profil → Nama, ketik beberapa huruf **tanpa Simpan**, geser dari tepi kiri. | Kembali ke **Profil** (bukan Pengaturan); Nama tetap "Belum diisi"; tanpa dialog (BL-APP-1, dicatat). | — |
-| H-7 | Profil → Email, **tanpa mengubah apa pun**, geser dari tepi kiri. | Kembali ke Profil; email demo tidak berubah. | — |
-| H-8 | Profil → Ubah password, **tanpa mengisi apa pun**, geser dari tepi kiri. | Kembali ke Profil. | — |
-| H-9 | Geser setengah lalu lepas di sekitar sepertiga lebar layar (di Profil). Lalu geser dari tengah layar. | Sepertiga: tetap di Profil. Dari tengah: tidak menutup Profil. | — |
-| H-10 | Tab Langganan → buka satu langganan demo (detail), geser dari tepi kiri. Jangan ubah atau hapus. | Kembali ke daftar, 5 langganan utuh. | — |
-| H-11 | Pindah antartab. | Tanpa animasi push (F.1 K1). | — |
-| H-12 | Pengaturan → "Sinkronkan sekarang". | "Sinkronisasi selesai.", tanpa pemberitahuan sesi berakhir. | — |
-| H-13 | Tutup aplikasi lalu buka lagi. | Tetap masuk ke demo, 5 langganan. | — |
-| H-14 | Di Mac: bandingkan sidik demo dengan H-0; hapus file sidik. | Sidik SAMA (tidak ada yang berubah di server); 0 akun ber-`id` ≥ 26. | — |
+| H-0 | Di Mac: cek akun sisa dan catat sidik demo (1.3). Pastikan server menyala lewat IP Mac di hotspot (`manual_test_auth.md` bagian 4). | 0 akun ber-`id` ≥ 26; sidik tercatat. | ✅ 0 akun `id` ≥ 26, 6 akun; sidik dicatat (P.1.6 sesi Mac) |
+| H-1 | iPhone masih build B.3 dan masuk ke akun demo. Buka sekali: catat jumlah langganan dan apakah Dashboard menampilkan banner "Izin notifikasi mati, jadi kamu tidak diingatkan…". Tutup. | 5 langganan demo, tanpa banner itu. | — tidak dicatat terpisah; iPhone berisi build B.3 di akun demo (status 11 Des, entri P.1.1) |
+| H-2 | Pasang build P.1 **tanpa menghapus aplikasi**: `./scripts/run_device.sh --release`. Buka. | **Tetap masuk ke akun demo** tanpa pemberitahuan "Sesi berakhir" (R4); 5 langganan utuh; tanpa banner "Izin notifikasi mati…". Bila keluar sendiri: berhenti, jangan masuk lagi, laporkan. | ✅ (langkah pemilik 1) langsung Beranda akun demo, tanpa layar Masuk dan tanpa "Sesi tidak valid…", 5 langganan tampil (R4) |
+| H-3 | Pengaturan iOS → Notifikasi → SubsTrack. | Izin notifikasi masih aktif. Bukti akhir pengingat tetap terjadwal: notifikasi pengingat demo **14 Des 2026 benar-benar muncul** (catat tanggal dan jamnya di bagian Hasil). | ✅ (langkah pemilik 6) izin notifikasi SubsTrack di Pengaturan iOS aktif. **Bukti akhir (notifikasi 14 Des) masih ditunggu** |
+| H-4 | Tab Pengaturan. | Kartu akun paling atas: inisial "D", judul `demo@substrack.com`, subjudul "Atur profil"; lalu Sinkronisasi, Pengingat bawaan, Keluar paling bawah. Tidak ada baris Premium. | ✅ (langkah pemilik 2) kartu akun inisial "D" + `demo@substrack.com`, Sinkronisasi, Pengingat bawaan, Keluar di bawah |
+| H-5 | Ketuk kartu akun → Profil. **Geser dengan jari dari tepi kiri.** | Profil: Nama "Belum diisi", Email demo, "Ubah password". Geser mengikuti jari dan kembali ke Pengaturan; tab bawah tetap terlihat. | ✅ (langkah pemilik 3) Profil dengan tab bawah tetap; geser penuh → Pengaturan |
+| H-6 | Profil → Nama, ketik beberapa huruf **tanpa Simpan**, geser dari tepi kiri. | Kembali ke **Profil** (bukan Pengaturan); Nama tetap "Belum diisi"; tanpa dialog (BL-APP-1, dicatat). | ✅ (langkah pemilik 4) geser-balik → Profil, tanpa mengetik |
+| H-7 | Profil → Email, **tanpa mengubah apa pun**, geser dari tepi kiri. | Kembali ke Profil; email demo tidak berubah. | ✅ (langkah pemilik 4) geser-balik → Profil |
+| H-8 | Profil → Ubah password, **tanpa mengisi apa pun**, geser dari tepi kiri. | Kembali ke Profil. | ✅ (langkah pemilik 4) geser-balik → Profil; dari Profil → Pengaturan |
+| H-9 | Geser setengah lalu lepas di sekitar sepertiga lebar layar (di Profil). Lalu geser dari tengah layar. | Sepertiga: tetap di Profil. Dari tengah: tidak menutup Profil. | ✅ sebagian (langkah pemilik 3): geser sedikit lalu lepas → tetap di Profil. Geser dari tengah tidak dijalankan (dijaga `ios_back_swipe_test`) |
+| H-10 | Tab Langganan → buka satu langganan demo (detail), geser dari tepi kiri. Jangan ubah atau hapus. | Kembali ke daftar, 5 langganan utuh. | ✅ (langkah pemilik 5) detail Netflix: geser sedikit tetap terbuka, geser penuh → daftar |
+| H-11 | Pindah antartab. | Tanpa animasi push (F.1 K1). | — tidak dijalankan (dijaga `page_transition_test`; F.1 T1–T11 di Simulator) |
+| H-12 | Pengaturan → "Sinkronkan sekarang". | "Sinkronisasi selesai.", tanpa pemberitahuan sesi berakhir. | ✅ (langkah pemilik 2) "Sinkronisasi selesai.", tanpa pesan sesi tidak valid |
+| H-13 | Tutup aplikasi lalu buka lagi. | Tetap masuk ke demo, 5 langganan. | — tidak dijalankan; sesi tersimpan sudah terbukti terbaca saat aplikasi dibuka di H-2 |
+| H-14 | Di Mac: bandingkan sidik demo dengan H-0; hapus file sidik. | Sidik SAMA (tidak ada yang berubah di server); 0 akun ber-`id` ≥ 26. | ✅ sidik demo SAMA dengan H-0; 0 akun `id` ≥ 26; file sidik dihapus |
+
+Hasil P.1.H (12 Des 2026, oleh pemilik): iPhone 16 Pro (iOS 27.2.1), build release P.1 (HEAD
+`bdc7b97`) dipasang di atas build B.3 tanpa menghapus aplikasi lewat `./scripts/run_device.sh
+--release`, iPhone tersambung kabel dan Wi-Fi yang sama dengan Mac (bukan hotspot; IP Mac
+10.13.254.11), backend lokal pada database `substrack`. `git diff ios/ android/` kosong
+setelah build. Akun demo tidak dikeluarkan dan tidak ada yang diubah. Pemilik menjalankan enam
+langkah ringkas yang dipetakan ke kolom Hasil di atas ("langkah pemilik n").
 
 Catatan H-3 (keputusan pemilik, 11 Des 2026): build debug tidak dipasang di iPhone asli. Build
 release tidak punya "Lihat notifikasi terjadwal" dan iOS tidak menampilkan daftar jadwal, jadi

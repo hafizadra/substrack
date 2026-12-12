@@ -4,12 +4,14 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: P.1 (US-17 Profil). P.1.6 selesai 12 Des 2026. Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
+- Fase: **P.1 (US-17 Profil) selesai 12 Des 2026**, termasuk P.1.6 dan P.1.H. Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
   2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), P.1.2 (tiga endpoint
   profil), P.1.3 (sesi dan repository profil di aplikasi), P.1.4 (layar Profil, tiga
   layar ubah, jeda sinkron R6), P.1.5 (tata letak final Pengaturan), dan F.1 (transisi
   halaman dan geser-balik iOS) selesai 11 Des 2026
-- Tugas berikutnya: **P.1.H** (`manual_test_profile.md` bagian 4, oleh pemilik)
+- Tugas berikutnya: **P.2** prototipe UI "Upgrade ke Premium" (baris di antara kartu akun dan
+  Sinkronisasi, architecture.md 7.3)
+- Menunggu: notifikasi pengingat demo 14 Des 2026 di iPhone asli (bukti akhir H-3 P.1.H)
 - Persiapan presentasi (P.3, belum dijadwalkan, keputusan pemilik 11 Des 2026): bersihkan
   lima akun uji lama B.2 di database `substrack` (`uji@`, `hafiz.uji@`, `hafiz.daftar@`,
   `uji.b25@`, `uji.b29.android@substrack.test`) dengan `DELETE`, **setelah** cadangan
@@ -33,6 +35,35 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Keputusan penting dan alasannya:
 - Catatan untuk sesi berikutnya:
 -->
+
+### 2026-12-12 — Tugas P.1.H: uji di iPhone asli, P.1 selesai
+- Yang diubah: hanya dokumen. `manual_test_profile.md` (hasil H-0 … H-14 dan catatan P.1.H;
+  koreksi tombol ◁ Android di MTP-09/S-3), `acceptance_test_mvp.md` bagian 6 (status),
+  `roadmap.md` (P.1.H dan P.1 dicentang), entri ini dan koreksi yang sama di entri P.1.6. Kode,
+  `pubspec.*`, `android/`, `ios/` tidak berubah (`git diff ios/ android/` kosong setelah build).
+- Persiapan: HEAD `bdc7b97`; iPhone 16 Pro (iOS 27.2.1) tersambung kabel dan Wi-Fi yang sama
+  dengan Mac (**bukan hotspot**: SIM pemilik tanpa paket data); IP Mac di en0 tetap
+  10.13.254.11; backend lokal pada database `substrack` di `*:8080`, health `UP` lewat IP Mac;
+  `./scripts/run_device.sh --release` dipasang di atas build B.3 tanpa menghapus aplikasi
+  (Flutter mengenali iPhone sebagai perangkat "wireless", pemasangan tetap berhasil).
+- Hasil (oleh pemilik, enam langkah ringkas, dipetakan ke H-0 … H-14): langsung masuk ke
+  Beranda akun demo tanpa layar Masuk dan tanpa "Sesi tidak valid…", 5 langganan (R4);
+  Pengaturan: kartu akun "D" + `demo@substrack.com`, Sinkronisasi, Pengingat bawaan, Keluar di
+  bawah; "Sinkronisasi selesai."; Profil dengan tab bawah tetap; geser-balik dengan jari dari
+  Profil, layar Nama, Email, Ubah password, dan detail Netflix (geser sedikit tetap, geser
+  penuh kembali); izin notifikasi SubsTrack aktif. Akun demo tidak dikeluarkan dan tidak
+  diubah. Tidak dijalankan di iPhone: H-1 (pengecekan sebelum pasang; keadaan build B.3 di akun demo tercatat 11 Des), geser
+  dari tengah (H-9), antartab (H-11), tutup–buka (H-13); semuanya dijaga test otomatis atau
+  sudah terbukti di langkah lain.
+- Sidik demo (baris user termasuk hash password, 5 langganan) sama sebelum dan sesudah; 0 akun
+  `id` ≥ 26; file sidik dihapus. `flutter run` release dan backend dihentikan, port 8080
+  kosong; aplikasi tetap terpasang di iPhone.
+- Koreksi pemilik untuk P.1.6: tombol ◁ Android dari layar Email dan Ubah password kembali ke
+  Profil sudah diuji di S-1 dan S-2 (sesuai).
+- Catatan untuk sesi berikutnya: bukti akhir pengingat = notifikasi demo 14 Des 2026 muncul di
+  iPhone; catat hasilnya di `manual_test_profile.md` H-3. Bila tidak muncul, periksa dulu izin
+  dan daftar langganan demo sebelum mengubah apa pun. Build release di iPhone menanam alamat
+  `http://10.13.254.11:8080`; bila IP Mac berubah, pasang ulang dengan `run_device.sh`.
 
 ### 2026-12-11 — Tugas P.1.6: pemeriksaan menyeluruh Profil (selesai 12 Des 2026)
 - Yang dibuat/diubah: `test/ui/profile/profile_two_devices_test.dart` (baru, 2 test: PR-5,
@@ -85,8 +116,8 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   besar dan dengan spasi di tepi (kedua perangkat); S-2 Ubah password hanya dua kolom, ikon
   mata tiap kolom hanya membuka/menutup kolomnya sendiri, tanpa menyimpan (kedua perangkat);
   S-3 iPhone: geser-balik dari Ubah password dan Email ke Profil, Profil ke Pengaturan dengan
-  tab bawah tetap. Android: tombol kembali di layar Email dan Ubah password tidak dilaporkan
-  (Profil dan Nama sudah di P.1.5 M2). S-4: sidik demo dicatat sebelum uji; akun uji id 40 dan
+  tab bawah tetap. Android: dari layar Email dan Ubah password kembali ke Profil dengan tombol ◁ (dijalankan
+  di S-1 dan S-2, sesuai); Profil dan Nama sudah di P.1.5 M2. S-4: sidik demo dicatat sebelum uji; akun uji id 40 dan
   41 (0 langganan) dihapus dengan DELETE; 0 akun `id` ≥ 26, 6 akun, tidak ada langganan tanpa
   pemilik; sidik demo **sama**; file sidik dihapus. Backend dan kedua `flutter run` dihentikan,
   port 8080 kosong.

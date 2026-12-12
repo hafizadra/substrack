@@ -279,7 +279,7 @@ Penilaian lewat presentasi. Konsekuensinya:
 
 Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
 
-- [ ] P.1 US-17 Profil: ubah nama tampilan, email, password (setelah B.3). Keputusan P1–P11,
+- [x] P.1 US-17 Profil: ubah nama tampilan, email, password (setelah B.3). Keputusan P1–P11,
   T1, T2: `docs/progress.md` (entri P.1.0); rancangan: `docs/architecture.md` 7.5 dan tata
   letak final 7.3; kriteria PR-1 … PR-9: `docs/requirements.md` US-17. Tidak ada package
   baru dan tidak ada migrasi Drift. Ukuran: K ≤ ½ hari, S ± 1 hari, B 1–2 hari. Setiap tugas
@@ -359,7 +359,7 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     Sinkronisasi". MTP dicocokkan dengan uji P.1.4/P.1.5/F.1 (tidak diulang); putaran
     susulan S-0 … S-4 (MTP-04 (b), tombol mata MTP-05, geser-balik Email/Password MTP-09)
     lulus 12 Des. Lihat `progress.md` entri P.1.6
-  - [ ] P.1.H Uji di iPhone asli lewat hotspot (oleh pemilik), `manual_test_profile.md`
+  - [x] P.1.H Uji di iPhone asli (oleh pemilik), `manual_test_profile.md`
     bagian 4. **Akun `demo@substrack.com` tidak dikeluarkan dari iPhone** (Keluar menghapus
     data HP dan pengingat yang jatuh 14 Des 2026) **dan nama, email, serta password-nya tidak
     diubah.** Cakupan: pasang build P.1 di atas build B.3 tanpa menghapus aplikasi
@@ -369,6 +369,10 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     langganan. Ubah profil dan dua perangkat cukup dibuktikan di emulator + Simulator.
     Pengingat: hanya cek izin di Pengaturan iOS → Notifikasi → SubsTrack (tanpa build debug);
     bukti akhir = notifikasi 14 Des muncul
+    *Selesai 12 Des 2026* (iPhone 16 Pro, build release, Wi-Fi yang sama + kabel, bukan
+    hotspot): sesi demo tetap masuk (R4), 5 langganan, kartu akun dan Profil, geser-balik
+    dengan jari, izin notifikasi aktif; sidik demo sama. **Bukti akhir pengingat (notifikasi
+    14 Des 2026) masih ditunggu.** Lihat `progress.md` entri P.1.H
   - Bila waktu sempit, dipangkas berurutan: (1) sapaan nama di Dashboard (memang tidak
     direncanakan), (2) lingkaran inisial di kartu akun (cukup ikon akun), (3) aturan "password
     baru harus berbeda", (4) P.1.5 tata letak final: sisip baris "Profil" di bagian Akun yang
