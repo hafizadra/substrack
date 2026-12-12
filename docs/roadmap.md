@@ -350,15 +350,15 @@ Rincian: `docs/requirements.md` bagian 6 (US-17 dan prototipe Premium).
     detail langganan, pengaman geser dari tengah; tiga gagal sebelum perbaikan)
     *Selesai 11 Des 2026* (1717 → 1733 test). Tidak ada test lama yang gagal. K1 shell dan K2
     Masuk ↔ Daftar memakai `NoTransitionPage`; backlog BL-APP-1. Lihat `progress.md` entri F.1
-  - [ ] P.1.6 (K) `docs/manual_test_profile.md` (MTP-01 …), matriks PR di
+  - [x] P.1.6 (K) `docs/manual_test_profile.md` (MTP-01 …), matriks PR di
     `acceptance_test_mvp.md`; uji emulator + Simulator, termasuk dua perangkat untuk PR-7.
     Test alur: dua "perangkat" + server palsu yang mencabut token. Bukti PR-5, PR-7
-    *Bagian otomatis dan dokumen selesai 11 Des 2026* (1733 → 1737 test; backend 440).
+    *Selesai 12 Des 2026* (1733 → 1737 test; backend 440).
     `profile_two_devices_test` (PR-5, PR-7) dan test widget PR-9 layar Email, keduanya lolos
     uji mutasi; matriks bagian 6; `architecture.md` 7.4 "bagian Akun" → "bagian
-    Sinkronisasi". MTP dicocokkan dengan uji P.1.4/P.1.5/F.1 (tidak diulang); **sisa: putaran
-    susulan S-0 … S-4** (`manual_test_profile.md` 3.1: MTP-04 (b), tombol mata MTP-05,
-    geser-balik per layar MTP-09), dicentang setelah itu. Lihat `progress.md` entri P.1.6
+    Sinkronisasi". MTP dicocokkan dengan uji P.1.4/P.1.5/F.1 (tidak diulang); putaran
+    susulan S-0 … S-4 (MTP-04 (b), tombol mata MTP-05, geser-balik Email/Password MTP-09)
+    lulus 12 Des. Lihat `progress.md` entri P.1.6
   - [ ] P.1.H Uji di iPhone asli lewat hotspot (oleh pemilik), `manual_test_profile.md`
     bagian 4. **Akun `demo@substrack.com` tidak dikeluarkan dari iPhone** (Keluar menghapus
     data HP dan pengingat yang jatuh 14 Des 2026) **dan nama, email, serta password-nya tidak

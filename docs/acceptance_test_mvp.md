@@ -301,8 +301,9 @@ Keputusan dan risiko yang dijaga test:
 **Status PR setelah P.1.6 (11 Des 2026):** ✅ 9 dari 9 dengan bukti otomatis di aplikasi dan
 backend, dan uji manual subtugas P.1.4/P.1.5 di emulator Android dan iOS Simulator. MTP tidak
 diulang: dicocokkan dengan uji P.1.4/P.1.5/F.1 (`manual_test_profile.md` bagian 3); tiga
-sub-langkah (MTP-04 (b), tombol mata MTP-05, geser-balik per layar MTP-09) menunggu putaran
-susulan S-0 … S-4. P.1.H (iPhone asli) belum dijalankan.
+sub-langkah yang belum pernah diuji (MTP-04 (b), tombol mata MTP-05, geser-balik layar Email
+dan Ubah password MTP-09) lulus di putaran susulan S-0 … S-4 (12 Des 2026). P.1.H (iPhone
+asli) belum dijalankan.
 
 **Batasan yang diketahui (bukan cacat PR, architecture.md 7.5.4 dan 7.5.6):**
 

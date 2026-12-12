@@ -4,13 +4,12 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 
 ## Status sekarang
 
-- Fase: P.1 (US-17 Profil). Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
+- Fase: P.1 (US-17 Profil). P.1.6 selesai 12 Des 2026. Tahap 2 (B.2, B.3, termasuk B.2.H + B.3.H) selesai 11 Des
   2026; P.1.0 (dokumen keputusan), P.1.1 (V3, pencabutan token), P.1.2 (tiga endpoint
   profil), P.1.3 (sesi dan repository profil di aplikasi), P.1.4 (layar Profil, tiga
   layar ubah, jeda sinkron R6), P.1.5 (tata letak final Pengaturan), dan F.1 (transisi
   halaman dan geser-balik iOS) selesai 11 Des 2026
-- Tugas berikutnya: sisa **P.1.6** = putaran susulan S-0 … S-4 oleh pemilik
-  (`manual_test_profile.md` 3.1), lalu **P.1.H** (`manual_test_profile.md` bagian 4)
+- Tugas berikutnya: **P.1.H** (`manual_test_profile.md` bagian 4, oleh pemilik)
 - Persiapan presentasi (P.3, belum dijadwalkan, keputusan pemilik 11 Des 2026): bersihkan
   lima akun uji lama B.2 di database `substrack` (`uji@`, `hafiz.uji@`, `hafiz.daftar@`,
   `uji.b25@`, `uji.b29.android@substrack.test`) dengan `DELETE`, **setelah** cadangan
@@ -35,7 +34,7 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
 - Catatan untuk sesi berikutnya:
 -->
 
-### 2026-12-11 — Tugas P.1.6: pemeriksaan menyeluruh Profil (sebagian: menunggu putaran susulan)
+### 2026-12-11 — Tugas P.1.6: pemeriksaan menyeluruh Profil (selesai 12 Des 2026)
 - Yang dibuat/diubah: `test/ui/profile/profile_two_devices_test.dart` (baru, 2 test: PR-5,
   PR-7; server palsu satu akun di dalam file itu, test lama dan fake bersama tidak diubah);
   `change_email_screen_test.dart` (+1 test PR-9, Android + iOS); `profile_flow_test.dart`
@@ -78,8 +77,22 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   tombol mata dan "hanya dua kolom" (hanya test widget), MTP-09 geser-balik per layar
   Profil/Nama/Email/Password → putaran susulan S-0 … S-4; P.1.6 belum dicentang. (3) Tabel
   rute `/settings` di architecture bagian 3 diperbaiki.
+- Koreksi pemilik: geser-balik iOS di Profil dan layar Nama sudah diuji di F.1 T5 dan T6
+  (iPhone 16 Simulator, 11 Des); yang belum hanya layar Email dan Ubah password.
+- Putaran susulan (12 Des 2026, oleh pemilik; emulator Medium_Phone + iPhone 16 Simulator,
+  build debug, backend lokal pada database `substrack`): S-0 akun `uji.p16.emu@` dan
+  `uji.p16.sim@substrack.test`; S-1 Simpan tetap nonaktif untuk email sendiri dengan huruf
+  besar dan dengan spasi di tepi (kedua perangkat); S-2 Ubah password hanya dua kolom, ikon
+  mata tiap kolom hanya membuka/menutup kolomnya sendiri, tanpa menyimpan (kedua perangkat);
+  S-3 iPhone: geser-balik dari Ubah password dan Email ke Profil, Profil ke Pengaturan dengan
+  tab bawah tetap. Android: tombol kembali di layar Email dan Ubah password tidak dilaporkan
+  (Profil dan Nama sudah di P.1.5 M2). S-4: sidik demo dicatat sebelum uji; akun uji id 40 dan
+  41 (0 langganan) dihapus dengan DELETE; 0 akun `id` ≥ 26, 6 akun, tidak ada langganan tanpa
+  pemilik; sidik demo **sama**; file sidik dihapus. Backend dan kedua `flutter run` dihentikan,
+  port 8080 kosong.
 - Catatan untuk sesi berikutnya: catatan P.1.4 dan F.1 hanya mencatat langkah per kriteria
-  (daftar langkah rinci tidak disimpan), jadi pencocokan MTP memakai tingkat itu.
+  (daftar langkah rinci tidak disimpan), jadi pencocokan MTP memakai tingkat itu. P.1 tinggal
+  P.1.H.
 
 ### 2026-12-11 — Tugas F.1: transisi halaman dan geser-balik iOS
 - Yang diubah: `lib/routing/app_router.dart` (+ `.g.dart`, hanya hash). Semua `builder:`
