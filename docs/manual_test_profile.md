@@ -116,11 +116,11 @@ Aturan (11 Des 2026):
 | H-6 | Profil → Nama, ketik beberapa huruf **tanpa Simpan**, geser dari tepi kiri. | Kembali ke **Profil** (bukan Pengaturan); Nama tetap "Belum diisi"; tanpa dialog (BL-APP-1, dicatat). | ✅ (langkah pemilik 4) geser-balik → Profil, tanpa mengetik |
 | H-7 | Profil → Email, **tanpa mengubah apa pun**, geser dari tepi kiri. | Kembali ke Profil; email demo tidak berubah. | ✅ (langkah pemilik 4) geser-balik → Profil |
 | H-8 | Profil → Ubah password, **tanpa mengisi apa pun**, geser dari tepi kiri. | Kembali ke Profil. | ✅ (langkah pemilik 4) geser-balik → Profil; dari Profil → Pengaturan |
-| H-9 | Geser setengah lalu lepas di sekitar sepertiga lebar layar (di Profil). Lalu geser dari tengah layar. | Sepertiga: tetap di Profil. Dari tengah: tidak menutup Profil. | ✅ sebagian (langkah pemilik 3): geser sedikit lalu lepas → tetap di Profil. Geser dari tengah tidak dijalankan (dijaga `ios_back_swipe_test`) |
+| H-9 | Geser setengah lalu lepas di sekitar sepertiga lebar layar (di Profil). Lalu geser dari tengah layar. | Sepertiga: tetap di Profil. Dari tengah: tidak menutup Profil. | ✅ (langkah pemilik 3) geser sedikit lalu lepas → tetap di Profil; (susulan 12 Des) geser dari tengah layar tidak menutup Profil |
 | H-10 | Tab Langganan → buka satu langganan demo (detail), geser dari tepi kiri. Jangan ubah atau hapus. | Kembali ke daftar, 5 langganan utuh. | ✅ (langkah pemilik 5) detail Netflix: geser sedikit tetap terbuka, geser penuh → daftar |
-| H-11 | Pindah antartab. | Tanpa animasi push (F.1 K1). | — tidak dijalankan (dijaga `page_transition_test`; F.1 T1–T11 di Simulator) |
+| H-11 | Pindah antartab. | Tanpa animasi push (F.1 K1). | ✅ (susulan 12 Des) Langganan, Pengaturan, Beranda: langsung tanpa animasi geser |
 | H-12 | Pengaturan → "Sinkronkan sekarang". | "Sinkronisasi selesai.", tanpa pemberitahuan sesi berakhir. | ✅ (langkah pemilik 2) "Sinkronisasi selesai.", tanpa pesan sesi tidak valid |
-| H-13 | Tutup aplikasi lalu buka lagi. | Tetap masuk ke demo, 5 langganan. | — tidak dijalankan; sesi tersimpan sudah terbukti terbaca saat aplikasi dibuka di H-2 |
+| H-13 | Tutup aplikasi lalu buka lagi. | Tetap masuk ke demo, 5 langganan. | ✅ (susulan 12 Des) ditutup dari pengalih aplikasi lalu dibuka lagi → langsung Beranda akun demo, 5 langganan |
 | H-14 | Di Mac: bandingkan sidik demo dengan H-0; hapus file sidik. | Sidik SAMA (tidak ada yang berubah di server); 0 akun ber-`id` ≥ 26. | ✅ sidik demo SAMA dengan H-0; 0 akun `id` ≥ 26; file sidik dihapus |
 
 Hasil P.1.H (12 Des 2026, oleh pemilik): iPhone 16 Pro (iOS 27.2.1), build release P.1 (HEAD
@@ -128,7 +128,9 @@ Hasil P.1.H (12 Des 2026, oleh pemilik): iPhone 16 Pro (iOS 27.2.1), build relea
 --release`, iPhone tersambung kabel dan Wi-Fi yang sama dengan Mac (bukan hotspot; IP Mac
 10.13.254.11), backend lokal pada database `substrack`. `git diff ios/ android/` kosong
 setelah build. Akun demo tidak dikeluarkan dan tidak ada yang diubah. Pemilik menjalankan enam
-langkah ringkas yang dipetakan ke kolom Hasil di atas ("langkah pemilik n").
+langkah ringkas yang dipetakan ke kolom Hasil di atas ("langkah pemilik n"), lalu tiga
+langkah susulan H-9 (geser dari tengah), H-11, dan H-13 di hari yang sama. H-1 tidak dicatat
+terpisah.
 
 Catatan H-3 (keputusan pemilik, 11 Des 2026): build debug tidak dipasang di iPhone asli. Build
 release tidak punya "Lihat notifikasi terjadwal" dan iOS tidak menampilkan daftar jadwal, jadi

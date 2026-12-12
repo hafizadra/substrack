@@ -52,9 +52,10 @@ Diperbarui oleh agent setiap kali tugas roadmap selesai. Entri terbaru di atas.
   bawah; "Sinkronisasi selesai."; Profil dengan tab bawah tetap; geser-balik dengan jari dari
   Profil, layar Nama, Email, Ubah password, dan detail Netflix (geser sedikit tetap, geser
   penuh kembali); izin notifikasi SubsTrack aktif. Akun demo tidak dikeluarkan dan tidak
-  diubah. Tidak dijalankan di iPhone: H-1 (pengecekan sebelum pasang; keadaan build B.3 di akun demo tercatat 11 Des), geser
-  dari tengah (H-9), antartab (H-11), tutup–buka (H-13); semuanya dijaga test otomatis atau
-  sudah terbukti di langkah lain.
+  diubah. Langkah susulan (12 Des, pemilik): geser dari tengah tidak menutup Profil (H-9), antartab
+  langsung tanpa animasi geser (H-11), tutup dari pengalih aplikasi lalu buka → Beranda demo
+  dengan 5 langganan (H-13). H-1 (pengecekan sebelum pasang) tidak dicatat terpisah; keadaan
+  build B.3 di akun demo tercatat 11 Des.
 - Sidik demo (baris user termasuk hash password, 5 langganan) sama sebelum dan sesudah; 0 akun
   `id` ≥ 26; file sidik dihapus. `flutter run` release dan backend dihentikan, port 8080
   kosong; aplikasi tetap terpasang di iPhone.
